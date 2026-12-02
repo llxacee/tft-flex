@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
-const { spawn } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
 const storage = require('./lib/storage');
 const cdragon = require('./lib/cdragon');
 const { buildSampleComps } = require('./lib/sampleData');
@@ -164,7 +164,8 @@ async function ensureSamplesIfNeeded(gameData) {
   } catch {
     freshMeta = buildSampleComps(gameData);
   }
-  const merged = [...userComps, ...freshMeta];
+  const userIds = new Set(userComps.map((c) => c.id));
+  const merged = [...userComps, ...freshMeta.filter((c) => !userIds.has(c.id))];
   storage.saveComps(merged);
   return merged;
 }
@@ -312,15 +313,25 @@ async function handleApi(req, res, parsedUrl) {
     const hudProfile = path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'TFT_Tryhard_HUD_Profile');
     writeHudState({});
 
-    const browserProc = spawn(
-      browserExe,
-      [`--app=${hudUrl}`, `--user-data-dir=${hudProfile}`, '--window-size=472,840'],
-      { detached: true, stdio: 'ignore' }
-    );
-    browserProc.unref();
-
     const nativeHelper = path.join(__dirname, 'lib', 'TftHudHelper.exe');
     const helperScript = path.join(__dirname, 'lib', 'overlayHelper.ps1');
+    let reusedExisting = false;
+    if (fs.existsSync(nativeHelper)) {
+      try {
+        const probe = spawnSync(nativeHelper, ['--show-existing'], { windowsHide: true, timeout: 1500 });
+        reusedExisting = probe.status === 0;
+      } catch {}
+    }
+
+    if (!reusedExisting) {
+      const browserProc = spawn(
+        browserExe,
+        [`--app=${hudUrl}`, `--user-data-dir=${hudProfile}`, '--window-size=472,840'],
+        { detached: true, stdio: 'ignore' }
+      );
+      browserProc.unref();
+    }
+
     if (fs.existsSync(nativeHelper)) {
       const hudProc = spawn(nativeHelper, [], {
         detached: true,
@@ -520,7 +531,8 @@ async function handleApi(req, res, parsedUrl) {
       return sendJson(res, 200, { ok: true, count: freshMeta.length, comps: freshMeta });
     }
     const userComps = storage.getComps().filter((c) => !c.isSample && !c.isMetaSynced);
-    const merged = [...userComps, ...freshMeta];
+    const userIds = new Set(userComps.map((c) => c.id));
+    const merged = [...userComps, ...freshMeta.filter((c) => !userIds.has(c.id))];
     storage.saveComps(merged);
     storage.saveSettings({ samplesDismissed: false });
     return sendJson(res, 200, { ok: true, count: freshMeta.length, comps: merged });
@@ -959,5 +971,5 @@ const server = http.createServer(async (req, res) => {
 storage.ensureDirs();
 server.listen(PORT, HOST, () => {
   const lan = getLanInfo();
-  console.log(`TFT Tryhard Hub running at http://127.0.0.1:${PORT}${lan.lanUrl ? ` | LAN: ${lan.lanUrl}` : ''}`);
+  console.log(`TFT FLEX running at http://127.0.0.1:${PORT}${lan.lanUrl ? ` | LAN: ${lan.lanUrl}` : ''}`);
 });

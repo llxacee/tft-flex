@@ -85,7 +85,7 @@
     const root = document.getElementById('tab-chotbai');
     if (!root) return;
     const { escapeHtml, normalizeVi, iconUrl, costClass, tipAttrs, getGameMaps, copyText, switchTab } = window.TFT_HUB.helpers;
-    const { champMap, emblemMap, artifactMap, augMap, compMap, completedMap } = getGameMaps();
+    const { champMap, emblemMap, artifactMap, augMap, compMap, allItemsMap } = getGameMaps();
 
     const categories = [
       { id: 'emblems', label: '🛡️ Ấn' },
@@ -201,7 +201,7 @@
                         .join('');
 
                       const bisHtml = (comp.bisItems || [])
-                        .map((id) => completedMap.get(id))
+                        .map((id) => allItemsMap.get(id))
                         .filter(Boolean)
                         .map(
                           (it) => `<img class="item-icon-sm" ${tipAttrs('item', it.apiName)} src="${iconUrl(it.iconPath, it.name)}" />`
@@ -266,16 +266,21 @@
 
     const searchInput = document.getElementById('cbSearchInput');
     if (searchInput) {
-      searchInput.addEventListener('input', (e) => {
-        local.search = e.target.value;
-        const pos = e.target.selectionStart;
+      const applySearch = (el) => {
+        local.search = el.value;
+        const pos = el.selectionStart;
         render();
         const next = document.getElementById('cbSearchInput');
         if (next) {
           next.focus();
-          next.setSelectionRange(pos, pos);
+          if (typeof pos === 'number') next.setSelectionRange(pos, pos);
         }
+      };
+      searchInput.addEventListener('input', (e) => {
+        if (e.isComposing) return;
+        applySearch(e.target);
       });
+      searchInput.addEventListener('compositionend', (e) => applySearch(e.target));
     }
 
     const clearBtn = document.getElementById('cbClearAll');

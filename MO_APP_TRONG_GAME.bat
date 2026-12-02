@@ -34,13 +34,23 @@ set "HUD_PROFILE=%LOCALAPPDATA%\TFT_Tryhard_HUD_Profile"
 set "EDGE_EXE=C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 if not exist "%EDGE_EXE%" set "EDGE_EXE=C:\Program Files\Microsoft\Edge\Application\msedge.exe"
 set "CHROME_EXE=C:\Program Files\Google\Chrome\Application\chrome.exe"
+if not exist "%CHROME_EXE%" set "CHROME_EXE=C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"
+if not exist "%CHROME_EXE%" set "CHROME_EXE=%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe"
 
-if exist "%EDGE_EXE%" (
-  start "" "%EDGE_EXE%" --app=%HUD_URL% --user-data-dir="%HUD_PROFILE%" --window-size=472,840
-) else if exist "%CHROME_EXE%" (
-  start "" "%CHROME_EXE%" --app=%HUD_URL% --user-data-dir="%HUD_PROFILE%" --window-size=472,840
-) else (
-  start "" "%HUD_URL%"
+set "REUSED_HUD=0"
+if exist "%APP_DIR%\lib\TftHudHelper.exe" (
+  "%APP_DIR%\lib\TftHudHelper.exe" --show-existing >nul 2>nul
+  if %errorlevel%==0 set "REUSED_HUD=1"
+)
+
+if "%REUSED_HUD%"=="0" (
+  if exist "%EDGE_EXE%" (
+    start "" "%EDGE_EXE%" --app=%HUD_URL% --user-data-dir="%HUD_PROFILE%" --window-size=472,840
+  ) else if exist "%CHROME_EXE%" (
+    start "" "%CHROME_EXE%" --app=%HUD_URL% --user-data-dir="%HUD_PROFILE%" --window-size=472,840
+  ) else (
+    start "" "%HUD_URL%"
+  )
 )
 
 if exist "%APP_DIR%\lib\TftHudHelper.exe" (

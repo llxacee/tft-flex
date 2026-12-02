@@ -93,13 +93,15 @@ async function ensureLiveMetaComps(force = false) {
 }
 
 async function ensureItemStats(force = false) {
-  if (!force && memCache.itemStats?.synced && isFresh(memCache.itemStatsAt)) {
+  const gameData = await ensureGameData(false);
+  const expectedSet = gameData?.setMutator || `TFTSet${gameData?.setNumber || 19}`;
+  if (!force && memCache.itemStats?.synced && memCache.itemStats.setMutator === expectedSet && isFresh(memCache.itemStatsAt)) {
     return memCache.itemStats;
   }
   if (!force) {
     try {
       const disk = storage.getItemStats();
-      if (disk?.synced && disk.fetchedAt) {
+      if (disk?.synced && disk.setMutator === expectedSet && disk.fetchedAt) {
         const diskAt = new Date(disk.fetchedAt).getTime();
         if (isFresh(diskAt)) {
           memCache.itemStats = disk;
@@ -109,7 +111,6 @@ async function ensureItemStats(force = false) {
       }
     } catch {}
   }
-  const gameData = await ensureGameData(false);
   try {
     const fresh = await itemStatsLib.fetchLiveItemStats(gameData);
     memCache.itemStats = fresh;
@@ -126,13 +127,15 @@ async function ensureItemStats(force = false) {
 }
 
 async function ensurePatchReport(force = false) {
-  if (!force && memCache.patchReport?.synced && isFresh(memCache.patchReportAt)) {
+  const gameData = await ensureGameData(false);
+  const expectedSet = gameData?.setMutator || `TFTSet${gameData?.setNumber || 19}`;
+  if (!force && memCache.patchReport?.synced && memCache.patchReport.setMutator === expectedSet && isFresh(memCache.patchReportAt)) {
     return memCache.patchReport;
   }
   if (!force) {
     try {
       const disk = storage.getPatchReport();
-      if (disk?.synced && disk.fetchedAt) {
+      if (disk?.synced && disk.setMutator === expectedSet && disk.fetchedAt) {
         const diskAt = new Date(disk.fetchedAt).getTime();
         if (isFresh(diskAt)) {
           memCache.patchReport = disk;
@@ -142,7 +145,6 @@ async function ensurePatchReport(force = false) {
       }
     } catch {}
   }
-  const gameData = await ensureGameData(false);
   const comps = await ensureLiveMetaComps(false).catch(() => []);
   try {
     const fresh = await patchAnalysis.buildLivePatchReport(gameData, comps);
@@ -218,7 +220,10 @@ export default async (req, context) => {
     if (pathname === '/api/patch-analysis/ai' && method === 'POST') {
       const body = await readJsonBody(req);
       const gameData = await ensureGameData(false);
-      const report = await ensurePatchReport(false);
+      let report = await ensurePatchReport(false);
+      if (!report?.synced) {
+        report = await ensurePatchReport(true);
+      }
       const customText = String(body.customPatchText || '').trim();
       const patchNotesText = customText || report.patchNotes?.fullText || '';
       const patchTitle = customText ? 'Ghi chú bản cập nhật người chơi dán vào' : report.patchNotes?.title || '';

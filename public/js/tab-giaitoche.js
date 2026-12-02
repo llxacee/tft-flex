@@ -550,6 +550,13 @@
         const nextLv = Number(b.dataset.gtLevel);
         local.level = nextLv;
         local.excludeFiveCost = nextLv <= 7;
+        if (getLockedSlots(champMap) > nextLv) {
+          const kept = Array.from(local.lockedIds);
+          while (kept.length && getLockedSlots(champMap) > nextLv) {
+            local.lockedIds.delete(kept.pop());
+          }
+          window.TFT_HUB.helpers.showToast(`Đã tự gỡ bớt tướng khóa thừa để khớp số ô cấp ${nextLv}.`, 'info');
+        }
         render();
       })
     );
@@ -570,16 +577,21 @@
     );
 
     const cs = document.getElementById('gtChampSearch');
-    cs.addEventListener('input', (e) => {
-      local.champSearch = e.target.value;
-      const pos = e.target.selectionStart;
+    const applyGtChampSearch = (el) => {
+      local.champSearch = el.value;
+      const pos = el.selectionStart;
       render();
       const next = document.getElementById('gtChampSearch');
       if (next) {
         next.focus();
-        next.setSelectionRange(pos, pos);
+        if (typeof pos === 'number') next.setSelectionRange(pos, pos);
       }
+    };
+    cs.addEventListener('input', (e) => {
+      if (e.isComposing) return;
+      applyGtChampSearch(e.target);
     });
+    cs.addEventListener('compositionend', (e) => applyGtChampSearch(e.target));
 
     document.getElementById('gtCostFilter').addEventListener('change', (e) => {
       local.champCostFilter = e.target.value;
@@ -623,16 +635,21 @@
     );
 
     const ts = document.getElementById('gtTraitSearch');
-    ts.addEventListener('input', (e) => {
-      local.traitSearch = e.target.value;
-      const pos = e.target.selectionStart;
+    const applyGtTraitSearch = (el) => {
+      local.traitSearch = el.value;
+      const pos = el.selectionStart;
       render();
       const next = document.getElementById('gtTraitSearch');
       if (next) {
         next.focus();
-        next.setSelectionRange(pos, pos);
+        if (typeof pos === 'number') next.setSelectionRange(pos, pos);
       }
+    };
+    ts.addEventListener('input', (e) => {
+      if (e.isComposing) return;
+      applyGtTraitSearch(e.target);
     });
+    ts.addEventListener('compositionend', (e) => applyGtTraitSearch(e.target));
 
     root.querySelectorAll('[data-gt-add-trait]').forEach((tile) => {
       tile.addEventListener('click', () => {

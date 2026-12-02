@@ -63,7 +63,8 @@
       window.TFT_HUB.helpers;
 
     let report = window.TFT_HUB.state.patchReport;
-    if (!report && !local.syncLoading) {
+    if (!report?.synced && !local.autoFetchAttempted && !local.syncLoading) {
+      local.autoFetchAttempted = true;
       local.syncLoading = true;
       root.innerHTML = `<div class="card" style="padding:36px;text-align:center;"><span class="muted">⏳ Đang đọc ghi chú bản cập nhật &amp; tổng hợp chỉ số Meta thực tế...</span></div>`;
       try {
@@ -236,7 +237,7 @@
                           <div class="flex-between" style="margin-top:auto;padding-top:4px;">
                             <button class="btn-sm btn-cyan" data-pb-copy="${escapeHtml(rc.clusterId)}">📋 Copy Mã Team Planner</button>
                             ${
-                              rc.existingCompId
+                              rc.existingCompId && (window.TFT_HUB.state.comps || []).some((c) => c.id === rc.existingCompId)
                                 ? `<button class="btn-sm btn-primary" data-pb-open="${escapeHtml(rc.existingCompId)}">Mở giáo án</button>`
                                 : `<span class="muted" style="font-size:11.5px;">Nhịp: ${escapeHtml(rc.levellingVi)}</span>`
                             }
@@ -334,6 +335,7 @@
     const syncBtn = document.getElementById('pbSyncBtn');
     if (syncBtn) {
       syncBtn.addEventListener('click', async () => {
+        local.autoFetchAttempted = true;
         local.syncLoading = true;
         render();
         try {

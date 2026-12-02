@@ -391,7 +391,8 @@
       writeStore(KEYS.metaCache, freshMeta);
       const pureUser = (readStore(KEYS.userComps, []) || []).filter((c) => !c.isSample && !c.isMetaSynced);
       writeStore(KEYS.userComps, pureUser);
-      const merged = [...pureUser, ...freshMeta];
+      const userIds = new Set(pureUser.map((c) => c.id));
+      const merged = [...pureUser, ...freshMeta.filter((c) => !userIds.has(c.id))];
       return { ok: true, count: freshMeta.length, comps: merged };
     }
 
@@ -422,9 +423,10 @@
       if (method === 'DELETE') {
         const allBefore = await getMergedComps(networkFetchJson);
         const target = allBefore.find((c) => c.id === id);
+        const metaComps = readStore(KEYS.metaCache, []) || [];
         const userComps = (readStore(KEYS.userComps, []) || []).filter((c) => c.id !== id);
         writeStore(KEYS.userComps, userComps);
-        if (target?.isMetaSynced || target?.isSample) {
+        if (target?.isMetaSynced || target?.isSample || metaComps.some((m) => m?.id === id)) {
           const del = new Set(readStore(KEYS.deletedMetaIds, []) || []);
           del.add(id);
           writeStore(KEYS.deletedMetaIds, Array.from(del));
@@ -605,6 +607,8 @@
             carries: c.carries,
             board: c.board,
             bisItems: c.bisItems,
+            slamItems: c.slamItems,
+            metaStats: c.metaStats ? { levelling: c.metaStats.levelling } : undefined,
           })),
           webStateless: true,
         }),
@@ -710,7 +714,20 @@
     if (pathname === '/api/patch-analysis' && method === 'GET') {
       const report = await networkFetchJson('/api/patch-analysis');
       const cachedAi = readStore(KEYS.patchAi, null);
-      if (report && cachedAi?.aiSummary && cachedAi.title === report.patchNotes?.title) {
+      if (report && cachedAi?.aiSummary && (cachedAi.title || '') === (report.patchNotes?.title || '')) {
+        return {
+          ...report,
+          aiSummary: cachedAi.aiSummary,
+          aiUpdatedAt: cachedAi.aiUpdatedAt || null,
+        };
+      }
+      return report;
+    }
+
+    if (pathname === '/api/patch-analysis/sync' && method === 'POST') {
+      const report = await networkFetchJson('/api/patch-analysis/sync', { method: 'POST', body: '{}' });
+      const cachedAi = readStore(KEYS.patchAi, null);
+      if (report && cachedAi?.aiSummary && (cachedAi.title || '') === (report.patchNotes?.title || '')) {
         return {
           ...report,
           aiSummary: cachedAi.aiSummary,

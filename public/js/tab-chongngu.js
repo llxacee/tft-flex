@@ -51,7 +51,7 @@
     riotSyncLoading: false,
     riotSyncCount: 10,
     riotDraftId: '',
-    riotDraftRegion: 'VN2',
+    riotDraftRegion: '',
     riotDraftKey: '',
     editingMatchId: null,
     editingRiotData: null,
@@ -82,7 +82,10 @@
     local.description = m.description || '';
     local.screenshots = Array.isArray(m.screenshots) ? [...m.screenshots] : [];
     local.aiResult = m.aiAnalysis || null;
-    local.review = defaultReviewState();
+    local.review = {
+      ...defaultReviewState(),
+      ...(m.matchReview?.inputs || {}),
+    };
 
     const rvCarry = (m.matchReview?.items?.carryEval || []).map((x) => x.apiName).filter(Boolean);
     const rvTank = (m.matchReview?.items?.tankEval || []).map((x) => x.apiName).filter(Boolean);
@@ -439,6 +442,17 @@
 
     return {
       matchedCompName: matchedComp?.name || '',
+      inputs: {
+        earlyHp: rv.earlyHp,
+        earlyStreak: rv.earlyStreak,
+        earlySlam: rv.earlySlam,
+        midEco: rv.midEco,
+        midContest: rv.midContest,
+        lateCap: rv.lateCap,
+        latePos: rv.latePos,
+        tempoType: rv.tempoType,
+        rollStage: rv.rollStage,
+      },
       early: { score: earlyScore, grade: scoreToGrade(earlyScore), comment: earlyComment },
       mid: { score: midScore, grade: scoreToGrade(midScore), comment: midComment },
       late: { score: lateScore, grade: scoreToGrade(lateScore), comment: lateComment },
@@ -671,15 +685,19 @@
         label,
         mitigation: mitigation || 'Ghi nhớ kiểm tra lại tình huống này ở trận tiếp theo.',
       };
-      const saved = await apiJson('/api/mistakes', {
-        method: 'PUT',
-        body: JSON.stringify({ ...mistakes, errorTags: [...mistakes.errorTags, newTag] }),
-      });
-      window.TFT_HUB.state.mistakes = saved;
-      local.errorTagIds.add(newTag.id);
-      closeModal();
-      showToast('Đã thêm thẻ lỗi mới!', 'good');
-      render();
+      try {
+        const saved = await apiJson('/api/mistakes', {
+          method: 'PUT',
+          body: JSON.stringify({ ...mistakes, errorTags: [...mistakes.errorTags, newTag] }),
+        });
+        window.TFT_HUB.state.mistakes = saved;
+        local.errorTagIds.add(newTag.id);
+        closeModal();
+        showToast('Đã thêm thẻ lỗi mới!', 'good');
+        render();
+      } catch (err) {
+        showToast(err.message || 'Không thể lưu thẻ lỗi mới.', 'danger');
+      }
     });
   }
 
@@ -719,14 +737,18 @@
       box.querySelectorAll('[data-ep-idx]').forEach((ta) => {
         draftTags[Number(ta.dataset.epIdx)].mitigation = ta.value.trim();
       });
-      const saved = await apiJson('/api/mistakes', {
-        method: 'PUT',
-        body: JSON.stringify({ ...mistakes, errorTags: draftTags }),
-      });
-      window.TFT_HUB.state.mistakes = saved;
-      closeModal();
-      showToast('Đã lưu bộ phác đồ!', 'good');
-      render();
+      try {
+        const saved = await apiJson('/api/mistakes', {
+          method: 'PUT',
+          body: JSON.stringify({ ...mistakes, errorTags: draftTags }),
+        });
+        window.TFT_HUB.state.mistakes = saved;
+        closeModal();
+        showToast('Đã lưu bộ phác đồ!', 'good');
+        render();
+      } catch (err) {
+        showToast(err.message || 'Không thể lưu bộ phác đồ.', 'danger');
+      }
     });
   }
 
@@ -826,7 +848,7 @@
         }
         ${
           m.aiAnalysis
-            ? `<div class="card" style="background:var(--bg-elevated);padding:12px;" class="stack-sm">
+            ? `<div class="card stack-sm" style="background:var(--bg-elevated);padding:12px;">
                 <div style="color:#fda4af;font-weight:700;">1. Bước ngoặt sai lầm chí mạng:</div>
                 <div style="margin-bottom:8px;">${escapeHtml(m.aiAnalysis.turningPoint)}</div>
                 <div style="color:#6ee7b7;font-weight:700;">2. Phương án giảm thiểu rủi ro tối ưu:</div>
@@ -945,7 +967,7 @@
             <div class="card-title">
               <span>${local.editingMatchId ? '✏️ Cập nhật &amp; Mổ băng trận đấu' : '📝 Ghi nhận kết quả trận đấu'}</span>
               <div class="pill-row">
-                ${['Rank', 'Scrim', 'Giải', 'Thường']
+                ${['Rank', 'Scrim', 'Giải', 'Cặp Đôi', 'Thường']
                   .map(
                     (mode) =>
                       `<button class="pill-btn ${local.mode === mode ? 'active' : ''}" data-cn-mode="${mode}">${mode}</button>`
@@ -1543,7 +1565,6 @@
       local.compName = e.target.value;
       syncCompMatch(true);
     });
-    compInput.addEventListener('change', () => render());
 
     root.querySelectorAll('[data-cn-aug]').forEach((b) =>
       b.addEventListener('click', () => openAugmentPicker(Number(b.dataset.cnAug)))
@@ -1739,13 +1760,21 @@
 
     root.querySelectorAll('[data-cn-del-match]').forEach((b) =>
       b.addEventListener('click', async () => {
-        const res = await apiJson(`/api/matches/${encodeURIComponent(b.dataset.cnDelMatch)}`, {
-          method: 'DELETE',
-        });
-        window.TFT_HUB.state.matches = res.matches;
-        renderTuHuyetBar();
-        render();
-        showToast('Đã xóa trận khỏi lịch sử.', 'good');
+        const delId = b.dataset.cnDelMatch;
+        try {
+          const res = await apiJson(`/api/matches/${encodeURIComponent(delId)}`, {
+            method: 'DELETE',
+          });
+          window.TFT_HUB.state.matches = res.matches;
+          if (local.editingMatchId === delId) {
+            resetFormToNew();
+          }
+          renderTuHuyetBar();
+          render();
+          showToast('Đã xóa trận khỏi lịch sử.', 'good');
+        } catch (err) {
+          showToast(err.message || 'Không thể xóa trận đấu.', 'danger');
+        }
       })
     );
   }

@@ -47,6 +47,9 @@ namespace TftHudHelper {
         public static extern bool IsIconic(IntPtr hWnd);
 
         [DllImport("user32.dll")]
+        public static extern bool BringWindowToTop(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
         public static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
 
         [DllImport("user32.dll")]
@@ -67,6 +70,12 @@ namespace TftHudHelper {
         [DllImport("user32.dll")]
         public static extern bool UnregisterHotKey(IntPtr hWnd, int id);
 
+        [DllImport("user32.dll")]
+        public static extern bool SetProcessDPIAware();
+
+        [DllImport("user32.dll")]
+        public static extern bool SetProcessDpiAwarenessContext(IntPtr value);
+
         public static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
         public static readonly IntPtr HWND_NOTOPMOST = new IntPtr(-2);
         public static readonly IntPtr HWND_TOP = new IntPtr(0);
@@ -82,6 +91,7 @@ namespace TftHudHelper {
         public const uint SWP_SHOWWINDOW = 0x0040;
 
         public const int SW_HIDE = 0;
+        public const int SW_SHOW = 5;
         public const int SW_SHOWNOACTIVATE = 4;
         public const int SW_RESTORE = 9;
         public const int WM_HOTKEY = 0x0312;
@@ -116,21 +126,36 @@ namespace TftHudHelper {
 
     internal static class Program {
         private const string StopEventName = "Local\\TFT_FLEX_HUD_HELPER_STOP";
+        private const string MutexName = "Local\\TFT_FLEX_HUD_HELPER_MUTEX";
         private static string _stateFile = "";
         private static string _logFile = "";
         private static IntPtr _targetHwnd = IntPtr.Zero;
         private static int _lastOpacity = 96;
         private static bool _lastPinned = true;
         private static int _missingTicks = 0;
+        private static Mutex _instanceMutex = null;
+        private static bool _ownsMutex = false;
 
         [STAThread]
-        private static void Main(string[] args) {
+        private static int Main(string[] args) {
+            EnableDpiAwareness();
+
+            bool showExistingOnly = false;
+            string argPath = "";
+            if (args != null && args.Length > 0) {
+                string joined = string.Join(" ", args).Trim();
+                if (joined.IndexOf("--show-existing", StringComparison.OrdinalIgnoreCase) >= 0) {
+                    showExistingOnly = true;
+                } else {
+                    argPath = joined;
+                }
+            }
+
             string exeDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
             string fallbackDataDir = Path.GetFullPath(Path.Combine(exeDir, "..", "data"));
-            string cand = (args != null && args.Length > 0) ? string.Join(" ", args).Trim() : "";
-            string candDir = !string.IsNullOrEmpty(cand) ? Path.GetDirectoryName(cand) : "";
-            if (!string.IsNullOrEmpty(cand) && !string.IsNullOrEmpty(candDir) && Directory.Exists(candDir)) {
-                _stateFile = cand;
+            string candDir = !string.IsNullOrEmpty(argPath) ? Path.GetDirectoryName(argPath) : "";
+            if (!string.IsNullOrEmpty(argPath) && !string.IsNullOrEmpty(candDir) && Directory.Exists(candDir)) {
+                _stateFile = argPath;
             } else {
                 _stateFile = Path.Combine(fallbackDataDir, "hud_state.json");
             }
@@ -140,17 +165,38 @@ namespace TftHudHelper {
             try { Directory.CreateDirectory(logDir); } catch { }
             _logFile = Path.Combine(logDir, "hud_helper.log");
 
+            if (showExistingOnly) {
+                IntPtr existing = FindHudWindow(false);
+                if (existing == IntPtr.Zero) return 1;
+                _targetHwnd = existing;
+                SyncHudState(true);
+                ShowHudWindow(existing);
+                DockHudWindow(existing);
+                Log("SHOW_EXISTING hWnd=" + existing.ToInt64());
+                return 0;
+            }
+
             EventWaitHandle stopEvent = null;
             try {
-                bool createdNew;
-                stopEvent = new EventWaitHandle(false, EventResetMode.ManualReset, StopEventName, out createdNew);
-                if (!createdNew) {
-                    stopEvent.Set();
-                    Thread.Sleep(450);
-                    stopEvent.Reset();
+                bool createdEvent;
+                stopEvent = new EventWaitHandle(false, EventResetMode.ManualReset, StopEventName, out createdEvent);
+                _instanceMutex = new Mutex(false, MutexName);
+                try {
+                    _ownsMutex = _instanceMutex.WaitOne(0);
+                } catch (AbandonedMutexException) {
+                    _ownsMutex = true;
                 }
+                if (!_ownsMutex) {
+                    stopEvent.Set();
+                    try {
+                        _ownsMutex = _instanceMutex.WaitOne(2500);
+                    } catch (AbandonedMutexException) {
+                        _ownsMutex = true;
+                    }
+                }
+                stopEvent.Reset();
             } catch (Exception ex) {
-                Log("EVENT_ERR=" + ex.Message);
+                Log("SYNC_ERR=" + ex.Message);
             }
 
             Log("START state=" + _stateFile);
@@ -168,24 +214,13 @@ namespace TftHudHelper {
             if (_targetHwnd == IntPtr.Zero) {
                 DumpChromeWindows();
                 Log("NOT_FOUND_EXIT");
-                return;
+                ReleaseInstanceMutex();
+                return 0;
             }
 
-            Rectangle wa = Screen.PrimaryScreen.WorkingArea;
-            int hudWidth = Math.Min(472, Math.Max(380, (int)(wa.Width * 0.32)));
-            int hudHeight = Math.Min(860, Math.Max(520, wa.Height - 28));
-            int hudX = wa.Right - hudWidth - 10;
-            int hudY = wa.Top + 14;
-
-            Native.SetWindowPos(
-                _targetHwnd,
-                Native.HWND_TOPMOST,
-                hudX, hudY, hudWidth, hudHeight,
-                Native.SWP_SHOWWINDOW | Native.SWP_NOACTIVATE
-            );
-
+            DockHudWindow(_targetHwnd);
             ApplyHudStyle(_targetHwnd, ToAlpha(_lastOpacity), _lastPinned);
-            SyncHudState();
+            SyncHudState(true);
 
             HudHotkeyForm hostForm = new HudHotkeyForm();
             IntPtr handle = hostForm.Handle;
@@ -214,17 +249,12 @@ namespace TftHudHelper {
                     Native.ShowWindow(_targetHwnd, Native.SW_HIDE);
                     Log("TOGGLE -> HIDE id=" + id);
                 } else {
-                    if (Native.IsIconic(_targetHwnd)) {
-                        Native.ShowWindow(_targetHwnd, Native.SW_RESTORE);
-                    } else {
-                        Native.ShowWindow(_targetHwnd, Native.SW_SHOWNOACTIVATE);
-                    }
-                    ApplyHudStyle(_targetHwnd, ToAlpha(_lastOpacity), _lastPinned);
+                    ShowHudWindow(_targetHwnd);
                     Log("TOGGLE -> SHOW id=" + id);
                 }
             };
 
-            timer.Interval = 350;
+            timer.Interval = 300;
             timer.Tick += delegate(object sender, EventArgs e) {
                 if (stopEvent != null && stopEvent.WaitOne(0)) {
                     Log("STOP_SIGNALED");
@@ -251,17 +281,90 @@ namespace TftHudHelper {
                     _missingTicks = 0;
                 }
 
-                SyncHudState();
+                SyncHudState(false);
             };
             timer.Start();
 
             Application.Run();
+            ReleaseInstanceMutex();
+            return 0;
+        }
+
+        private static void EnableDpiAwareness() {
+            try {
+                if (Native.SetProcessDpiAwarenessContext(new IntPtr(-4))) return;
+            } catch {
+            }
+            try {
+                Native.SetProcessDPIAware();
+            } catch {
+            }
+        }
+
+        private static double GetDpiScale() {
+            try {
+                using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) {
+                    if (g.DpiX > 0) return Math.Max(1.0, g.DpiX / 96.0);
+                }
+            } catch {
+            }
+            return 1.0;
+        }
+
+        private static void DockHudWindow(IntPtr hWnd) {
+            double scale = GetDpiScale();
+            Rectangle wa = Screen.PrimaryScreen.WorkingArea;
+            int minW = (int)Math.Round(390 * scale);
+            int maxW = (int)Math.Round(472 * scale);
+            int minH = (int)Math.Round(540 * scale);
+            int maxH = (int)Math.Round(860 * scale);
+            int pad = (int)Math.Round(12 * scale);
+
+            int hudWidth = Math.Min(maxW, Math.Max(minW, (int)(wa.Width * 0.32)));
+            int hudHeight = Math.Min(maxH, Math.Max(minH, wa.Height - (pad * 2)));
+            int hudX = wa.Right - hudWidth - pad;
+            int hudY = wa.Top + pad;
+
+            Native.SetWindowPos(
+                hWnd,
+                _lastPinned ? Native.HWND_TOPMOST : Native.HWND_TOP,
+                hudX, hudY, hudWidth, hudHeight,
+                Native.SWP_SHOWWINDOW | Native.SWP_NOACTIVATE
+            );
+        }
+
+        private static void ShowHudWindow(IntPtr hWnd) {
+            if (Native.IsIconic(hWnd)) {
+                Native.ShowWindow(hWnd, Native.SW_RESTORE);
+            } else if (_lastPinned) {
+                Native.ShowWindow(hWnd, Native.SW_SHOWNOACTIVATE);
+            } else {
+                Native.ShowWindow(hWnd, Native.SW_SHOW);
+            }
+
+            if (_lastPinned) {
+                // Bump Z-order cleanly above Borderless game windows
+                Native.SetWindowPos(hWnd, Native.HWND_NOTOPMOST, 0, 0, 0, 0, Native.SWP_NOMOVE | Native.SWP_NOSIZE | Native.SWP_NOACTIVATE);
+                Native.SetWindowPos(hWnd, Native.HWND_TOPMOST, 0, 0, 0, 0, Native.SWP_NOMOVE | Native.SWP_NOSIZE | Native.SWP_NOACTIVATE);
+            } else {
+                Native.SetWindowPos(hWnd, Native.HWND_TOP, 0, 0, 0, 0, Native.SWP_NOMOVE | Native.SWP_NOSIZE);
+                Native.BringWindowToTop(hWnd);
+            }
+            ApplyHudStyle(hWnd, ToAlpha(_lastOpacity), _lastPinned);
+        }
+
+        private static void ReleaseInstanceMutex() {
+            if (_instanceMutex != null && _ownsMutex) {
+                try { _instanceMutex.ReleaseMutex(); } catch { }
+                _ownsMutex = false;
+            }
         }
 
         private static void CleanupAndExit(System.Windows.Forms.Timer timer, IntPtr handle) {
             try { timer.Stop(); } catch { }
             try { Native.UnregisterHotKey(handle, 9001); } catch { }
             try { Native.UnregisterHotKey(handle, 9002); } catch { }
+            ReleaseInstanceMutex();
             Application.ExitThread();
         }
 
@@ -338,7 +441,7 @@ namespace TftHudHelper {
             );
         }
 
-        private static void SyncHudState() {
+        private static void SyncHudState(bool forceApply) {
             if (string.IsNullOrEmpty(_stateFile) || !File.Exists(_stateFile)) return;
             try {
                 string raw = File.ReadAllText(_stateFile, Encoding.UTF8);
@@ -359,7 +462,7 @@ namespace TftHudHelper {
                     pin = string.Equals(pinM.Groups[1].Value, "true", StringComparison.OrdinalIgnoreCase);
                 }
 
-                if (op != _lastOpacity || pin != _lastPinned) {
+                if (forceApply || op != _lastOpacity || pin != _lastPinned) {
                     _lastOpacity = op;
                     _lastPinned = pin;
                     ApplyHudStyle(_targetHwnd, ToAlpha(op), pin);

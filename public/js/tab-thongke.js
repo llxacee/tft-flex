@@ -245,7 +245,8 @@
     const { escapeHtml, apiJson, showToast } = window.TFT_HUB.helpers;
     let stats = window.TFT_HUB.state.itemStats;
 
-    if (!stats && !local.loading) {
+    if (!stats?.synced && !local.autoFetchAttempted && !local.loading) {
+      local.autoFetchAttempted = true;
       local.loading = true;
       root.innerHTML = `<div class="card" style="padding:36px;text-align:center;"><span class="muted">⏳ Đang tải bảng chỉ số WR &amp; tỉ lệ chọn mới nhất...</span></div>`;
       try {
@@ -337,6 +338,7 @@
     });
 
     document.getElementById('tkRefreshBtn').addEventListener('click', async () => {
+      local.autoFetchAttempted = true;
       local.loading = true;
       render();
       try {

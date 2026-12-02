@@ -400,6 +400,7 @@ function buildTooltipHtml(type, id) {
 }
 
 function initHoverTooltip() {
+  if (window.matchMedia && window.matchMedia('(hover: none)').matches) return;
   const tipEl = document.getElementById('tftTooltip');
   if (!tipEl) return;
   let activeKey = '';
@@ -524,21 +525,29 @@ async function pinRule(text) {
     return;
   }
   const next = { ...mistakes, pinnedRules: [clean, ...mistakes.pinnedRules] };
-  const saved = await apiJson('/api/mistakes', { method: 'PUT', body: JSON.stringify(next) });
-  window.TFT_HUB.state.mistakes = saved;
-  renderTuHuyetBar();
-  showToast('Đã ghim lên thanh cảnh báo đầu màn hình!', 'good');
+  try {
+    const saved = await apiJson('/api/mistakes', { method: 'PUT', body: JSON.stringify(next) });
+    window.TFT_HUB.state.mistakes = saved;
+    renderTuHuyetBar();
+    showToast('Đã ghim lên thanh cảnh báo đầu màn hình!', 'good');
+  } catch (err) {
+    showToast(err.message || 'Không thể ghim câu nhắc.', 'danger');
+  }
 }
 
 async function unpinRule(idx) {
   const mistakes = window.TFT_HUB.state.mistakes;
   const nextRules = mistakes.pinnedRules.filter((_, i) => i !== idx);
-  const saved = await apiJson('/api/mistakes', {
-    method: 'PUT',
-    body: JSON.stringify({ ...mistakes, pinnedRules: nextRules }),
-  });
-  window.TFT_HUB.state.mistakes = saved;
-  renderTuHuyetBar();
+  try {
+    const saved = await apiJson('/api/mistakes', {
+      method: 'PUT',
+      body: JSON.stringify({ ...mistakes, pinnedRules: nextRules }),
+    });
+    window.TFT_HUB.state.mistakes = saved;
+    renderTuHuyetBar();
+  } catch (err) {
+    showToast(err.message || 'Không thể gỡ câu nhắc.', 'danger');
+  }
 }
 
 function switchTab(tabName) {
@@ -637,14 +646,16 @@ async function syncGameDataWithUi(silent = false) {
   btn.disabled = true;
   btn.textContent = '⟳ Đang đồng bộ...';
   try {
-    const [gd, comps, itemStats] = await Promise.all([
-      apiJson('/api/game-data/sync', { method: 'POST' }),
+    const gd = await apiJson('/api/game-data/sync', { method: 'POST' });
+    const [comps, itemStats, patchReport] = await Promise.all([
       apiJson('/api/comps'),
       apiJson('/api/item-stats').catch(() => null),
+      apiJson('/api/patch-analysis').catch(() => null),
     ]);
     window.TFT_HUB.state.gameData = gd;
     window.TFT_HUB.state.comps = comps;
-    if (itemStats) window.TFT_HUB.state.itemStats = itemStats;
+    window.TFT_HUB.state.itemStats = itemStats;
+    window.TFT_HUB.state.patchReport = patchReport;
     renderAllTabs();
     if (!silent) {
       showToast(`Đã cập nhật ${gd.setName} (Bản ${gd.patch}) thành công!`, 'good');
@@ -659,40 +670,48 @@ async function syncGameDataWithUi(silent = false) {
 
 async function initInGameFeature() {
   const isHudMode = new URLSearchParams(window.location.search).get('hud') === '1';
+  const isWeb = Boolean(window.TFT_WEB_ADAPTER?.isWebMode);
   if (isHudMode) {
     document.title = 'TFT FLEX — Mini HUD';
     document.body.classList.add('hud-mode');
     const bar = document.getElementById('hudControlBar');
-    if (bar) bar.classList.remove('hidden');
-
-    const opRange = document.getElementById('hudOpacityRange');
-    const opVal = document.getElementById('hudOpacityVal');
-    const pinToggle = document.getElementById('hudPinToggle');
-
-    try {
-      const info = await apiJson('/api/ingame-info');
-      if (info?.hudState) {
-        if (opRange) opRange.value = String(info.hudState.opacity || 96);
-        if (opVal) opVal.textContent = `${info.hudState.opacity || 96}%`;
-        if (pinToggle) pinToggle.checked = info.hudState.pinned !== false;
+    if (bar) {
+      bar.classList.remove('hidden');
+      if (isWeb) {
+        bar.innerHTML = `<div class="flex-row" style="gap:6px;"><span class="riot-badge">🎮 Mini Mode Web</span><span class="muted" style="font-size:11.5px;">Thu gọn cửa sổ trình duyệt để đặt cạnh game (bản Windows có phím F8)</span></div>`;
       }
-    } catch {}
-
-    let opTimer = null;
-    if (opRange) {
-      opRange.addEventListener('input', () => {
-        const val = Number(opRange.value) || 96;
-        if (opVal) opVal.textContent = `${val}%`;
-        clearTimeout(opTimer);
-        opTimer = setTimeout(() => {
-          apiJson('/api/hud/state', { method: 'POST', body: JSON.stringify({ opacity: val }) }).catch(() => {});
-        }, 120);
-      });
     }
-    if (pinToggle) {
-      pinToggle.addEventListener('change', () => {
-        apiJson('/api/hud/state', { method: 'POST', body: JSON.stringify({ pinned: pinToggle.checked }) }).catch(() => {});
-      });
+
+    if (!isWeb) {
+      const opRange = document.getElementById('hudOpacityRange');
+      const opVal = document.getElementById('hudOpacityVal');
+      const pinToggle = document.getElementById('hudPinToggle');
+
+      try {
+        const info = await apiJson('/api/ingame-info');
+        if (info?.hudState) {
+          if (opRange) opRange.value = String(info.hudState.opacity || 96);
+          if (opVal) opVal.textContent = `${info.hudState.opacity || 96}%`;
+          if (pinToggle) pinToggle.checked = info.hudState.pinned !== false;
+        }
+      } catch {}
+
+      let opTimer = null;
+      if (opRange) {
+        opRange.addEventListener('input', () => {
+          const val = Number(opRange.value) || 96;
+          if (opVal) opVal.textContent = `${val}%`;
+          clearTimeout(opTimer);
+          opTimer = setTimeout(() => {
+            apiJson('/api/hud/state', { method: 'POST', body: JSON.stringify({ opacity: val }) }).catch(() => {});
+          }, 120);
+        });
+      }
+      if (pinToggle) {
+        pinToggle.addEventListener('change', () => {
+          apiJson('/api/hud/state', { method: 'POST', body: JSON.stringify({ pinned: pinToggle.checked }) }).catch(() => {});
+        });
+      }
     }
   }
 
@@ -703,7 +722,6 @@ async function initInGameFeature() {
   const lanInput = document.getElementById('inGameLanUrl');
   const copyLanBtn = document.getElementById('btnCopyLanUrl');
   const launchHudBtn = document.getElementById('btnLaunchHud');
-  const isWeb = Boolean(window.TFT_WEB_ADAPTER?.isWebMode);
 
   if (isWeb) {
     const hudDesc = document.getElementById('inGameHudDesc');
@@ -784,6 +802,22 @@ async function initInGameFeature() {
 }
 
 async function bootstrap() {
+  document.addEventListener(
+    'error',
+    (e) => {
+      const el = e.target;
+      if (
+        el &&
+        el.tagName === 'IMG' &&
+        !el.dataset.fallbackApplied &&
+        /^https?:\/\//i.test(el.src || '')
+      ) {
+        el.dataset.fallbackApplied = '1';
+        el.src = `/api/icon?path=&label=${encodeURIComponent(el.alt || '?')}`;
+      }
+    },
+    true
+  );
   initHoverTooltip();
   initInGameFeature();
   // Bind navigation & top bar

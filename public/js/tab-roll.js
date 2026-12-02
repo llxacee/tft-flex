@@ -133,7 +133,7 @@
           </div>
 
           <!-- Số bản sao đang bị giữ -->
-          <div class="card" style="background:var(--bg-elevated); padding:12px;" class="stack-md">
+          <div class="card stack-md" style="background:var(--bg-elevated); padding:12px;">
             <div class="flex-between" style="margin-bottom:10px;">
               <div>
                 <strong>3. Số bản sao tướng bạn cần đã xuất hiện</strong>
@@ -306,7 +306,7 @@
       })
     );
     document.getElementById('rlGoldInput').addEventListener('change', (e) => {
-      local.gold = Math.max(0, Number(e.target.value) || 0);
+      local.gold = Math.min(500, Math.max(0, Number(e.target.value) || 0));
       render();
     });
   }

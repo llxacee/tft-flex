@@ -24,13 +24,20 @@
 
   async function saveCategoryTiers(catMap) {
     const { apiJson, showToast } = window.TFT_HUB.helpers;
+    const prev = window.TFT_HUB.state.tiers[local.category];
     window.TFT_HUB.state.tiers[local.category] = catMap;
-    await apiJson('/api/tiers', {
-      method: 'PUT',
-      body: JSON.stringify({ [local.category]: catMap }),
-    });
-    showToast('Đã lưu bảng Tier!', 'good');
-    render();
+    try {
+      await apiJson('/api/tiers', {
+        method: 'PUT',
+        body: JSON.stringify({ [local.category]: catMap }),
+      });
+      showToast('Đã lưu bảng Tier!', 'good');
+      render();
+    } catch (err) {
+      window.TFT_HUB.state.tiers[local.category] = prev;
+      render();
+      showToast(err.message || 'Không thể lưu bảng Tier.', 'danger');
+    }
   }
 
   function openTierItemModal(item) {
@@ -292,16 +299,21 @@
     });
 
     const trSearch = document.getElementById('trSearch');
-    trSearch.addEventListener('input', (e) => {
-      local.search = e.target.value;
-      const pos = e.target.selectionStart;
+    const applyTrSearch = (el) => {
+      local.search = el.value;
+      const pos = el.selectionStart;
       render();
       const next = document.getElementById('trSearch');
       if (next) {
         next.focus();
-        next.setSelectionRange(pos, pos);
+        if (typeof pos === 'number') next.setSelectionRange(pos, pos);
       }
+    };
+    trSearch.addEventListener('input', (e) => {
+      if (e.isComposing) return;
+      applyTrSearch(e.target);
     });
+    trSearch.addEventListener('compositionend', (e) => applyTrSearch(e.target));
 
     document.getElementById('trQuickImport').addEventListener('click', openQuickImportModal);
 

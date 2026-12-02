@@ -625,16 +625,21 @@
     });
 
     const ms = document.getElementById('metaSearchInput');
-    ms.addEventListener('input', (e) => {
-      local.search = e.target.value;
-      const pos = e.target.selectionStart;
+    const applyMetaSearch = (el) => {
+      local.search = el.value;
+      const pos = el.selectionStart;
       render();
       const next = document.getElementById('metaSearchInput');
       if (next) {
         next.focus();
-        next.setSelectionRange(pos, pos);
+        if (typeof pos === 'number') next.setSelectionRange(pos, pos);
       }
+    };
+    ms.addEventListener('input', (e) => {
+      if (e.isComposing) return;
+      applyMetaSearch(e.target);
     });
+    ms.addEventListener('compositionend', (e) => applyMetaSearch(e.target));
 
     const syncLiveBtn = document.getElementById('metaSyncLive');
     if (syncLiveBtn) {
@@ -660,13 +665,17 @@
     const delSamplesBtn = document.getElementById('metaDeleteSamples');
     if (delSamplesBtn) {
       delSamplesBtn.addEventListener('click', async () => {
-        const res = await apiJson('/api/comps/samples', { method: 'DELETE' });
-        window.TFT_HUB.state.comps = res.comps;
-        window.TFT_HUB.state.settings.samplesDismissed = true;
-        local.selectedId = null;
-        local.draft = null;
-        showToast('Đã xóa toàn bộ dữ liệu mẫu!', 'good');
-        render();
+        try {
+          const res = await apiJson('/api/comps/samples', { method: 'DELETE' });
+          window.TFT_HUB.state.comps = res.comps;
+          window.TFT_HUB.state.settings.samplesDismissed = true;
+          local.selectedId = null;
+          local.draft = null;
+          showToast('Đã xóa toàn bộ dữ liệu mẫu!', 'good');
+          render();
+        } catch (err) {
+          showToast(err.message || 'Không thể xóa dữ liệu mẫu.', 'danger');
+        }
       });
     }
 
@@ -698,16 +707,21 @@
     });
 
     const cs = document.getElementById('edChampSearch');
-    cs.addEventListener('input', (e) => {
-      local.champSearch = e.target.value;
-      const pos = e.target.selectionStart;
+    const applyChampSearch = (el) => {
+      local.champSearch = el.value;
+      const pos = el.selectionStart;
       render();
       const next = document.getElementById('edChampSearch');
       if (next) {
         next.focus();
-        next.setSelectionRange(pos, pos);
+        if (typeof pos === 'number') next.setSelectionRange(pos, pos);
       }
+    };
+    cs.addEventListener('input', (e) => {
+      if (e.isComposing) return;
+      applyChampSearch(e.target);
     });
+    cs.addEventListener('compositionend', (e) => applyChampSearch(e.target));
 
     document.getElementById('edClearBoard').addEventListener('click', () => {
       d.board = [];
@@ -954,12 +968,16 @@
     const delBtn = document.getElementById('edDelete');
     if (delBtn) {
       delBtn.addEventListener('click', async () => {
-        const res = await apiJson(`/api/comps/${encodeURIComponent(d.id)}`, { method: 'DELETE' });
-        window.TFT_HUB.state.comps = res.comps;
-        local.selectedId = null;
-        local.draft = null;
-        showToast('Đã xóa đội hình.', 'good');
-        render();
+        try {
+          const res = await apiJson(`/api/comps/${encodeURIComponent(d.id)}`, { method: 'DELETE' });
+          window.TFT_HUB.state.comps = res.comps;
+          local.selectedId = null;
+          local.draft = null;
+          showToast('Đã xóa đội hình.', 'good');
+          render();
+        } catch (err) {
+          showToast(err.message || 'Không thể xóa đội hình.', 'danger');
+        }
       });
     }
   }
