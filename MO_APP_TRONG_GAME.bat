@@ -43,5 +43,9 @@ if exist "%EDGE_EXE%" (
   start "" "%HUD_URL%"
 )
 
-start "" /min powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%APP_DIR%\lib\overlayHelper.ps1" -StateFile "%APP_DIR%\data\hud_state.json"
+if exist "%APP_DIR%\lib\TftHudHelper.exe" (
+  start "" "%APP_DIR%\lib\TftHudHelper.exe"
+) else (
+  start "" /min powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%APP_DIR%\lib\overlayHelper.ps1" -StateFile "%APP_DIR%\data\hud_state.json"
+)
 exit /b 0

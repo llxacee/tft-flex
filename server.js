@@ -319,8 +319,16 @@ async function handleApi(req, res, parsedUrl) {
     );
     browserProc.unref();
 
+    const nativeHelper = path.join(__dirname, 'lib', 'TftHudHelper.exe');
     const helperScript = path.join(__dirname, 'lib', 'overlayHelper.ps1');
-    if (fs.existsSync(helperScript)) {
+    if (fs.existsSync(nativeHelper)) {
+      const hudProc = spawn(nativeHelper, [], {
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: true,
+      });
+      hudProc.unref();
+    } else if (fs.existsSync(helperScript)) {
       const psProc = spawn(
         'powershell.exe',
         ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', helperScript, '-StateFile', HUD_STATE_PATH],
