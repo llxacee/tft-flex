@@ -12,6 +12,7 @@
     { id: 'emblems', label: '🛡️ Ấn' },
     { id: 'items', label: '⚔️ Trang bị' },
     { id: 'artifacts', label: '🔮 Tạo tác' },
+    { id: 'radiant', label: '🌟 Ánh Sáng' },
   ];
 
   const SORTS = [
@@ -26,6 +27,7 @@
     emblems: { text: 'Ấn', cls: 'cat-pill-emblems' },
     items: { text: 'Trang bị', cls: 'cat-pill-items' },
     artifacts: { text: 'Tạo tác', cls: 'cat-pill-artifacts' },
+    radiant: { text: 'Ánh Sáng', cls: 'cat-pill-radiant' },
   };
 
   function formatNumber(n) {
@@ -130,7 +132,7 @@
             <tr>
               <th style="width:40px;text-align:center;">#</th>
               <th style="width:52px;text-align:center;">Hạng</th>
-              <th>Tên Ấn / Trang bị / Tạo tác</th>
+              <th>Tên Ấn / Trang bị / Tạo tác / Ánh Sáng</th>
               <th class="stats-sort-th ${activeTh('avp')}" data-tk-th="avp" style="text-align:right;">Hạng TB${arrowFor('avp')}</th>
               <th class="stats-sort-th ${activeTh('winRate')}" data-tk-th="winRate" style="text-align:right;">WR (Top 1)${arrowFor('winRate')}</th>
               <th class="stats-sort-th ${activeTh('top4Rate')}" data-tk-th="top4Rate" style="text-align:right;">Top 4%${arrowFor('top4Rate')}</th>
@@ -262,6 +264,7 @@
       emblems: allItems.filter((x) => x.category === 'emblems').length,
       items: allItems.filter((x) => x.category === 'items').length,
       artifacts: allItems.filter((x) => x.category === 'artifacts').length,
+      radiant: allItems.filter((x) => x.category === 'radiant').length,
     };
 
     const syncTime = formatTimeVi(stats?.fetchedAt || stats?.updatedAt);
@@ -272,7 +275,7 @@
         <div class="card stack-md">
           <div class="flex-between" style="flex-wrap:wrap;gap:10px;">
             <div>
-              <h3 style="margin:0;color:#f8fafc;">📊 Chỉ số WR &amp; % Được chọn — Ấn, Trang bị, Tạo tác</h3>
+              <h3 style="margin:0;color:#f8fafc;">📊 Chỉ số WR &amp; % Được chọn — Ấn, Trang bị, Tạo tác &amp; Ánh Sáng</h3>
               <div class="muted" style="margin-top:3px;">
                 ${
                   totalGames
@@ -293,7 +296,7 @@
                   `<button class="pill-btn ${local.category === c.id ? 'active' : ''}" data-tk-cat="${c.id}">${c.label} (${countsByCat[c.id] || 0})</button>`
               ).join('')}
             </div>
-            <input id="tkSearch" type="text" value="${escapeHtml(local.search)}" placeholder="Tìm tên Ấn, Trang bị hoặc Tạo tác..." style="max-width:300px;flex:1;min-width:200px;" />
+            <input id="tkSearch" type="text" value="${escapeHtml(local.search)}" placeholder="Tìm tên Ấn, Trang bị, Tạo tác, Ánh Sáng..." style="max-width:320px;flex:1;min-width:200px;" />
           </div>
 
           <div class="flex-between" style="flex-wrap:wrap;gap:8px;">

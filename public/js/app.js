@@ -118,11 +118,12 @@ function getGameMaps() {
   const completedMap = new Map((gd.completedItems || []).map((i) => [i.apiName, i]));
   const emblemMap = new Map((gd.emblems || []).map((i) => [i.apiName, i]));
   const artifactMap = new Map((gd.artifacts || []).map((i) => [i.apiName, i]));
+  const radiantMap = new Map((gd.radiantItems || []).map((i) => [i.apiName, i]));
   const augMap = new Map((gd.augments || []).map((a) => [a.apiName, a]));
   const augByName = new Map((gd.augments || []).map((a) => [a.name, a]));
   const traitByName = new Map((gd.traits || []).map((t) => [t.name, t]));
-  const allItemsMap = new Map([...compMap, ...completedMap, ...emblemMap, ...artifactMap]);
-  return { champMap, compMap, completedMap, emblemMap, artifactMap, augMap, augByName, traitByName, allItemsMap };
+  const allItemsMap = new Map([...compMap, ...completedMap, ...emblemMap, ...artifactMap, ...radiantMap]);
+  return { champMap, compMap, completedMap, emblemMap, artifactMap, radiantMap, augMap, augByName, traitByName, allItemsMap };
 }
 
 function trimBrief(text, maxLen = 250) {

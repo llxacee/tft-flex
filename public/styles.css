@@ -1932,6 +1932,13 @@ textarea:focus {
   color: #e9d5ff;
 }
 
+.cat-pill-radiant {
+  background: rgba(250, 204, 21, 0.22);
+  border-color: rgba(253, 224, 71, 0.65);
+  color: #fef9c3;
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.18);
+}
+
 .stats-recipe {
   display: inline-flex;
   align-items: center;

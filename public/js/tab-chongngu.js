@@ -470,7 +470,12 @@
     const { escapeHtml, normalizeVi, iconUrl, tipAttrs, openModal, closeModal, showToast } = window.TFT_HUB.helpers;
     const gd = window.TFT_HUB.state.gameData || {};
     const seen = new Set();
-    const pool = [...(gd.completedItems || []), ...(gd.artifacts || []), ...(gd.emblems || [])].filter((it) => {
+    const pool = [
+      ...(gd.completedItems || []),
+      ...(gd.artifacts || []),
+      ...(gd.emblems || []),
+      ...(gd.radiantItems || []),
+    ].filter((it) => {
       if (!it || seen.has(it.name)) return false;
       seen.add(it.name);
       return true;
