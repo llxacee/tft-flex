@@ -6,7 +6,16 @@ window.TFT_HUB = {
     tiers: { champions: {}, items: {}, augments: {}, emblems: {}, artifacts: {} },
     matches: [],
     mistakes: { errorTags: [], pinnedRules: [] },
-    settings: { samplesDismissed: false, hasGeminiKey: false, maskedGeminiKey: '' },
+    settings: {
+      samplesDismissed: false,
+      hasGeminiKey: false,
+      maskedGeminiKey: '',
+      hasRiotKey: false,
+      maskedRiotKey: '',
+      riotId: '',
+      riotRegion: 'VN2',
+      riotProfile: null,
+    },
     focusedCompId: null,
   },
   tabs: {},
@@ -445,6 +454,34 @@ function updateSettingsUi() {
   } else {
     statusEl.innerHTML = `<span style="color:#fca5a5;">Chưa có Gemini API Key. Hãy dán khóa vào ô bên dưới.</span>`;
   }
+
+  const riotStatusEl = document.getElementById('riotKeyStatus');
+  if (riotStatusEl) {
+    const idInput = document.getElementById('riotIdInput');
+    const regSelect = document.getElementById('riotRegionSelect');
+    if (idInput) idInput.value = s.riotId || '';
+    if (regSelect) regSelect.value = s.riotRegion || 'VN2';
+
+    if (s.hasRiotKey && s.riotId) {
+      const rankPart = s.riotProfile?.rankText ? ` • ${escapeHtml(s.riotProfile.rankText)}` : '';
+      riotStatusEl.innerHTML = `<span style="color:#6ee7b7;font-weight:700;">✓ Đã gắn ${escapeHtml(s.riotId)} (${escapeHtml(s.riotRegion || 'VN2')})${rankPart} • Mã: ${escapeHtml(s.maskedRiotKey)}</span>`;
+    } else if (s.riotId || s.hasRiotKey) {
+      riotStatusEl.innerHTML = `<span style="color:#fde047;font-weight:700;">⚠ Đã lưu một phần (${s.riotId ? escapeHtml(s.riotId) : 'chưa có Riot ID'} • ${s.hasRiotKey ? 'đã có mã' : 'chưa có mã Riot'}). Hãy điền đủ cả 2 để đồng bộ.</span>`;
+    } else {
+      riotStatusEl.innerHTML = `<span style="color:#fca5a5;">Chưa gắn tài khoản Riot. Điền Riot ID và mã kết nối bên dưới để tự kéo lịch sử trận.</span>`;
+    }
+  }
+}
+
+function openSettingsModal() {
+  updateSettingsUi();
+  document.getElementById('geminiTestResult').textContent = '';
+  document.getElementById('geminiKeyInput').value = '';
+  const riotResultEl = document.getElementById('riotTestResult');
+  if (riotResultEl) riotResultEl.textContent = '';
+  const riotKeyEl = document.getElementById('riotKeyInput');
+  if (riotKeyEl) riotKeyEl.value = '';
+  document.getElementById('settingsModal').classList.remove('hidden');
 }
 
 async function syncGameDataWithUi(silent = false) {
@@ -495,15 +532,70 @@ async function bootstrap() {
   });
 
   // Settings Modal
-  document.getElementById('btnOpenSettings').addEventListener('click', () => {
-    updateSettingsUi();
-    document.getElementById('geminiTestResult').textContent = '';
-    document.getElementById('geminiKeyInput').value = '';
-    document.getElementById('settingsModal').classList.remove('hidden');
-  });
+  document.getElementById('btnOpenSettings').addEventListener('click', openSettingsModal);
 
   document.getElementById('btnCloseSettings').addEventListener('click', () => {
     document.getElementById('settingsModal').classList.add('hidden');
+  });
+
+  document.getElementById('btnSaveRiot').addEventListener('click', async () => {
+    const riotId = document.getElementById('riotIdInput').value.trim();
+    const riotRegion = document.getElementById('riotRegionSelect').value;
+    const draftKey = document.getElementById('riotKeyInput').value.trim();
+    if (!riotId) {
+      showToast('Vui lòng nhập Riot ID đúng dạng Tên#Tag.', 'danger');
+      return;
+    }
+    const payload = { riotId, riotRegion };
+    if (draftKey) payload.riotApiKey = draftKey;
+    try {
+      const updated = await apiJson('/api/settings', {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
+      window.TFT_HUB.state.settings = updated;
+      document.getElementById('riotKeyInput').value = '';
+      updateSettingsUi();
+      if (window.TFT_HUB.state.activeTab === 'chongngu' && window.TFT_HUB.tabs.chongngu?.render) {
+        window.TFT_HUB.tabs.chongngu.render();
+      }
+      showToast('Đã lưu thông tin tài khoản Riot!', 'good');
+    } catch (err) {
+      showToast(err.message, 'danger');
+    }
+  });
+
+  document.getElementById('btnTestRiot').addEventListener('click', async () => {
+    const resEl = document.getElementById('riotTestResult');
+    const riotId = document.getElementById('riotIdInput').value.trim();
+    const riotRegion = document.getElementById('riotRegionSelect').value;
+    const draftKey = document.getElementById('riotKeyInput').value.trim();
+    resEl.textContent = 'Đang kiểm tra tài khoản Riot...';
+    resEl.style.color = '#94a3b8';
+    try {
+      const result = await apiJson('/api/riot/test', {
+        method: 'POST',
+        body: JSON.stringify({
+          riotId,
+          riotRegion,
+          ...(draftKey ? { riotApiKey: draftKey } : {}),
+          save: true,
+        }),
+      });
+      const updatedSettings = await apiJson('/api/settings');
+      window.TFT_HUB.state.settings = updatedSettings;
+      document.getElementById('riotKeyInput').value = '';
+      updateSettingsUi();
+      if (window.TFT_HUB.state.activeTab === 'chongngu' && window.TFT_HUB.tabs.chongngu?.render) {
+        window.TFT_HUB.tabs.chongngu.render();
+      }
+      const rankTxt = result.profile?.rankText ? ` (${result.profile.rankText})` : '';
+      resEl.textContent = `✓ Kết nối thành công: ${result.profile?.riotId || riotId}${rankTxt}`;
+      resEl.style.color = '#6ee7b7';
+    } catch (err) {
+      resEl.textContent = err.message;
+      resEl.style.color = '#fda4af';
+    }
   });
 
   document.getElementById('btnSaveKey').addEventListener('click', async () => {
@@ -599,6 +691,7 @@ window.TFT_HUB.helpers = {
   pinRule,
   switchTab,
   triggerCooldownModal,
+  openSettingsModal,
 };
 
 document.addEventListener('DOMContentLoaded', bootstrap);

@@ -8,6 +8,7 @@ const { buildSampleComps } = require('./lib/sampleData');
 const gemini = require('./lib/gemini');
 const traitSolver = require('./lib/traitSolver');
 const metaSync = require('./lib/metaSync');
+const riotApi = require('./lib/riotApi');
 
 const PORT = Number(process.env.PORT) || 3847;
 const HOST = '127.0.0.1';
@@ -265,12 +266,13 @@ async function handleApi(req, res, parsedUrl) {
       rank: Number(body.rank) || 4,
       compName: String(body.compName || '').trim(),
       augments: Array.isArray(body.augments) ? body.augments.slice(0, 3) : [],
-      mode: ['Rank', 'Scrim', 'Giải'].includes(body.mode) ? body.mode : 'Rank',
+      mode: ['Rank', 'Scrim', 'Giải', 'Thường', 'Cặp Đôi'].includes(body.mode) ? body.mode : 'Rank',
       errorTagIds: Array.isArray(body.errorTagIds) ? body.errorTagIds : [],
       description: String(body.description || '').trim(),
       screenshots: Array.isArray(body.screenshots) ? body.screenshots : [],
       aiAnalysis: body.aiAnalysis || null,
       matchReview: body.matchReview || null,
+      riotData: body.riotData || null,
       createdAt: body.createdAt || new Date().toISOString(),
     };
     matches.unshift(newMatch);
@@ -349,17 +351,23 @@ async function handleApi(req, res, parsedUrl) {
       ...settings,
       hasGeminiKey: Boolean(secrets.geminiApiKey && secrets.geminiApiKey.trim()),
       maskedGeminiKey: storage.maskApiKey(secrets.geminiApiKey),
+      hasRiotKey: Boolean(secrets.riotApiKey && secrets.riotApiKey.trim()),
+      maskedRiotKey: storage.maskApiKey(secrets.riotApiKey),
     });
   }
 
   if (pathname === '/api/settings' && method === 'PUT') {
     const body = await readBody(req);
-    if (typeof body.geminiApiKey === 'string') {
-      storage.saveSecrets({ geminiApiKey: body.geminiApiKey.trim() });
-    }
+    const secretPatch = {};
+    if (typeof body.geminiApiKey === 'string') secretPatch.geminiApiKey = body.geminiApiKey.trim();
+    if (typeof body.riotApiKey === 'string') secretPatch.riotApiKey = body.riotApiKey.trim();
+    if (Object.keys(secretPatch).length) storage.saveSecrets(secretPatch);
+
     const patch = {};
     if (typeof body.preferredModel === 'string') patch.preferredModel = body.preferredModel.trim();
     if (typeof body.samplesDismissed === 'boolean') patch.samplesDismissed = body.samplesDismissed;
+    if (typeof body.riotId === 'string') patch.riotId = body.riotId.trim();
+    if (typeof body.riotRegion === 'string') patch.riotRegion = body.riotRegion.trim().toUpperCase() || 'VN2';
     if (Object.keys(patch).length) storage.saveSettings(patch);
 
     const settings = storage.getSettings();
@@ -368,7 +376,107 @@ async function handleApi(req, res, parsedUrl) {
       ...settings,
       hasGeminiKey: Boolean(secrets.geminiApiKey && secrets.geminiApiKey.trim()),
       maskedGeminiKey: storage.maskApiKey(secrets.geminiApiKey),
+      hasRiotKey: Boolean(secrets.riotApiKey && secrets.riotApiKey.trim()),
+      maskedRiotKey: storage.maskApiKey(secrets.riotApiKey),
     });
+  }
+
+  // Riot ID Profile & Match History Sync
+  if (pathname === '/api/riot/test' && method === 'POST') {
+    const body = await readBody(req);
+    const settings = storage.getSettings();
+    const secrets = storage.getSecrets();
+    const apiKey = typeof body.riotApiKey === 'string' && body.riotApiKey.trim() ? body.riotApiKey.trim() : secrets.riotApiKey;
+    const riotId = typeof body.riotId === 'string' && body.riotId.trim() ? body.riotId.trim() : settings.riotId;
+    const region = typeof body.riotRegion === 'string' && body.riotRegion.trim() ? body.riotRegion.trim().toUpperCase() : settings.riotRegion || 'VN2';
+    try {
+      const profile = await riotApi.lookupRiotProfile({ apiKey, riotId, region });
+      if (body.save) {
+        if (typeof body.riotApiKey === 'string' && body.riotApiKey.trim()) {
+          storage.saveSecrets({ riotApiKey: body.riotApiKey.trim() });
+        }
+        storage.saveSettings({
+          riotId: profile.riotId,
+          riotRegion: region,
+          riotProfile: { ...profile, lastCheckedAt: new Date().toISOString() },
+        });
+      }
+      return sendJson(res, 200, { ok: true, message: 'Kết nối tài khoản Riot thành công!', profile });
+    } catch (err) {
+      return sendJson(res, 400, { ok: false, error: err.message });
+    }
+  }
+
+  if (pathname === '/api/riot/sync' && method === 'POST') {
+    const body = await readBody(req);
+    const settings = storage.getSettings();
+    const secrets = storage.getSecrets();
+    const apiKey = typeof body.riotApiKey === 'string' && body.riotApiKey.trim() ? body.riotApiKey.trim() : secrets.riotApiKey;
+    const riotId = typeof body.riotId === 'string' && body.riotId.trim() ? body.riotId.trim() : settings.riotId;
+    const region = typeof body.riotRegion === 'string' && body.riotRegion.trim() ? body.riotRegion.trim().toUpperCase() : settings.riotRegion || 'VN2';
+    const count = Number(body.count) || 10;
+
+    if (!apiKey || !apiKey.trim()) {
+      return sendJson(res, 400, { error: 'Bạn chưa nhập mã kết nối Riot (RGAPI-...).' });
+    }
+    if (!riotId || !riotId.trim()) {
+      return sendJson(res, 400, { error: 'Bạn chưa nhập Riot ID (dạng Tên#Tag).' });
+    }
+
+    const gameData = storage.getGameData();
+    const comps = storage.getComps();
+    const existingMatches = storage.getMatches();
+
+    try {
+      const result = await riotApi.syncRecentMatches({
+        apiKey,
+        riotId,
+        region,
+        count,
+        gameData,
+        comps,
+        existingMatches,
+      });
+
+      if (typeof body.riotApiKey === 'string' && body.riotApiKey.trim()) {
+        storage.saveSecrets({ riotApiKey: body.riotApiKey.trim() });
+      }
+
+      const merged = [...result.newMatches, ...existingMatches].sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
+      storage.saveMatches(merged);
+      storage.saveSettings({
+        riotId: result.profile.riotId,
+        riotRegion: region,
+        riotProfile: result.profile,
+      });
+
+      const updatedSettings = storage.getSettings();
+      const updatedSecrets = storage.getSecrets();
+      const recentTwo = merged.slice(0, 2);
+      const cooldownTriggered =
+        result.importedCount > 0 && recentTwo.length === 2 && recentTwo.every((m) => Number(m.rank) >= 7);
+
+      return sendJson(res, 200, {
+        ok: true,
+        importedCount: result.importedCount,
+        skippedCount: result.skippedCount,
+        totalFetched: result.totalFetched,
+        profile: result.profile,
+        matches: merged,
+        cooldownTriggered,
+        settings: {
+          ...updatedSettings,
+          hasGeminiKey: Boolean(updatedSecrets.geminiApiKey && updatedSecrets.geminiApiKey.trim()),
+          maskedGeminiKey: storage.maskApiKey(updatedSecrets.geminiApiKey),
+          hasRiotKey: Boolean(updatedSecrets.riotApiKey && updatedSecrets.riotApiKey.trim()),
+          maskedRiotKey: storage.maskApiKey(updatedSecrets.riotApiKey),
+        },
+      });
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message });
+    }
   }
 
   // Gemini AI endpoints
@@ -409,6 +517,7 @@ async function handleApi(req, res, parsedUrl) {
         compName: body.compName,
         augments: body.augments,
         matchReview: body.matchReview || null,
+        riotData: body.riotData || null,
       },
       description: body.description,
       imagesBase64,

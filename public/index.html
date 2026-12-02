@@ -92,6 +92,47 @@
         </div>
       </div>
       <div class="card" style="background: var(--bg-elevated);">
+        <div style="font-weight:700; margin-bottom:6px;">🎮 Tài khoản Riot (Đồng bộ lịch sử trận tự động)</div>
+        <div id="riotKeyStatus" class="muted" style="margin-bottom:8px;">Đang kiểm tra...</div>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <div class="stack-sm">
+            <label class="muted" for="riotIdInput">Riot ID (dạng TênInGame#Tag)</label>
+            <input id="riotIdInput" type="text" placeholder="Ví dụ: TenCuaBan#VN2" autocomplete="off" />
+          </div>
+          <div class="stack-sm">
+            <label class="muted" for="riotRegionSelect">Máy chủ</label>
+            <select id="riotRegionSelect">
+              <option value="VN2">VN2 — Việt Nam</option>
+              <option value="SG2">SG2 — Đông Nam Á</option>
+              <option value="KR">KR — Hàn Quốc</option>
+              <option value="TW2">TW2 — Đài Loan</option>
+              <option value="JP1">JP1 — Nhật Bản</option>
+              <option value="OC1">OC1 — Châu Đại Dương</option>
+              <option value="NA1">NA1 — Bắc Mỹ</option>
+              <option value="EUW1">EUW1 — Tây Âu</option>
+            </select>
+          </div>
+        </div>
+        <label class="muted" for="riotKeyInput">Dán mã kết nối Riot mới (ẩn bảo mật và lưu riêng trên máy):</label>
+        <div class="flex-row" style="margin-top:6px;">
+          <input id="riotKeyInput" type="password" placeholder="RGAPI-..." autocomplete="off" style="flex:1;" />
+          <button id="btnSaveRiot" class="btn-primary">Lưu tài khoản</button>
+        </div>
+        <div class="flex-row" style="margin-top:10px;">
+          <button id="btnTestRiot" class="btn-cyan">Kiểm tra tài khoản</button>
+          <span id="riotTestResult" class="muted"></span>
+        </div>
+        <details class="riot-guide-box" style="margin-top:10px;">
+          <summary>❓ Hướng dẫn lấy mã kết nối Riot miễn phí trong 30 giây</summary>
+          <ol class="riot-guide-steps">
+            <li>Mở trang chủ chính thức của Riot tại <strong>developer.riotgames.com</strong> và đăng nhập bằng tài khoản Riot đang chơi.</li>
+            <li>Ở ngay màn hình chính, nhìn mục <strong>Development API Key</strong> — nếu hết hạn thì bấm nút xác nhận không phải robot rồi bấm <strong>REGENERATE API KEY</strong>.</li>
+            <li>Bấm nút <strong>COPY</strong> cạnh dãy mã bắt đầu bằng <code>RGAPI-...</code> rồi dán vào ô trên và bấm <strong>Lưu tài khoản</strong>.</li>
+            <li><em>Lưu ý:</em> Mã dùng thử miễn phí của Riot có hạn <strong>24 giờ</strong>. Hôm sau nếu thấy báo hết hạn, bạn chỉ cần vào bấm lấy lại mã mới trong 30 giây.</li>
+          </ol>
+        </details>
+      </div>
+      <div class="card" style="background: var(--bg-elevated);">
         <div style="font-weight:700; margin-bottom:4px;">Sao lưu dữ liệu cá nhân</div>
         <div class="muted">
           Toàn bộ giáo án, bảng Tier, lịch sử trận, ảnh chụp và cài đặt của bạn được lưu gọn trong thư mục <code>data/</code> của dự án để dễ sao chép hoặc khôi phục khi cần.

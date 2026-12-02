@@ -48,7 +48,176 @@
     summaryLoading: false,
     reviewOpen: true,
     review: defaultReviewState(),
+    riotSyncLoading: false,
+    riotSyncCount: 10,
+    riotDraftId: '',
+    riotDraftRegion: 'VN2',
+    riotDraftKey: '',
+    editingMatchId: null,
+    editingRiotData: null,
+    editingCreatedAt: null,
   };
+
+  function resetFormToNew() {
+    local.editingMatchId = null;
+    local.editingRiotData = null;
+    local.editingCreatedAt = null;
+    local.errorTagIds.clear();
+    local.description = '';
+    local.screenshots = [];
+    local.aiResult = null;
+    local.review = defaultReviewState();
+  }
+
+  function loadMatchIntoEditor(m) {
+    if (!m) return;
+    local.editingMatchId = m.id;
+    local.editingRiotData = m.riotData || null;
+    local.editingCreatedAt = m.createdAt || null;
+    local.rank = Number(m.rank) || 4;
+    local.mode = ['Rank', 'Scrim', 'Giải', 'Thường', 'Cặp Đôi'].includes(m.mode) ? m.mode : 'Rank';
+    local.compName = m.compName || '';
+    local.augments = [m.augments?.[0] || '', m.augments?.[1] || '', m.augments?.[2] || ''];
+    local.errorTagIds = new Set(m.errorTagIds || []);
+    local.description = m.description || '';
+    local.screenshots = Array.isArray(m.screenshots) ? [...m.screenshots] : [];
+    local.aiResult = m.aiAnalysis || null;
+    local.review = defaultReviewState();
+
+    const rvCarry = (m.matchReview?.items?.carryEval || []).map((x) => x.apiName).filter(Boolean);
+    const rvTank = (m.matchReview?.items?.tankEval || []).map((x) => x.apiName).filter(Boolean);
+    local.review.carryItems = rvCarry.length ? rvCarry.slice(0, 3) : (m.riotData?.carryItems || []).slice(0, 3);
+    local.review.tankItems = rvTank.length ? rvTank.slice(0, 3) : (m.riotData?.tankItems || []).slice(0, 3);
+    local.reviewOpen = true;
+  }
+
+  function renderRiotBoardHtml(riotData, maxUnits = 9, showNames = false) {
+    if (!riotData || !Array.isArray(riotData.units) || riotData.units.length === 0) return '';
+    const { escapeHtml, iconUrl, costClass, tipAttrs, getGameMaps } = window.TFT_HUB.helpers;
+    const { champMap, allItemsMap } = getGameMaps();
+    return `
+      <div class="riot-board-strip">
+        ${riotData.units
+          .slice(0, maxUnits)
+          .map((u) => {
+            const champObj = champMap.get(u.apiName);
+            const icon = u.iconPath || champObj?.iconPath || '';
+            const stars = '★'.repeat(Math.min(3, Math.max(1, Number(u.tier) || 1)));
+            const starCls = Number(u.tier) >= 3 ? 'star-3' : Number(u.tier) === 2 ? 'star-2' : 'star-1';
+            const itemsHtml = (u.items || [])
+              .slice(0, 3)
+              .map((it) => {
+                const fullIt = allItemsMap.get(it.apiName);
+                const itIcon = it.iconPath || fullIt?.iconPath || '';
+                const itName = it.name || fullIt?.name || it.apiName;
+                return `<img src="${iconUrl(itIcon, itName)}" ${tipAttrs('item', fullIt ? fullIt.apiName : it.apiName)} />`;
+              })
+              .join('');
+            return `
+              <div class="riot-unit-mini" ${tipAttrs('champion', champObj ? champObj.apiName : u.apiName)}>
+                <div class="riot-unit-stars ${starCls}">${stars}</div>
+                <img class="riot-unit-img ${costClass(u.cost)}" src="${iconUrl(icon, u.name)}" />
+                ${itemsHtml ? `<div class="riot-unit-items">${itemsHtml}</div>` : ''}
+                ${showNames ? `<div class="riot-unit-name">${escapeHtml(u.name)}</div>` : ''}
+              </div>
+            `;
+          })
+          .join('')}
+      </div>
+    `;
+  }
+
+  function formatLastSync(iso) {
+    if (!iso) return '';
+    try {
+      const d = new Date(iso);
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+    } catch {
+      return '';
+    }
+  }
+
+  function renderRiotSyncBanner(settings) {
+    const { escapeHtml } = window.TFT_HUB.helpers;
+    const isConnected = Boolean(settings?.riotId && settings?.hasRiotKey);
+    const regions = [
+      ['VN2', 'VN2 — Việt Nam'],
+      ['SG2', 'SG2 — Đông Nam Á'],
+      ['KR', 'KR — Hàn Quốc'],
+      ['TW2', 'TW2 — Đài Loan'],
+      ['JP1', 'JP1 — Nhật Bản'],
+      ['OC1', 'OC1 — Châu Đại Dương'],
+      ['NA1', 'NA1 — Bắc Mỹ'],
+      ['EUW1', 'EUW1 — Tây Âu'],
+    ];
+
+    const countSelect = `
+      <select id="cnRiotCount" class="riot-count-select" title="Số trận kéo về mỗi lần đồng bộ">
+        <option value="5" ${local.riotSyncCount === 5 ? 'selected' : ''}>5 trận gần nhất</option>
+        <option value="10" ${local.riotSyncCount === 10 ? 'selected' : ''}>10 trận gần nhất</option>
+        <option value="15" ${local.riotSyncCount === 15 ? 'selected' : ''}>15 trận gần nhất</option>
+      </select>
+    `;
+
+    if (isConnected) {
+      const profile = settings.riotProfile || {};
+      const lastSync = formatLastSync(profile.lastSyncedAt);
+      return `
+        <div class="card riot-sync-banner">
+          <div class="flex-between" style="flex-wrap:wrap;gap:10px;">
+            <div class="flex-row" style="gap:10px;">
+              <span class="riot-badge">🎮 Riot ID đã gắn</span>
+              <strong style="font-size:15px;color:#f8fafc;">${escapeHtml(settings.riotId)}</strong>
+              <span class="badge-sample">${escapeHtml(settings.riotRegion || 'VN2')}</span>
+              ${profile.rankText ? `<span class="badge-sample" style="color:#fde047;border-color:rgba(234,179,8,0.4);">${escapeHtml(profile.rankText)}</span>` : ''}
+              ${lastSync ? `<span class="muted" style="font-size:12px;">Cập nhật lúc ${escapeHtml(lastSync)}</span>` : ''}
+            </div>
+            <div class="flex-row">
+              ${countSelect}
+              <button id="cnRiotSyncBtn" class="btn-cyan" ${local.riotSyncLoading ? 'disabled' : ''}>
+                ${local.riotSyncLoading ? '⏳ Đang kéo trận...' : '🔄 Đồng bộ lịch sử trận'}
+              </button>
+              <button id="cnRiotEditBtn" class="btn-sm">⚙️ Đổi ID / Mã Riot</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    const draftId = local.riotDraftId || settings?.riotId || '';
+    const draftRegion = local.riotDraftRegion || settings?.riotRegion || 'VN2';
+
+    return `
+      <div class="card riot-sync-banner stack-sm">
+        <div class="flex-between" style="flex-wrap:wrap;gap:8px;">
+          <div>
+            <strong style="color:#67e8f9;font-size:14.5px;">🎮 Gắn Riot ID để tự kéo lịch sử trận &amp; chấm điểm đồ tự động</strong>
+            <div class="muted">Không cần nhập tay tướng hay đồ nữa — bấm 1 nút là kéo 10–15 trận mới nhất từ tài khoản của bạn.</div>
+          </div>
+        </div>
+        <div class="riot-inline-form">
+          <input id="cnRiotDraftId" type="text" placeholder="Riot ID (Ví dụ: TenCuaBan#VN2)" value="${escapeHtml(draftId)}" />
+          <select id="cnRiotDraftRegion">
+            ${regions.map(([val, lbl]) => `<option value="${val}" ${draftRegion === val ? 'selected' : ''}>${lbl}</option>`).join('')}
+          </select>
+          <input id="cnRiotDraftKey" type="password" placeholder="${settings?.hasRiotKey ? 'Đã có mã Riot (nhập nếu muốn đổi)' : 'Dán mã Riot (RGAPI-...)'}" value="${escapeHtml(local.riotDraftKey)}" />
+          ${countSelect}
+          <button id="cnRiotQuickSyncBtn" class="btn-cyan" ${local.riotSyncLoading ? 'disabled' : ''}>
+            ${local.riotSyncLoading ? '⏳ Đang kết nối...' : '💾 Kết nối & Kéo trận ngay'}
+          </button>
+        </div>
+        <details class="riot-guide-box">
+          <summary>❓ Chưa có mã Riot? Xem cách lấy miễn phí trong 30 giây</summary>
+          <ol class="riot-guide-steps">
+            <li>Vào trang <strong>developer.riotgames.com</strong> và đăng nhập bằng tài khoản Riot đang chơi.</li>
+            <li>Ở trang đầu, mục <strong>Development API Key</strong>: xác nhận không phải robot rồi bấm <strong>REGENERATE API KEY</strong> (hoặc copy mã đang có).</li>
+            <li>Bấm <strong>COPY</strong> dãy mã <code>RGAPI-...</code> dán vào ô bên trên rồi bấm <strong>Kết nối &amp; Kéo trận ngay</strong>.</li>
+            <li><em>Mẹo:</em> Mã dùng thử miễn phí có hạn 24 giờ; hôm sau muốn kéo trận mới bạn chỉ cần vào lấy lại mã là xong.</li>
+          </ol>
+        </details>
+      </div>
+    `;
+  }
 
   function scoreToGrade(score) {
     if (score >= 90) return 'S';
@@ -589,15 +758,51 @@
   }
 
   function openMatchDetailModal(m) {
-    const { escapeHtml, openModal, closeModal, pinRule } = window.TFT_HUB.helpers;
+    const { escapeHtml, openModal, closeModal, pinRule, getGameMaps, tipAttrs, iconUrl } = window.TFT_HUB.helpers;
     const tagMap = new Map((window.TFT_HUB.state.mistakes.errorTags || []).map((t) => [t.id, t]));
+    const { traitByName } = getGameMaps();
+    const rd = m.riotData;
+    const riotDetailHtml = rd
+      ? `
+        <div class="card stack-sm" style="background:var(--bg-elevated);padding:12px;">
+          <div class="flex-between" style="flex-wrap:wrap;">
+            <strong style="color:#67e8f9;">🎮 Dữ liệu bàn cờ cuối trận từ Riot</strong>
+            <div class="flex-row" style="font-size:12px;">
+              <span class="badge-sample">Cấp ${rd.level}</span>
+              ${rd.lastRoundLabel ? `<span class="badge-sample">Dừng ở vòng ${escapeHtml(rd.lastRoundLabel)}</span>` : ''}
+              <span class="badge-sample ${rd.goldLeft >= 20 && Number(m.rank) >= 6 ? 'riot-warn-pill' : ''}">Vàng dư: ${rd.goldLeft}v</span>
+              <span class="badge-sample">Loại ${rd.playersEliminated || 0} nhà</span>
+            </div>
+          </div>
+          ${
+            (rd.traits || []).length
+              ? `<div class="flex-row">${rd.traits
+                  .map((t) => {
+                    const trObj = traitByName.get(t.name);
+                    return `<span class="trait-badge trait-tier-${escapeHtml(t.tierKey || 'bronze')}" ${trObj ? tipAttrs('trait', trObj.name) : ''}>
+                      ${t.iconPath || trObj?.iconPath ? `<img src="${iconUrl(t.iconPath || trObj?.iconPath, t.name)}" />` : ''}
+                      <span>${t.numUnits} ${escapeHtml(t.name)}</span>
+                    </span>`;
+                  })
+                  .join('')}</div>`
+              : ''
+          }
+          ${renderRiotBoardHtml(rd, 12, true)}
+        </div>
+      `
+      : '';
+
     const box = openModal(`
       <div class="stack-md">
-        <div class="flex-between">
+        <div class="flex-between" style="flex-wrap:wrap;">
           <h3 style="margin:0;">Top ${m.rank} — ${escapeHtml(m.compName || 'Không ghi tên bài')} (${escapeHtml(m.mode)})</h3>
-          <button id="mdClose" class="btn-sm">Đóng</button>
+          <div class="flex-row">
+            <button id="mdLoadEditor" class="btn-sm btn-primary">✏️ Nạp vào khung Mổ băng</button>
+            <button id="mdClose" class="btn-sm">Đóng</button>
+          </div>
         </div>
         <div class="muted">Lõi đã chọn: ${(m.augments || []).filter(Boolean).map(escapeHtml).join(' • ') || 'Không có'}</div>
+        ${riotDetailHtml}
         ${renderMatchReviewSummaryHtml(m.matchReview)}
         ${
           (m.errorTagIds || []).length
@@ -632,6 +837,15 @@
       </div>
     `);
     box.querySelector('#mdClose').addEventListener('click', closeModal);
+    const loadBtn = box.querySelector('#mdLoadEditor');
+    if (loadBtn) {
+      loadBtn.addEventListener('click', () => {
+        loadMatchIntoEditor(m);
+        closeModal();
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    }
     const pinBtn = box.querySelector('#mdPinRule');
     if (pinBtn) {
       pinBtn.addEventListener('click', () => pinRule(m.aiAnalysis.rule));
@@ -672,7 +886,7 @@
       triggerCooldownModal,
       getGameMaps,
     } = window.TFT_HUB.helpers;
-    const { comps, matches, mistakes } = window.TFT_HUB.state;
+    const { comps, matches, mistakes, settings } = window.TFT_HUB.state;
     const gameMaps = getGameMaps();
     const { augMap, allItemsMap } = gameMaps;
     const augByName = new Map(Array.from(augMap.values()).map((a) => [a.name, a]));
@@ -707,14 +921,26 @@
       : `<span class="muted">Chọn 1 bài ở ô "Bài đã chơi" để hiện đồ BIS chuẩn đối chiếu</span>`;
 
     root.innerHTML = `
-      <div class="grid-2" style="grid-template-columns: 1.18fr 0.82fr; align-items: start;">
+      ${renderRiotSyncBanner(settings)}
+      <div class="grid-2" style="grid-template-columns: 1.18fr 0.82fr; align-items: start; margin-top: 12px;">
         <div class="stack-md">
+          ${
+            local.editingMatchId
+              ? `<div class="card flex-between" style="background: rgba(6, 182, 212, 0.12); border-color: rgba(6, 182, 212, 0.55); padding: 10px 14px;">
+                  <div>
+                    <strong style="color:#67e8f9;">✏️ Đang bổ sung Mổ băng cho trận Top ${local.rank} — ${escapeHtml(local.compName || 'Không rõ bài')}</strong>
+                    <div class="muted" style="font-size:12px;">Bạn có thể bấm chọn 3 Lõi, lỗi vòng 2/3, dán ảnh hoặc gọi AI rồi bấm Cập nhật trận đấu.</div>
+                  </div>
+                  <button id="cnCancelEdit" class="btn-sm">Hủy / Ghi trận mới</button>
+                </div>`
+              : ''
+          }
           <!-- Khu vực nhập kết quả trận -->
           <div class="card stack-md">
             <div class="card-title">
-              <span>📝 Ghi nhận kết quả trận đấu</span>
+              <span>${local.editingMatchId ? '✏️ Cập nhật &amp; Mổ băng trận đấu' : '📝 Ghi nhận kết quả trận đấu'}</span>
               <div class="pill-row">
-                ${['Rank', 'Scrim', 'Giải']
+                ${['Rank', 'Scrim', 'Giải', 'Thường']
                   .map(
                     (mode) =>
                       `<button class="pill-btn ${local.mode === mode ? 'active' : ''}" data-cn-mode="${mode}">${mode}</button>`
@@ -1064,7 +1290,7 @@
 
             <div class="flex-between">
               <span class="muted">${isBot4 ? 'Lưu trận cùng bảng đánh giá & khám nghiệm Bot 4' : 'Lưu trận cùng bảng phân tích 3 giai đoạn, Tempo & Đồ'}</span>
-              <button id="cnSaveMatch" class="btn-primary">💾 Lưu kết quả trận đấu</button>
+              <button id="cnSaveMatch" class="btn-primary">${local.editingMatchId ? '💾 Cập nhật trận đấu này' : '💾 Lưu kết quả trận đấu'}</button>
             </div>
           </div>
         </div>
@@ -1135,12 +1361,17 @@
                               <strong style="font-size:16px;color:${color};">#${r}</strong>
                               <strong>${escapeHtml(m.compName || 'Không rõ bài')}</strong>
                               <span class="badge-sample">${escapeHtml(m.mode)}</span>
+                              ${m.riotData ? `<span class="riot-badge">🎮 Riot</span>` : ''}
+                              ${m.riotData?.goldLeft >= 20 && r >= 6 ? `<span class="riot-warn-pill">Dư ${m.riotData.goldLeft}v lúc chết!</span>` : ''}
                             </div>
                             <div class="flex-row">
+                              <button class="btn-sm" data-cn-edit-match="${escapeHtml(m.id)}" title="Nạp vào khung Mổ băng bên trái">✏️ Mổ băng</button>
                               <button class="btn-sm" data-cn-view="${escapeHtml(m.id)}">Xem</button>
                               <button class="btn-sm btn-danger" data-cn-del-match="${escapeHtml(m.id)}">Xóa</button>
                             </div>
                           </div>
+                          ${m.riotData ? `<div class="muted" style="font-size:11.5px;margin-top:4px;">Cấp ${m.riotData.level}${m.riotData.lastRoundLabel ? ` • Dừng ở vòng ${escapeHtml(m.riotData.lastRoundLabel)}` : ''} • Vàng dư: ${m.riotData.goldLeft}v</div>` : ''}
+                          ${m.riotData ? renderRiotBoardHtml(m.riotData, 9, false) : ''}
                           ${
                             mr
                               ? `<div class="flex-row" style="margin-top:6px;">
@@ -1170,6 +1401,108 @@
         </div>
       </div>
     `;
+
+    // Bind Riot ID sync banner
+    const riotCountEl = document.getElementById('cnRiotCount');
+    if (riotCountEl) {
+      riotCountEl.addEventListener('change', (e) => {
+        local.riotSyncCount = Number(e.target.value) || 10;
+      });
+    }
+
+    const triggerRiotSync = async (overridePayload = {}) => {
+      local.riotSyncLoading = true;
+      render();
+      try {
+        const res = await apiJson('/api/riot/sync', {
+          method: 'POST',
+          body: JSON.stringify({
+            count: local.riotSyncCount || 10,
+            ...overridePayload,
+          }),
+        });
+        window.TFT_HUB.state.matches = res.matches;
+        if (res.settings) window.TFT_HUB.state.settings = res.settings;
+        local.riotDraftKey = '';
+        renderTuHuyetBar();
+        if (res.importedCount > 0) {
+          showToast(`Đã đồng bộ thêm ${res.importedCount} trận mới từ Riot (${res.skippedCount} trận đã có sẵn)!`, 'good');
+        } else {
+          showToast(`Lịch sử đã cập nhật mới nhất (không có trận mới trong ${res.totalFetched} trận gần nhất).`, 'info');
+        }
+        if (res.cooldownTriggered) {
+          triggerCooldownModal();
+        }
+      } catch (err) {
+        showToast(err.message || 'Không thể đồng bộ lịch sử Riot.', 'danger');
+      } finally {
+        local.riotSyncLoading = false;
+        render();
+      }
+    };
+
+    const riotSyncBtn = document.getElementById('cnRiotSyncBtn');
+    if (riotSyncBtn) {
+      riotSyncBtn.addEventListener('click', () => triggerRiotSync());
+    }
+
+    const riotEditBtn = document.getElementById('cnRiotEditBtn');
+    if (riotEditBtn) {
+      riotEditBtn.addEventListener('click', () => {
+        if (window.TFT_HUB.helpers.openSettingsModal) {
+          window.TFT_HUB.helpers.openSettingsModal();
+        }
+      });
+    }
+
+    const draftIdEl = document.getElementById('cnRiotDraftId');
+    if (draftIdEl) {
+      draftIdEl.addEventListener('input', (e) => {
+        local.riotDraftId = e.target.value;
+      });
+    }
+    const draftRegEl = document.getElementById('cnRiotDraftRegion');
+    if (draftRegEl) {
+      draftRegEl.addEventListener('change', (e) => {
+        local.riotDraftRegion = e.target.value;
+      });
+    }
+    const draftKeyEl = document.getElementById('cnRiotDraftKey');
+    if (draftKeyEl) {
+      draftKeyEl.addEventListener('input', (e) => {
+        local.riotDraftKey = e.target.value;
+      });
+    }
+
+    const riotQuickSyncBtn = document.getElementById('cnRiotQuickSyncBtn');
+    if (riotQuickSyncBtn) {
+      riotQuickSyncBtn.addEventListener('click', () => {
+        const riotId = (document.getElementById('cnRiotDraftId')?.value || settings?.riotId || '').trim();
+        const riotRegion = document.getElementById('cnRiotDraftRegion')?.value || settings?.riotRegion || 'VN2';
+        const riotApiKey = (document.getElementById('cnRiotDraftKey')?.value || '').trim();
+        if (!riotId) {
+          showToast('Vui lòng nhập Riot ID đúng dạng Tên#Tag (ví dụ: TenCuaBan#VN2).', 'danger');
+          return;
+        }
+        if (!riotApiKey && !settings?.hasRiotKey) {
+          showToast('Vui lòng dán mã kết nối Riot (RGAPI-...) vào ô bên cạnh.', 'danger');
+          return;
+        }
+        triggerRiotSync({
+          riotId,
+          riotRegion,
+          ...(riotApiKey ? { riotApiKey } : {}),
+        });
+      });
+    }
+
+    const cancelEditBtn = document.getElementById('cnCancelEdit');
+    if (cancelEditBtn) {
+      cancelEditBtn.addEventListener('click', () => {
+        resetFormToNew();
+        render();
+      });
+    }
 
     // Bind rank, mode, comp, augments
     root.querySelectorAll('[data-cn-rank]').forEach((b) =>
@@ -1291,6 +1624,7 @@
               description: local.description,
               screenshots: local.screenshots,
               matchReview: currentReview,
+              riotData: local.editingRiotData || null,
             }),
           });
           local.aiResult = res;
@@ -1312,31 +1646,46 @@
     document.getElementById('cnSaveMatch').addEventListener('click', async () => {
       try {
         const currentReview = evaluateMatchReview(local, comps, gameMaps);
-        const res = await apiJson('/api/matches', {
-          method: 'POST',
-          body: JSON.stringify({
-            rank: local.rank,
-            compName: local.compName,
-            augments: local.augments,
-            mode: local.mode,
-            errorTagIds: isBot4 ? Array.from(local.errorTagIds) : [],
-            description: isBot4 ? local.description : '',
-            screenshots: isBot4 ? local.screenshots : [],
-            aiAnalysis: isBot4 ? local.aiResult : null,
-            matchReview: currentReview,
-          }),
-        });
-        window.TFT_HUB.state.matches = res.matches;
-        local.errorTagIds.clear();
-        local.description = '';
-        local.screenshots = [];
-        local.aiResult = null;
-        local.review = defaultReviewState();
-        renderTuHuyetBar();
-        render();
-        showToast('Đã lưu trận đấu kèm phân tích!', 'good');
-        if (res.cooldownTriggered) {
-          triggerCooldownModal();
+        const payload = {
+          rank: local.rank,
+          compName: local.compName,
+          augments: local.augments,
+          mode: local.mode,
+          errorTagIds: isBot4 ? Array.from(local.errorTagIds) : [],
+          description: isBot4 ? local.description : '',
+          screenshots: isBot4 ? local.screenshots : [],
+          aiAnalysis: isBot4 ? local.aiResult : null,
+          matchReview: currentReview,
+          ...(local.editingRiotData ? { riotData: local.editingRiotData } : {}),
+          ...(local.editingCreatedAt ? { createdAt: local.editingCreatedAt } : {}),
+        };
+
+        if (local.editingMatchId) {
+          const updated = await apiJson(`/api/matches/${encodeURIComponent(local.editingMatchId)}`, {
+            method: 'PUT',
+            body: JSON.stringify(payload),
+          });
+          const idx = window.TFT_HUB.state.matches.findIndex((x) => x.id === local.editingMatchId);
+          if (idx !== -1) {
+            window.TFT_HUB.state.matches[idx] = updated;
+          }
+          resetFormToNew();
+          renderTuHuyetBar();
+          render();
+          showToast('Đã cập nhật phân tích cho trận đấu!', 'good');
+        } else {
+          const res = await apiJson('/api/matches', {
+            method: 'POST',
+            body: JSON.stringify(payload),
+          });
+          window.TFT_HUB.state.matches = res.matches;
+          resetFormToNew();
+          renderTuHuyetBar();
+          render();
+          showToast('Đã lưu trận đấu kèm phân tích!', 'good');
+          if (res.cooldownTriggered) {
+            triggerCooldownModal();
+          }
         }
       } catch (err) {
         showToast(err.message, 'danger');
@@ -1362,6 +1711,17 @@
         const idx = Number(b.dataset.cnPinPrinciple);
         const text = local.summaryResult?.principles?.[idx];
         if (text) pinRule(text);
+      })
+    );
+
+    root.querySelectorAll('[data-cn-edit-match]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const m = window.TFT_HUB.state.matches.find((x) => x.id === b.dataset.cnEditMatch);
+        if (m) {
+          loadMatchIntoEditor(m);
+          render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
       })
     );
 
