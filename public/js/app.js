@@ -2,6 +2,7 @@ window.TFT_HUB = {
   state: {
     activeTab: 'chotbai',
     gameData: null,
+    itemStats: null,
     comps: [],
     tiers: { champions: {}, items: {}, augments: {}, emblems: {}, artifacts: {} },
     matches: [],
@@ -489,12 +490,14 @@ async function syncGameDataWithUi(silent = false) {
   btn.disabled = true;
   btn.textContent = '⟳ Đang đồng bộ...';
   try {
-    const [gd, comps] = await Promise.all([
+    const [gd, comps, itemStats] = await Promise.all([
       apiJson('/api/game-data/sync', { method: 'POST' }),
       apiJson('/api/comps'),
+      apiJson('/api/item-stats').catch(() => null),
     ]);
     window.TFT_HUB.state.gameData = gd;
     window.TFT_HUB.state.comps = comps;
+    if (itemStats) window.TFT_HUB.state.itemStats = itemStats;
     renderAllTabs();
     if (!silent) {
       showToast(`Đã cập nhật ${gd.setName} (Bản ${gd.patch}) thành công!`, 'good');
@@ -650,13 +653,14 @@ async function bootstrap() {
 
   // Load initial data
   try {
-    const [gd, comps, tiers, matches, mistakes, settings] = await Promise.all([
+    const [gd, comps, tiers, matches, mistakes, settings, itemStats] = await Promise.all([
       apiJson('/api/game-data'),
       apiJson('/api/comps'),
       apiJson('/api/tiers'),
       apiJson('/api/matches'),
       apiJson('/api/mistakes'),
       apiJson('/api/settings'),
+      apiJson('/api/item-stats').catch(() => null),
     ]);
     window.TFT_HUB.state.gameData = gd;
     window.TFT_HUB.state.comps = comps;
@@ -664,6 +668,7 @@ async function bootstrap() {
     window.TFT_HUB.state.matches = matches;
     window.TFT_HUB.state.mistakes = mistakes;
     window.TFT_HUB.state.settings = settings;
+    window.TFT_HUB.state.itemStats = itemStats;
 
     renderAllTabs();
 

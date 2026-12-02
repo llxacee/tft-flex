@@ -9,6 +9,7 @@ const gemini = require('./lib/gemini');
 const traitSolver = require('./lib/traitSolver');
 const metaSync = require('./lib/metaSync');
 const riotApi = require('./lib/riotApi');
+const itemStats = require('./lib/itemStats');
 
 const PORT = Number(process.env.PORT) || 3847;
 const HOST = '127.0.0.1';
@@ -90,6 +91,37 @@ async function ensureSamplesIfNeeded(gameData) {
   return merged;
 }
 
+async function ensureItemStats(gameData, force = false) {
+  if (!gameData || !gameData.synced) {
+    return { synced: false, items: [] };
+  }
+  const cached = storage.getItemStats();
+  const expectedSet = gameData.setMutator || `TFTSet${gameData.setNumber || 19}`;
+  const isFresh =
+    cached?.synced &&
+    Array.isArray(cached.items) &&
+    cached.items.length > 0 &&
+    cached.setMutator === expectedSet &&
+    cached.fetchedAt &&
+    Date.now() - new Date(cached.fetchedAt).getTime() < 6 * 3600 * 1000;
+
+  if (!force && isFresh) {
+    return cached;
+  }
+
+  try {
+    const fresh = await itemStats.fetchLiveItemStats(gameData);
+    storage.saveItemStats(fresh);
+    return fresh;
+  } catch (err) {
+    if (!force && cached?.synced) {
+      return cached;
+    }
+    if (force) throw err;
+    return { synced: false, items: [] };
+  }
+}
+
 function serveStatic(reqPath, res) {
   const cleanPath = reqPath === '/' ? 'index.html' : reqPath.replace(/^\/+/, '');
   const resolved = path.resolve(PUBLIC_DIR, cleanPath);
@@ -135,7 +167,26 @@ async function handleApi(req, res, parsedUrl) {
   if (pathname === '/api/game-data/sync' && method === 'POST') {
     const data = await cdragon.syncGameData();
     await ensureSamplesIfNeeded(data);
+    ensureItemStats(data, true).catch(() => {});
     return sendJson(res, 200, data);
+  }
+
+  if (pathname === '/api/item-stats' && method === 'GET') {
+    const stats = await ensureItemStats(storage.getGameData(), false);
+    return sendJson(res, 200, stats);
+  }
+
+  if (pathname === '/api/item-stats/sync' && method === 'POST') {
+    const gameData = storage.getGameData();
+    if (!gameData || !gameData.synced) {
+      return sendJson(res, 400, { error: 'Chưa có dữ liệu game. Vui lòng cập nhật phiên bản mới trước.' });
+    }
+    try {
+      const stats = await ensureItemStats(gameData, true);
+      return sendJson(res, 200, stats);
+    } catch (err) {
+      return sendJson(res, 502, { error: err.message || 'Không thể tải chỉ số mới nhất.' });
+    }
   }
 
   if (pathname === '/api/icon' && method === 'GET') {
