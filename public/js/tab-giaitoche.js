@@ -292,7 +292,7 @@
                 <input id="gtChampSearch" type="text" placeholder="Tìm tên tướng hoặc tộc/hệ..." value="${escapeHtml(local.champSearch)}" style="flex:1;" />
                 <select id="gtCostFilter" style="width:92px;">
                   <option value="ALL" ${local.champCostFilter === 'ALL' ? 'selected' : ''}>Mọi giá</option>
-                  ${[1, 2, 3, 4, 5]
+                  ${[1, 2, 3, 4, 5, ...(champions.some((c) => Number(c.cost) === 7) ? [7] : [])]
                     .map((c) => `<option value="${c}" ${String(local.champCostFilter) === String(c) ? 'selected' : ''}>${c} vàng</option>`)
                     .join('')}
                 </select>
@@ -332,7 +332,7 @@
                           const tr = traits.find((t) => t.name === name);
                           const ic = tr ? findEmblemIconForTrait(tr, emblems) : '';
                           return `
-                            <span style="display:inline-flex;align-items:center;gap:5px;padding:3px 7px;background:var(--bg-elevated);border:1px solid var(--accent-gold);border-radius:999px;font-size:12px;font-weight:700;">
+                            <span ${tipAttrs('trait', name)} style="display:inline-flex;align-items:center;gap:5px;padding:3px 7px;background:var(--bg-elevated);border:1px solid var(--accent-gold);border-radius:999px;font-size:12px;font-weight:700;">
                               ${ic ? `<img src="${iconUrl(ic, name)}" style="width:16px;height:16px;border-radius:3px;" />` : ''}
                               <span>${escapeHtml(name)} +${cnt}</span>
                               <button class="btn-sm" style="padding:0 5px;" data-gt-bonus-adj="${escapeHtml(name)}:-1">−</button>

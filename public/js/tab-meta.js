@@ -58,8 +58,8 @@
     };
   }
 
-  function openMultiPicker({ title, candidates, selectedIds, onSave }) {
-    const { escapeHtml, normalizeVi, iconUrl, openModal, closeModal } = window.TFT_HUB.helpers;
+  function openMultiPicker({ title, candidates, selectedIds, onSave, tipType = 'item' }) {
+    const { escapeHtml, normalizeVi, iconUrl, costClass, tipAttrs, openModal, closeModal } = window.TFT_HUB.helpers;
     const picked = new Set(selectedIds || []);
     let q = '';
 
@@ -89,8 +89,8 @@
         .slice(0, 120)
         .map(
           (it) => `
-          <div class="icon-tile ${picked.has(it.apiName) ? 'selected' : ''}" data-mp-id="${escapeHtml(it.apiName)}">
-            <img src="${iconUrl(it.iconPath, it.name)}" />
+          <div class="icon-tile ${it.cost ? costClass(it.cost) : ''} ${picked.has(it.apiName) ? 'selected' : ''}" data-mp-id="${escapeHtml(it.apiName)}" ${tipAttrs(tipType, it.apiName)}>
+            <img class="${it.cost ? costClass(it.cost) : ''}" src="${iconUrl(it.iconPath, it.name)}" />
             <span>${escapeHtml(it.name)}</span>
           </div>
         `
@@ -134,7 +134,7 @@
   }
 
   function openHexCellModal(row, col) {
-    const { escapeHtml, iconUrl, openModal, closeModal, getGameMaps } = window.TFT_HUB.helpers;
+    const { escapeHtml, iconUrl, tipAttrs, openModal, closeModal, getGameMaps } = window.TFT_HUB.helpers;
     const { champMap, completedMap, artifactMap, emblemMap } = getGameMaps();
     const unit = local.draft.board.find((u) => u.row === row && u.col === col);
     if (!unit) return;
@@ -181,7 +181,7 @@
         ? currentItems
             .map((id, i) => {
               const it = completedMap.get(id) || artifactMap.get(id) || emblemMap.get(id);
-              return `<button class="btn-sm" data-rm-idx="${i}" style="display:inline-flex;align-items:center;gap:4px;">
+              return `<button class="btn-sm" data-rm-idx="${i}" ${it ? tipAttrs('item', it.apiName) : ''} style="display:inline-flex;align-items:center;gap:4px;">
                 <img src="${iconUrl(it?.iconPath, it?.name)}" style="width:16px;height:16px;" />
                 <span>${escapeHtml(it?.name || id)} ×</span>
               </button>`;
@@ -206,7 +206,7 @@
         .slice(0, 60)
         .map(
           (it) => `
-          <div class="icon-tile" data-add-item="${escapeHtml(it.apiName)}">
+          <div class="icon-tile" data-add-item="${escapeHtml(it.apiName)}" ${tipAttrs('item', it.apiName)}>
             <img src="${iconUrl(it.iconPath, it.name)}" />
             <span>${escapeHtml(it.name)}</span>
           </div>
@@ -642,6 +642,7 @@
         title: 'Chọn Tướng chính (Carry / Chống chịu)',
         candidates: champs,
         selectedIds: d.carries,
+        tipType: 'champion',
         onSave: (ids) => {
           d.carries = ids;
           render();
@@ -697,6 +698,7 @@
         title: 'Chọn Lõi nâng cấp chốt bài',
         candidates: gameData?.augments || [],
         selectedIds: d.angleTriggers?.augments || [],
+        tipType: 'augment',
         onSave: (ids) => {
           d.angleTriggers = { ...(d.angleTriggers || {}), augments: ids };
           render();

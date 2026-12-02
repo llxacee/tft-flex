@@ -36,7 +36,9 @@ function iconUrl(iconPath, label = '?') {
 }
 
 function costClass(cost) {
-  const c = Math.min(5, Math.max(1, Number(cost) || 1));
+  const n = Number(cost) || 1;
+  if (n >= 7) return 'cost-7';
+  const c = Math.min(5, Math.max(1, n));
   return `cost-${c}`;
 }
 
@@ -113,6 +115,12 @@ function getGameMaps() {
   return { champMap, compMap, completedMap, emblemMap, artifactMap, augMap, augByName, traitByName, allItemsMap };
 }
 
+function trimBrief(text, maxLen = 250) {
+  const s = String(text || '').trim();
+  if (s.length <= maxLen) return s;
+  return `${s.slice(0, maxLen).replace(/\s+\S*$/, '')}...`;
+}
+
 function buildTooltipHtml(type, id) {
   const { champMap, augMap, augByName, traitByName, allItemsMap } = getGameMaps();
   const tierNames = { bronze: 'Đồng', silver: 'Bạc', gold: 'Vàng', prismatic: 'Kim Cương', unique: 'Độc nhất' };
@@ -121,6 +129,22 @@ function buildTooltipHtml(type, id) {
     const c = champMap.get(id);
     if (!c) return '';
     const traitPills = (c.traits || []).map((t) => `<span class="tft-tip-pill">${escapeHtml(t)}</span>`).join('');
+    const rolePill = c.roleLabel ? `<span class="tft-tip-pill" style="color:#a5f3fc;">${escapeHtml(c.roleLabel)}</span>` : '';
+    const st = c.stats || {};
+    const statItems = [];
+    if (st.hp) statItems.push(`❤️ ${st.hp} Máu`);
+    if (st.mana) statItems.push(`💧 ${st.initialMana ?? 0}/${st.mana} NL`);
+    if (st.range) statItems.push(`🎯 Tầm ${st.range}`);
+    if (st.attackSpeed) statItems.push(`⚡ ${st.attackSpeed}`);
+    const statsHtml = statItems.length
+      ? `<div class="tft-tip-stats">${statItems.map((s) => `<span class="tft-tip-stat-pill">${escapeHtml(s)}</span>`).join('')}</div>`
+      : '';
+    const abilityHtml = c.ability?.name || c.ability?.desc
+      ? `<div class="tft-tip-ability">
+          <div style="font-weight:800;color:#f7d774;margin-bottom:2px;">✨ ${escapeHtml(c.ability.name || 'Kỹ năng')}</div>
+          <div>${escapeHtml(trimBrief(c.ability.desc, 260))}</div>
+        </div>`
+      : '';
     return `
       <div class="tft-tip-head">
         <img class="tft-tip-icon ${costClass(c.cost)}" src="${iconUrl(c.iconPath, c.name)}" />
@@ -128,16 +152,25 @@ function buildTooltipHtml(type, id) {
           <div class="tft-tip-title">${escapeHtml(c.name)}</div>
           <div class="tft-tip-sub">
             <span class="tft-tip-pill" style="color:#fde047;">${c.cost} Vàng</span>
+            ${rolePill}
             ${traitPills}
           </div>
         </div>
       </div>
+      ${statsHtml}
+      ${abilityHtml}
     `;
   }
 
   if (type === 'item') {
     const it = allItemsMap.get(id);
     if (!it) return '';
+    const statsHtml = Array.isArray(it.statsText) && it.statsText.length
+      ? `<div class="tft-tip-stats">${it.statsText.map((s) => `<span class="tft-tip-stat-pill">${escapeHtml(s)}</span>`).join('')}</div>`
+      : '';
+    const emblemPill = it.traitName
+      ? `<div class="tft-tip-sub"><span class="tft-tip-pill" style="color:#fde047;">Kích tộc/hệ: ${escapeHtml(it.traitName)}</span></div>`
+      : '';
     let recipeHtml = '';
     if (Array.isArray(it.composition) && it.composition.length === 2) {
       const comps = it.composition.map((cid) => allItemsMap.get(cid)).filter(Boolean);
@@ -158,9 +191,11 @@ function buildTooltipHtml(type, id) {
         <img class="tft-tip-icon" src="${iconUrl(it.iconPath, it.name)}" />
         <div>
           <div class="tft-tip-title">${escapeHtml(it.name)}</div>
+          ${emblemPill}
         </div>
       </div>
-      ${it.desc ? `<div class="tft-tip-desc">${escapeHtml(it.desc)}</div>` : ''}
+      ${statsHtml}
+      ${it.desc ? `<div class="tft-tip-desc">${escapeHtml(trimBrief(it.desc, 260))}</div>` : ''}
       ${recipeHtml}
     `;
   }
@@ -168,15 +203,18 @@ function buildTooltipHtml(type, id) {
   if (type === 'augment') {
     const aug = augMap.get(id) || augByName.get(id);
     if (!aug) return '';
+    const rarityPill = aug.rarityVi
+      ? `<span class="tft-tip-pill" style="color:#fde047;">Lõi ${escapeHtml(aug.rarityVi)}</span>`
+      : `<span class="tft-tip-pill">Lõi nâng cấp</span>`;
     return `
       <div class="tft-tip-head">
         <img class="tft-tip-icon" src="${iconUrl(aug.iconPath, aug.name)}" />
         <div>
           <div class="tft-tip-title">${escapeHtml(aug.name)}</div>
-          <div class="tft-tip-sub"><span class="tft-tip-pill">Lõi nâng cấp</span></div>
+          <div class="tft-tip-sub">${rarityPill}</div>
         </div>
       </div>
-      ${aug.desc ? `<div class="tft-tip-desc">${escapeHtml(aug.desc)}</div>` : ''}
+      ${aug.desc ? `<div class="tft-tip-desc">${escapeHtml(trimBrief(aug.desc, 260))}</div>` : ''}
     `;
   }
 
@@ -191,6 +229,12 @@ function buildTooltipHtml(type, id) {
       .replace(/\(\?\)/g, '•')
       .replace(/\s+/g, ' ')
       .trim();
+    const bpLinesHtml = Array.isArray(tr.breakpointLines) && tr.breakpointLines.length
+      ? `<div class="tft-tip-breakpoints">${tr.breakpointLines
+          .slice(0, 5)
+          .map((line) => `<div style="color:#e2e8f0;">${escapeHtml(line)}</div>`)
+          .join('')}</div>`
+      : '';
     return `
       <div class="tft-tip-head">
         <img class="tft-tip-icon" src="${iconUrl(tr.iconPath, tr.name)}" />
@@ -199,7 +243,8 @@ function buildTooltipHtml(type, id) {
           ${bpText ? `<div class="tft-tip-sub"><span class="tft-tip-pill">${escapeHtml(bpText)}</span></div>` : ''}
         </div>
       </div>
-      ${cleanTraitDesc ? `<div class="tft-tip-desc">${escapeHtml(cleanTraitDesc)}</div>` : ''}
+      ${cleanTraitDesc ? `<div class="tft-tip-desc">${escapeHtml(trimBrief(cleanTraitDesc, 200))}</div>` : ''}
+      ${bpLinesHtml}
     `;
   }
 

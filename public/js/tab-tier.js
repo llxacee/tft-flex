@@ -245,7 +245,7 @@
               ${
                 local.category === 'champions'
                   ? `<div class="pill-row">
-                      ${['ALL', '1', '2', '3', '4', '5']
+                      ${['ALL', '1', '2', '3', '4', '5', ...(catalog.some((c) => Number(c.cost) === 7) ? ['7'] : [])]
                         .map(
                           (cf) =>
                             `<button class="btn-sm ${local.costFilter === cf ? 'btn-primary' : ''}" data-tr-cost="${cf}">${cf === 'ALL' ? 'Mọi giá' : `${cf}v`}</button>`

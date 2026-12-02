@@ -16,7 +16,7 @@
   };
 
   function openAugmentPicker(slotIndex) {
-    const { escapeHtml, normalizeVi, iconUrl, openModal, closeModal } = window.TFT_HUB.helpers;
+    const { escapeHtml, normalizeVi, iconUrl, tipAttrs, openModal, closeModal } = window.TFT_HUB.helpers;
     const augs = window.TFT_HUB.state.gameData?.augments || [];
     let q = '';
 
@@ -43,7 +43,7 @@
         .slice(0, 90)
         .map(
           (a) => `
-          <div class="icon-tile" data-ap-name="${escapeHtml(a.name)}" title="${escapeHtml(a.desc || a.name)}">
+          <div class="icon-tile" data-ap-name="${escapeHtml(a.name)}" ${tipAttrs('augment', a.apiName)}>
             <img src="${iconUrl(a.iconPath, a.name)}" />
             <span>${escapeHtml(a.name)}</span>
           </div>

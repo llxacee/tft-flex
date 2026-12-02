@@ -63,10 +63,25 @@ function readBody(req, maxBytes = 15 * 1024 * 1024) {
 function ensureSamplesIfNeeded(gameData) {
   const settings = storage.getSettings();
   const comps = storage.getComps();
-  if (!settings.samplesDismissed && comps.length === 0 && gameData?.champions?.length) {
+  if (settings.samplesDismissed || !gameData?.champions?.length) {
+    return comps;
+  }
+  const validChampIds = new Set(gameData.champions.map((c) => c.apiName));
+  if (comps.length === 0) {
     const samples = buildSampleComps(gameData);
     storage.saveComps(samples);
     return samples;
+  }
+  // If user still has old-set sample comps whose carries/units don't exist in the newly synced set, refresh ONLY isSample comps
+  const hasOutdatedSample = comps.some(
+    (c) => c.isSample && (c.board || []).some((u) => !validChampIds.has(u.championApiName))
+  );
+  if (hasOutdatedSample) {
+    const userComps = comps.filter((c) => !c.isSample);
+    const freshSamples = buildSampleComps(gameData);
+    const merged = [...userComps, ...freshSamples];
+    storage.saveComps(merged);
+    return merged;
   }
   return comps;
 }
