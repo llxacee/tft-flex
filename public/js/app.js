@@ -1119,6 +1119,55 @@ async function bootstrap() {
   }
 }
 
+const POWER_CONDITION_META = {
+  units: {
+    type: 'units',
+    label: '👑 Mạnh ở Tướng',
+    shortLabel: '👑 Ở Tướng',
+    className: 'power-badge-units',
+  },
+  items: {
+    type: 'items',
+    label: '⚔️ Đồ phải chuẩn',
+    shortLabel: '⚔️ Đồ chuẩn',
+    className: 'power-badge-items',
+  },
+  both: {
+    type: 'both',
+    label: '⚖️ Cần cả Tướng & Đồ',
+    shortLabel: '⚖️ Tướng + Đồ',
+    className: 'power-badge-both',
+  },
+  emblem: {
+    type: 'emblem',
+    label: '🛡️ Phụ thuộc Ấn / Lõi',
+    shortLabel: '🛡️ Ấn / Lõi',
+    className: 'power-badge-emblem',
+  },
+};
+
+function getPowerConditionMeta(type) {
+  return POWER_CONDITION_META[type] || POWER_CONDITION_META.both;
+}
+
+function getCompRerollTargets(comp) {
+  const seen = new Set();
+  const out = [];
+  for (const id of comp?.rerollTargets || []) {
+    if (id && !seen.has(id)) {
+      seen.add(id);
+      out.push(id);
+    }
+  }
+  for (const u of comp?.board || []) {
+    if (u?.isThreeStar && u.championApiName && !seen.has(u.championApiName)) {
+      seen.add(u.championApiName);
+      out.push(u.championApiName);
+    }
+  }
+  return out;
+}
+
 window.TFT_HUB.helpers = {
   normalizeVi,
   escapeHtml,
@@ -1139,6 +1188,8 @@ window.TFT_HUB.helpers = {
   encodeTeamPlannerCode,
   decodeTeamPlannerCode,
   buildSmartBoardFromChampions,
+  getPowerConditionMeta,
+  getCompRerollTargets,
 };
 
 document.addEventListener('DOMContentLoaded', bootstrap);

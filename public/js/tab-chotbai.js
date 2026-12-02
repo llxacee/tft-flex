@@ -84,7 +84,18 @@
   function render() {
     const root = document.getElementById('tab-chotbai');
     if (!root) return;
-    const { escapeHtml, normalizeVi, iconUrl, costClass, tipAttrs, getGameMaps, copyText, switchTab } = window.TFT_HUB.helpers;
+    const {
+      escapeHtml,
+      normalizeVi,
+      iconUrl,
+      costClass,
+      tipAttrs,
+      getGameMaps,
+      copyText,
+      switchTab,
+      getPowerConditionMeta,
+      getCompRerollTargets,
+    } = window.TFT_HUB.helpers;
     const { champMap, emblemMap, artifactMap, augMap, compMap, allItemsMap } = getGameMaps();
 
     const categories = [
@@ -216,12 +227,46 @@
                            <span class="badge-sample">${escapeHtml(ms.levelling || '')}</span>`
                         : '';
 
+                      const pc = comp.powerCondition;
+                      const pcMeta = pc?.type ? getPowerConditionMeta(pc.type) : null;
+                      const powerBadgeHtml = pcMeta
+                        ? `<span class="power-badge ${pcMeta.className}">${pcMeta.label}</span>`
+                        : '';
+                      const powerNoteHtml = pc?.note
+                        ? `<div class="power-note-box power-note-${escapeHtml(pcMeta?.type || 'both')}">
+                            <strong style="color:#f8fafc;">⚡ Điều kiện sức mạnh:</strong>
+                            ${escapeHtml(pc.note)}
+                          </div>`
+                        : '';
+
+                      const rerollIds = getCompRerollTargets(comp);
+                      const rerollChamps = rerollIds.map((id) => champMap.get(id)).filter(Boolean);
+                      const rerollHtml = rerollChamps.length
+                        ? `<div class="reroll-strip">
+                            <div class="reroll-strip-left">
+                              <strong style="font-size:12px; color:#fde047;">🎲 Roll 3★:</strong>
+                              ${rerollChamps
+                                .map(
+                                  (c) => `
+                                <span class="reroll-unit-chip" ${tipAttrs('champion', c.apiName)}>
+                                  <img class="${costClass(c.cost)}" src="${iconUrl(c.iconPath, c.name)}" />
+                                  <span class="reroll-unit-stars">★★★</span>
+                                  <span class="reroll-unit-name">${escapeHtml(c.name)}</span>
+                                </span>
+                              `
+                                )
+                                .join('')}
+                            </div>
+                          </div>`
+                        : '';
+
                       return `
                         <div class="card" style="background:var(--bg-elevated); padding:13px;">
                           <div class="flex-between" style="margin-bottom:8px;">
                             <div class="flex-row">
                               <strong style="font-size:15px;">${escapeHtml(comp.name)}</strong>
                               ${tagBadge}
+                              ${powerBadgeHtml}
                               ${metaPills}
                             </div>
                             ${
@@ -235,6 +280,9 @@
                             <strong style="color:#fde047;">Điều kiện chốt bài:</strong>
                             ${escapeHtml(comp.condition || 'Chưa ghi điều kiện cụ thể.')}
                           </div>
+
+                          ${powerNoteHtml}
+                          ${rerollHtml}
 
                           <div class="flex-between">
                             <div class="flex-row">${carryHtml}${bisHtml}</div>

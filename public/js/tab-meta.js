@@ -50,6 +50,8 @@
       tag: 'Hot Meta',
       isSample: false,
       condition: '',
+      powerCondition: { type: 'both', note: '' },
+      rerollTargets: [],
       angleTriggers: { emblems: [], artifacts: [], augments: [], components: [] },
       carries: [],
       earlyMidFrame: '',
@@ -143,6 +145,7 @@
     if (!unit) return;
     const champ = champMap.get(unit.championApiName);
     const equipPool = dedupeByName([...completedMap.values(), ...artifactMap.values(), ...emblemMap.values()]);
+    const isThreeStar = Boolean(unit.isThreeStar || (local.draft.rerollTargets || []).includes(unit.championApiName));
 
     const box = openModal(`
       <div class="stack-md">
@@ -160,6 +163,11 @@
         <label class="flex-row" style="cursor:pointer;">
           <input id="hxCarry" type="checkbox" style="width:auto;" ${unit.isCarry ? 'checked' : ''} />
           <strong>Đánh dấu là Chủ lực (Carry ★)</strong>
+        </label>
+
+        <label class="flex-row" style="cursor:pointer;">
+          <input id="hxThreeStar" type="checkbox" style="width:auto;" ${isThreeStar ? 'checked' : ''} />
+          <strong style="color:#fde047;">★★★ Cần roll lên 3 sao (bài Reroll)</strong>
         </label>
 
         <div>
@@ -238,8 +246,22 @@
       render();
     });
     box.querySelector('#hxSave').addEventListener('click', () => {
+      const want3 = box.querySelector('#hxThreeStar').checked;
       unit.isCarry = box.querySelector('#hxCarry').checked;
+      unit.isThreeStar = want3;
       unit.items = currentItems;
+
+      const curTargets = Array.isArray(local.draft.rerollTargets) ? [...local.draft.rerollTargets] : [];
+      if (want3) {
+        if (!curTargets.includes(unit.championApiName)) curTargets.push(unit.championApiName);
+        local.draft.rerollTargets = curTargets;
+      } else {
+        local.draft.rerollTargets = curTargets.filter((id) => id !== unit.championApiName);
+        for (const u of local.draft.board || []) {
+          if (u.championApiName === unit.championApiName) u.isThreeStar = false;
+        }
+      }
+
       closeModal();
       render();
     });
@@ -264,6 +286,8 @@
       encodeTeamPlannerCode,
       decodeTeamPlannerCode,
       buildSmartBoardFromChampions,
+      getPowerConditionMeta,
+      getCompRerollTargets,
     } = window.TFT_HUB.helpers;
     const { champMap, allItemsMap, emblemMap, artifactMap, augMap, compMap } = getGameMaps();
 
@@ -271,11 +295,22 @@
     const nq = normalizeVi(local.search);
     const listComps = comps.filter((c) => {
       if (local.filterTag !== 'ALL' && c.tag !== local.filterTag) return false;
-      if (nq && !normalizeVi(c.name).includes(nq) && !normalizeVi(c.condition).includes(nq)) return false;
+      if (
+        nq &&
+        !normalizeVi(c.name).includes(nq) &&
+        !normalizeVi(c.condition).includes(nq) &&
+        !normalizeVi(c.powerCondition?.note || '').includes(nq)
+      ) {
+        return false;
+      }
       return true;
     });
 
     const d = local.draft;
+    const dRerollIds = d ? getCompRerollTargets(d) : [];
+    const dRerollSet = new Set(dRerollIds);
+    const dPowerType = d?.powerCondition?.type || 'both';
+    const dPowerMeta = getPowerConditionMeta(dPowerType);
     const champs = gameData?.champions || [];
     const cq = normalizeVi(local.champSearch);
     const filteredChamps = cq
@@ -316,13 +351,15 @@
                   .slice(0, 3)
                   .map((it) => `<img ${tipAttrs('item', it.apiName)} src="${iconUrl(it.iconPath, it.name)}" />`)
                   .join('');
+                const is3Star = Boolean(unit.isThreeStar || dRerollSet.has(unit.championApiName));
                 return `
-                  <div class="hex-cell occupied ${costClass(champ.cost)}" draggable="true" data-hex-row="${r}" data-hex-col="${c}" data-hex-champ="${escapeHtml(champ.apiName)}" ${tipAttrs('champion', champ.apiName)}>
+                  <div class="hex-cell occupied ${costClass(champ.cost)} ${is3Star ? 'is-3star' : ''}" draggable="true" data-hex-row="${r}" data-hex-col="${c}" data-hex-champ="${escapeHtml(champ.apiName)}" ${tipAttrs('champion', champ.apiName)}>
                     <div class="hex-border"></div>
                     <div class="hex-fill">
                       <img class="unit-img" src="${iconUrl(champ.iconPath, champ.name)}" />
                       <div class="hex-scrim"></div>
                     </div>
+                    ${is3Star ? `<span class="hex-3star-badge" title="Tướng cần roll lên 3 sao">★★★</span>` : ''}
                     ${unit.isCarry ? `<span class="hex-carry-star">★</span>` : ''}
                     <div class="hex-unit-name">${escapeHtml(champ.name)}</div>
                     ${itemsHtml ? `<div class="hex-items-strip">${itemsHtml}</div>` : ''}
@@ -373,6 +410,10 @@
                           : `<span class="badge-hot">Hot Meta</span>`;
                       const ms = c.metaStats;
                       const avpClr = ms ? (ms.avp <= 4.0 ? '#6ee7b7' : ms.avp <= 4.35 ? '#fde047' : '#fda4af') : '';
+                      const cPcMeta = c.powerCondition?.type ? getPowerConditionMeta(c.powerCondition.type) : null;
+                      const cRerollNames = getCompRerollTargets(c)
+                        .map((id) => champMap.get(id)?.name)
+                        .filter(Boolean);
                       return `
                         <div class="card" data-meta-select="${escapeHtml(c.id)}" style="cursor:pointer; padding:10px; background:${active ? 'var(--bg-hover)' : 'var(--bg-elevated)'}; border-color:${active ? 'var(--accent-gold)' : 'var(--border-subtle)'};">
                           <div class="flex-between">
@@ -381,8 +422,10 @@
                           </div>
                           <div class="flex-row" style="margin-top:6px;">
                             ${badge}
+                            ${cPcMeta ? `<span class="power-badge ${cPcMeta.className}" style="font-size:10px;padding:1px 7px;">${cPcMeta.shortLabel}</span>` : ''}
                             ${ms ? `<span class="muted">Top4 ${ms.top4}% • ${escapeHtml(ms.levelling || '')}</span>` : `<span class="muted">${(c.board || []).length} tướng</span>`}
                           </div>
+                          ${cRerollNames.length ? `<div class="meta-list-3star">★★★ ${escapeHtml(cRerollNames.join(', '))}</div>` : ''}
                         </div>
                       `;
                     })
@@ -422,12 +465,53 @@
               </div>
             </div>
 
+            <div class="card stack-sm" style="background:var(--bg-elevated); padding:10px 12px;">
+              <div class="flex-between">
+                <div class="flex-row">
+                  <strong style="font-size:13.5px;">⚡ Điều kiện sức mạnh (ở Tướng hay ở Đồ phải chuẩn?)</strong>
+                  <span class="power-badge ${dPowerMeta.className}">${dPowerMeta.label}</span>
+                </div>
+                <select id="edPowerType" style="width:auto; min-width:190px;">
+                  <option value="units" ${dPowerType === 'units' ? 'selected' : ''}>👑 Mạnh ở Tướng</option>
+                  <option value="items" ${dPowerType === 'items' ? 'selected' : ''}>⚔️ Đồ phải chuẩn</option>
+                  <option value="both" ${dPowerType === 'both' ? 'selected' : ''}>⚖️ Cần cả Tướng &amp; Đồ</option>
+                  <option value="emblem" ${dPowerType === 'emblem' ? 'selected' : ''}>🛡️ Phụ thuộc Ấn / Lõi</option>
+                </select>
+              </div>
+              <textarea id="edPowerNote" rows="2" placeholder="Ghi chú ngắn gọn sức mạnh nằm ở tướng (3★ / 2★ 5 vàng) hay bắt buộc phải có đồ chuẩn nào...">${escapeHtml(d.powerCondition?.note || '')}</textarea>
+            </div>
+
+            ${
+              dRerollIds.length
+                ? `<div class="reroll-strip" style="margin-bottom:0;">
+                    <div class="reroll-strip-left">
+                      <strong style="font-size:13px; color:#fde047;">🎲 Tướng cần roll 3★:</strong>
+                      ${dRerollIds
+                        .map((id) => champMap.get(id))
+                        .filter(Boolean)
+                        .map(
+                          (c) => `
+                        <span class="reroll-unit-chip" ${tipAttrs('champion', c.apiName)}>
+                          <img class="${costClass(c.cost)}" src="${iconUrl(c.iconPath, c.name)}" />
+                          <span class="reroll-unit-stars">★★★</span>
+                          <span class="reroll-unit-name">${escapeHtml(c.name)}</span>
+                        </span>
+                      `
+                        )
+                        .join('')}
+                    </div>
+                    <button id="pickRerollTargets" class="btn-sm">✏️ Sửa tướng 3★</button>
+                  </div>`
+                : ''
+            }
+
             <!-- Bàn cờ mini 4x7 kéo thả -->
             <div class="stack-sm">
               <div class="flex-between">
                 <strong style="color:#fde047;">♟️ Bàn cờ Form hoàn chỉnh (4×7 kéo thả)</strong>
                 <div class="flex-row">
-                  <span class="muted">Kéo tướng bên dưới thả vào ô; bấm vào tướng trên ô để gắn đồ hoặc đánh dấu Carry ★</span>
+                  <span class="muted">Kéo tướng bên dưới thả vào ô; bấm vào tướng trên ô để gắn đồ, đánh dấu Carry ★ hoặc 3★</span>
+                  ${dRerollIds.length === 0 ? `<button id="pickRerollTargets" class="btn-sm">🎲 + Đánh dấu tướng 3★</button>` : ''}
                   <button id="edClearBoard" class="btn-sm btn-danger">Dọn bàn cờ</button>
                 </div>
               </div>
@@ -702,8 +786,15 @@
     bindField('edEarlyMid', (v) => (d.earlyMidFrame = v));
     bindField('edTips', (v) => (d.positioningTips = v));
     bindField('edCode', (v) => (d.teamPlannerCode = v));
+    bindField('edPowerNote', (v) => {
+      d.powerCondition = { type: d.powerCondition?.type || 'both', note: v };
+    });
     document.getElementById('edTag').addEventListener('change', (e) => {
       d.tag = e.target.value;
+    });
+    document.getElementById('edPowerType').addEventListener('change', (e) => {
+      d.powerCondition = { ...(d.powerCondition || {}), type: e.target.value };
+      render();
     });
 
     const cs = document.getElementById('edChampSearch');
@@ -762,7 +853,14 @@
         }
         if (payload.type === 'palette') {
           d.board = d.board.filter((u) => !(u.row === r && u.col === c));
-          d.board.push({ row: r, col: c, championApiName: payload.championApiName, items: [], isCarry: false });
+          d.board.push({
+            row: r,
+            col: c,
+            championApiName: payload.championApiName,
+            items: [],
+            isCarry: false,
+            isThreeStar: (d.rerollTargets || []).includes(payload.championApiName),
+          });
           render();
         } else if (payload.type === 'hex') {
           if (payload.fromRow === r && payload.fromCol === c) return;
@@ -779,6 +877,26 @@
         }
       });
     });
+
+    const pickRerollBtn = document.getElementById('pickRerollTargets');
+    if (pickRerollBtn) {
+      pickRerollBtn.addEventListener('click', () =>
+        openMultiPicker({
+          title: 'Chọn Tướng cần roll lên 3★',
+          candidates: champs,
+          selectedIds: getCompRerollTargets(d),
+          tipType: 'champion',
+          onSave: (ids) => {
+            d.rerollTargets = ids;
+            const idSet = new Set(ids);
+            for (const u of d.board || []) {
+              u.isThreeStar = idSet.has(u.championApiName);
+            }
+            render();
+          },
+        })
+      );
+    }
 
     // Pickers
     const completedList = gameData?.completedItems || [];

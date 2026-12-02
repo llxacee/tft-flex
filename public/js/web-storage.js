@@ -244,7 +244,9 @@
     const settings = getSettingsRaw();
     if (settings.samplesDismissed) return [];
     let cached = readStore(KEYS.metaCache, null);
-    if (Array.isArray(cached) && cached.length) return cached;
+    if (Array.isArray(cached) && cached.length && cached.every((c) => c && c.powerCondition && Array.isArray(c.rerollTargets))) {
+      return cached;
+    }
     try {
       const fresh = await networkFetchJson('/api/comps/meta');
       if (Array.isArray(fresh) && fresh.length) {
@@ -347,6 +349,16 @@
         tag: body.tag === 'Anti-Meta' ? 'Anti-Meta' : 'Hot Meta',
         isSample: Boolean(body.isSample),
         condition: String(body.condition || '').trim(),
+        powerCondition:
+          body.powerCondition && typeof body.powerCondition === 'object'
+            ? {
+                type: ['units', 'items', 'both', 'emblem'].includes(body.powerCondition.type)
+                  ? body.powerCondition.type
+                  : 'both',
+                note: String(body.powerCondition.note || '').trim(),
+              }
+            : { type: 'both', note: '' },
+        rerollTargets: Array.isArray(body.rerollTargets) ? body.rerollTargets.filter(Boolean) : [],
         angleTriggers: {
           emblems: Array.isArray(body.angleTriggers?.emblems) ? body.angleTriggers.emblems : [],
           artifacts: Array.isArray(body.angleTriggers?.artifacts) ? body.angleTriggers.artifacts : [],

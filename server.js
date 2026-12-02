@@ -221,7 +221,8 @@ async function ensureSamplesIfNeeded(gameData) {
     comps.length === 0 ||
     comps.every((c) => c.isSample && !c.isMetaSynced) ||
     comps.some((c) => c.isSample && (c.board || []).some((u) => !validChampIds.has(u.championApiName))) ||
-    (hasPlannerCodes && comps.some((c) => c.isMetaSynced && !c.teamPlannerCode));
+    (hasPlannerCodes && comps.some((c) => c.isMetaSynced && !c.teamPlannerCode)) ||
+    comps.some((c) => c.isMetaSynced && (!c.powerCondition || !Array.isArray(c.rerollTargets)));
 
   if (!needsLiveUpgrade) {
     return comps;
@@ -548,6 +549,16 @@ async function handleApi(req, res, parsedUrl) {
       tag: body.tag === 'Anti-Meta' ? 'Anti-Meta' : 'Hot Meta',
       isSample: Boolean(body.isSample),
       condition: String(body.condition || '').trim(),
+      powerCondition:
+        body.powerCondition && typeof body.powerCondition === 'object'
+          ? {
+              type: ['units', 'items', 'both', 'emblem'].includes(body.powerCondition.type)
+                ? body.powerCondition.type
+                : 'both',
+              note: String(body.powerCondition.note || '').trim(),
+            }
+          : { type: 'both', note: '' },
+      rerollTargets: Array.isArray(body.rerollTargets) ? body.rerollTargets.filter(Boolean) : [],
       angleTriggers: {
         emblems: Array.isArray(body.angleTriggers?.emblems) ? body.angleTriggers.emblems : [],
         artifacts: Array.isArray(body.angleTriggers?.artifacts) ? body.angleTriggers.artifacts : [],
