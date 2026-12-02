@@ -1,7 +1,9 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
 const crypto = require('crypto');
+const { spawn } = require('child_process');
 const storage = require('./lib/storage');
 const cdragon = require('./lib/cdragon');
 const { buildSampleComps } = require('./lib/sampleData');
@@ -10,10 +12,83 @@ const traitSolver = require('./lib/traitSolver');
 const metaSync = require('./lib/metaSync');
 const riotApi = require('./lib/riotApi');
 const itemStats = require('./lib/itemStats');
+const qrSvg = require('./lib/qrSvg');
 
 const PORT = Number(process.env.PORT) || 3847;
-const HOST = '127.0.0.1';
+const HOST = '0.0.0.0';
 const PUBLIC_DIR = path.join(__dirname, 'public');
+const HUD_STATE_PATH = path.join(storage.DATA_DIR, 'hud_state.json');
+
+function getLanInfo() {
+  const nets = os.networkInterfaces();
+  const candidates = [];
+  for (const [ifaceName, list] of Object.entries(nets)) {
+    for (const info of list || []) {
+      if (info.family !== 'IPv4' || info.internal) continue;
+      const addr = info.address;
+      const isVirtual = /vEthernet|WSL|VirtualBox|VMware|Hyper-V|Docker|Loopback|Tailscale/i.test(ifaceName);
+      const isPrivate =
+        addr.startsWith('192.168.') ||
+        addr.startsWith('10.') ||
+        /^172\.(1[6-9]|2\d|3[01])\./.test(addr);
+      let score = 0;
+      if (!isVirtual) score += 100;
+      if (isPrivate) score += 50;
+      if (/Wi-?Fi|WLAN|Ethernet/i.test(ifaceName)) score += 20;
+      candidates.push({ ifaceName, address: addr, score });
+    }
+  }
+  candidates.sort((a, b) => b.score - a.score);
+  const primaryIp = candidates[0]?.address || '';
+  const lanUrl = primaryIp ? `http://${primaryIp}:${PORT}` : '';
+  let qr = '';
+  if (lanUrl) {
+    try {
+      qr = qrSvg.renderQrSvg(lanUrl, 176);
+    } catch {
+      qr = '';
+    }
+  }
+  return {
+    lanIp: primaryIp,
+    lanUrl,
+    allLanUrls: candidates.map((c) => `http://${c.address}:${PORT}`),
+    qrSvg: qr,
+  };
+}
+
+function readHudState() {
+  try {
+    if (fs.existsSync(HUD_STATE_PATH)) {
+      const parsed = JSON.parse(fs.readFileSync(HUD_STATE_PATH, 'utf8'));
+      const op = Math.min(100, Math.max(55, Number(parsed.opacity) || 96));
+      const pinned = parsed.pinned !== false;
+      return { opacity: op, pinned };
+    }
+  } catch {}
+  return { opacity: 96, pinned: true };
+}
+
+function writeHudState(patch) {
+  const cur = readHudState();
+  const next = {
+    opacity: patch.opacity !== undefined ? Math.min(100, Math.max(55, Number(patch.opacity) || 96)) : cur.opacity,
+    pinned: patch.pinned !== undefined ? Boolean(patch.pinned) : cur.pinned,
+  };
+  storage.ensureDirs();
+  fs.writeFileSync(HUD_STATE_PATH, JSON.stringify(next, null, 2), 'utf8');
+  return next;
+}
+
+function findAppBrowserExe() {
+  const candidates = [
+    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+  ];
+  return candidates.find((p) => fs.existsSync(p)) || '';
+}
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -154,6 +229,59 @@ async function handleApi(req, res, parsedUrl) {
 
   if (pathname === '/api/health' && method === 'GET') {
     return sendJson(res, 200, { ok: true });
+  }
+
+  // In-game Mini HUD & Phone LAN QR
+  if (pathname === '/api/ingame-info' && method === 'GET') {
+    const lan = getLanInfo();
+    return sendJson(res, 200, {
+      ok: true,
+      localUrl: `http://127.0.0.1:${PORT}`,
+      hudUrl: `http://127.0.0.1:${PORT}/?hud=1`,
+      ...lan,
+      hudState: readHudState(),
+    });
+  }
+
+  if (pathname === '/api/hud/state' && method === 'POST') {
+    const body = await readBody(req);
+    const hudState = writeHudState(body || {});
+    return sendJson(res, 200, { ok: true, hudState });
+  }
+
+  if (pathname === '/api/hud/launch' && method === 'POST') {
+    if (process.platform !== 'win32') {
+      return sendJson(res, 400, { error: 'Tính năng tự mở cửa sổ nổi chỉ hỗ trợ trên Windows.' });
+    }
+    const browserExe = findAppBrowserExe();
+    if (!browserExe) {
+      return sendJson(res, 400, { error: 'Không tìm thấy trình duyệt Edge hoặc Chrome trên máy để mở cửa sổ nổi.' });
+    }
+    const hudUrl = `http://127.0.0.1:${PORT}/?hud=1`;
+    const hudProfile = path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'TFT_Tryhard_HUD_Profile');
+    writeHudState({});
+
+    const browserProc = spawn(
+      browserExe,
+      [`--app=${hudUrl}`, `--user-data-dir=${hudProfile}`, '--window-size=472,840'],
+      { detached: true, stdio: 'ignore' }
+    );
+    browserProc.unref();
+
+    const helperScript = path.join(__dirname, 'lib', 'overlayHelper.ps1');
+    if (fs.existsSync(helperScript)) {
+      const psProc = spawn(
+        'powershell.exe',
+        ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', helperScript, '-StateFile', HUD_STATE_PATH],
+        { detached: true, stdio: 'ignore', windowsHide: true }
+      );
+      psProc.unref();
+    }
+
+    return sendJson(res, 200, {
+      ok: true,
+      message: 'Đã mở Cửa Sổ Nổi Mini HUD! Nhấn phím F8 bất cứ lúc nào để ẩn hoặc hiện.',
+    });
   }
 
   // Game data & sync
@@ -620,7 +748,7 @@ async function handleApi(req, res, parsedUrl) {
 
 const server = http.createServer(async (req, res) => {
   try {
-    const parsedUrl = new URL(req.url, `http://${HOST}:${PORT}`);
+    const parsedUrl = new URL(req.url, `http://127.0.0.1:${PORT}`);
     if (parsedUrl.pathname.startsWith('/api/')) {
       await handleApi(req, res, parsedUrl);
     } else {
@@ -636,5 +764,6 @@ const server = http.createServer(async (req, res) => {
 
 storage.ensureDirs();
 server.listen(PORT, HOST, () => {
-  console.log(`TFT Tryhard Hub running at http://${HOST}:${PORT}`);
+  const lan = getLanInfo();
+  console.log(`TFT Tryhard Hub running at http://127.0.0.1:${PORT}${lan.lanUrl ? ` | LAN: ${lan.lanUrl}` : ''}`);
 });

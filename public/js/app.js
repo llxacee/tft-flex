@@ -630,8 +630,106 @@ async function syncGameDataWithUi(silent = false) {
   }
 }
 
+async function initInGameFeature() {
+  const isHudMode = new URLSearchParams(window.location.search).get('hud') === '1';
+  if (isHudMode) {
+    document.title = 'TFT Tryhard Hub — Mini HUD';
+    document.body.classList.add('hud-mode');
+    const bar = document.getElementById('hudControlBar');
+    if (bar) bar.classList.remove('hidden');
+
+    const opRange = document.getElementById('hudOpacityRange');
+    const opVal = document.getElementById('hudOpacityVal');
+    const pinToggle = document.getElementById('hudPinToggle');
+
+    try {
+      const info = await apiJson('/api/ingame-info');
+      if (info?.hudState) {
+        if (opRange) opRange.value = String(info.hudState.opacity || 96);
+        if (opVal) opVal.textContent = `${info.hudState.opacity || 96}%`;
+        if (pinToggle) pinToggle.checked = info.hudState.pinned !== false;
+      }
+    } catch {}
+
+    let opTimer = null;
+    if (opRange) {
+      opRange.addEventListener('input', () => {
+        const val = Number(opRange.value) || 96;
+        if (opVal) opVal.textContent = `${val}%`;
+        clearTimeout(opTimer);
+        opTimer = setTimeout(() => {
+          apiJson('/api/hud/state', { method: 'POST', body: JSON.stringify({ opacity: val }) }).catch(() => {});
+        }, 120);
+      });
+    }
+    if (pinToggle) {
+      pinToggle.addEventListener('change', () => {
+        apiJson('/api/hud/state', { method: 'POST', body: JSON.stringify({ pinned: pinToggle.checked }) }).catch(() => {});
+      });
+    }
+  }
+
+  const openBtn = document.getElementById('btnOpenInGame');
+  const closeBtn = document.getElementById('btnCloseInGame');
+  const modal = document.getElementById('inGameModal');
+  const qrBox = document.getElementById('inGameQrBox');
+  const lanInput = document.getElementById('inGameLanUrl');
+  const copyLanBtn = document.getElementById('btnCopyLanUrl');
+  const launchHudBtn = document.getElementById('btnLaunchHud');
+
+  if (openBtn && modal) {
+    openBtn.addEventListener('click', async () => {
+      modal.classList.remove('hidden');
+      try {
+        const info = await apiJson('/api/ingame-info');
+        if (qrBox) {
+          qrBox.innerHTML = info.qrSvg || '<div class="muted">Không phát hiện mạng LAN/Wi-Fi.</div>';
+        }
+        if (lanInput) {
+          lanInput.value = info.lanUrl || 'Chưa phát hiện địa chỉ Wi-Fi nội bộ';
+        }
+      } catch (err) {
+        if (qrBox) qrBox.innerHTML = `<div class="muted">${escapeHtml(err.message)}</div>`;
+      }
+    });
+  }
+  if (closeBtn && modal) {
+    closeBtn.addEventListener('click', () => modal.classList.add('hidden'));
+  }
+  if (modal) {
+    modal.addEventListener('click', (e) => {
+      if (e.target.id === 'inGameModal') modal.classList.add('hidden');
+    });
+  }
+  if (copyLanBtn && lanInput) {
+    copyLanBtn.addEventListener('click', () => {
+      if (!lanInput.value || !lanInput.value.startsWith('http')) {
+        showToast('Chưa có địa chỉ Wi-Fi để copy.', 'danger');
+        return;
+      }
+      copyText(lanInput.value, 'Đã copy địa chỉ mở trên điện thoại!');
+    });
+  }
+  if (launchHudBtn) {
+    launchHudBtn.addEventListener('click', async () => {
+      launchHudBtn.disabled = true;
+      launchHudBtn.textContent = '⏳ Đang mở Cửa Sổ Nổi...';
+      try {
+        const res = await apiJson('/api/hud/launch', { method: 'POST', body: '{}' });
+        showToast(res.message || 'Đã mở Cửa Sổ Nổi Mini HUD! Nhấn F8 để ẩn/hiện.', 'good');
+      } catch (err) {
+        showToast(err.message || 'Không thể mở cửa sổ nổi.', 'danger');
+      } finally {
+        launchHudBtn.disabled = false;
+        launchHudBtn.textContent = '🚀 Mở Cửa Sổ Nổi Mini HUD ngay';
+      }
+    });
+  }
+}
+
 async function bootstrap() {
   initHoverTooltip();
+  initInGameFeature();
   // Bind navigation & top bar
   document.getElementById('mainNavTabs').addEventListener('click', (e) => {
     const btn = e.target.closest('.nav-tab');

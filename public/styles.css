@@ -1968,6 +1968,186 @@ textarea:focus {
   border-radius: 999px;
 }
 
+/* In-Game Mini HUD & Mobile QR Modal */
+.hud-control-bar {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 6px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: rgba(6, 182, 212, 0.08);
+  border-top: 1px solid rgba(6, 182, 212, 0.28);
+  border-bottom: 1px solid rgba(6, 182, 212, 0.22);
+}
+
+.ingame-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.qr-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  min-height: 196px;
+}
+
+.qr-box svg {
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+body.hud-mode .brand-sub,
+body.hud-mode #btnSyncGame,
+body.hud-mode #btnOpenInGame,
+body.hud-mode .quick-pin-form {
+  display: none !important;
+}
+
+body.hud-mode .header-main {
+  padding: 6px 10px;
+}
+
+body.hud-mode .brand-logo {
+  width: 28px;
+  height: 28px;
+  font-size: 11px;
+}
+
+body.hud-mode .brand-title {
+  font-size: 13.5px;
+}
+
+body.hud-mode .tuhuyet-inner {
+  padding: 5px 10px;
+  gap: 6px;
+}
+
+body.hud-mode .nav-tabs {
+  padding: 4px 10px;
+  gap: 4px;
+}
+
+body.hud-mode .nav-tab {
+  padding: 5px 8px;
+  font-size: 11.5px;
+}
+
+body.hud-mode .main-content {
+  padding: 10px;
+}
+
+body.hud-mode .card {
+  padding: 10px;
+}
+
+body.hud-mode .grid-2,
+body.hud-mode .grid-sidebar,
+body.hud-mode .stats-kpi-grid,
+body.hud-mode .review-phase-grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+body.hud-mode .hex-board {
+  padding: 10px 4px 12px;
+}
+
+body.hud-mode .hex-row {
+  gap: 3px;
+  transform: translateX(-11px);
+}
+
+body.hud-mode .hex-row + .hex-row {
+  margin-top: -8px;
+}
+
+body.hud-mode .hex-row.odd {
+  transform: translateX(11px);
+}
+
+body.hud-mode .hex-cell {
+  width: 48px;
+  height: 55px;
+}
+
+body.hud-mode .hex-unit-name {
+  font-size: 7.5px;
+  max-width: 44px;
+  bottom: 8px;
+}
+
+body.hud-mode .hex-items-strip img {
+  width: 12px;
+  height: 12px;
+}
+
+body.hud-mode .col-count-hide-sm {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .ingame-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .header-main,
+  .tuhuyet-inner,
+  .nav-tabs,
+  .main-content {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .hex-board {
+    padding: 10px 2px 12px;
+  }
+
+  .hex-row {
+    gap: 2px;
+    transform: translateX(-9px);
+  }
+
+  .hex-row + .hex-row {
+    margin-top: -7px;
+  }
+
+  .hex-row.odd {
+    transform: translateX(9px);
+  }
+
+  .hex-cell {
+    width: 42px;
+    height: 48px;
+  }
+
+  .hex-unit-name {
+    font-size: 7px;
+    max-width: 38px;
+    bottom: 6px;
+  }
+
+  .hex-items-strip img {
+    width: 11px;
+    height: 11px;
+  }
+
+  .stats-table thead th,
+  .stats-table tbody td {
+    padding: 7px 5px;
+    font-size: 11.5px;
+  }
+}
+
 @media (max-width: 860px) {
   .stats-kpi-grid {
     grid-template-columns: minmax(0, 1fr);
