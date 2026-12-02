@@ -293,7 +293,7 @@
                 const unit = (d.board || []).find((u) => u.row === r && u.col === c);
                 const champ = unit ? champMap.get(unit.championApiName) : null;
                 if (!unit || !champ) {
-                  return `<div class="hex-cell" data-hex-row="${r}" data-hex-col="${c}" title="Kéo tướng vào đây"></div>`;
+                  return `<div class="hex-cell" data-hex-row="${r}" data-hex-col="${c}" title="Kéo tướng vào đây"><div class="hex-border"></div><div class="hex-fill"></div></div>`;
                 }
                 const itemsHtml = (unit.items || [])
                   .map((id) => allItemsMap.get(id))
@@ -303,8 +303,12 @@
                   .join('');
                 return `
                   <div class="hex-cell occupied ${costClass(champ.cost)}" draggable="true" data-hex-row="${r}" data-hex-col="${c}" data-hex-champ="${escapeHtml(champ.apiName)}" ${tipAttrs('champion', champ.apiName)}>
+                    <div class="hex-border"></div>
+                    <div class="hex-fill">
+                      <img class="unit-img" src="${iconUrl(champ.iconPath, champ.name)}" />
+                      <div class="hex-scrim"></div>
+                    </div>
                     ${unit.isCarry ? `<span class="hex-carry-star">★</span>` : ''}
-                    <img class="unit-img ${costClass(champ.cost)}" style="border:2px solid transparent;" src="${iconUrl(champ.iconPath, champ.name)}" />
                     <div class="hex-unit-name">${escapeHtml(champ.name)}</div>
                     ${itemsHtml ? `<div class="hex-items-strip">${itemsHtml}</div>` : ''}
                   </div>
@@ -438,6 +442,56 @@
                                   <div style="font-size:12px;font-weight:700;">${escapeHtml(ch.name)}</div>
                                   <div class="flex-row" style="gap:3px;margin-top:2px;">${itImgs}</div>
                                 </div>
+                              </div>
+                            `;
+                          })
+                          .join('')}
+                      </div>
+                    </div>`
+                  : ''
+              }
+
+              ${
+                d.earlyBoards?.length
+                  ? `<div class="card" style="background:var(--bg-elevated); padding:10px 12px;">
+                      <div class="flex-between" style="margin-bottom:8px;">
+                        <strong style="font-size:13px; color:#6ee7b7;">🛡️ Form Giữ Máu Đầu Game Ổn Định (Cấp 4 → 5 → 6)</strong>
+                        <span class="muted">Ưu tiên form thắng round cao để giữ máu đầu trận</span>
+                      </div>
+                      <div class="early-boards-grid">
+                        ${d.earlyBoards
+                          .map((eb) => {
+                            const unitPills = (eb.units || [])
+                              .map((id) => champMap.get(id))
+                              .filter(Boolean)
+                              .map(
+                                (ch) => `
+                                <div class="early-unit-pill" ${tipAttrs('champion', ch.apiName)}>
+                                  <img class="${costClass(ch.cost)}" src="${iconUrl(ch.iconPath, ch.name)}" />
+                                  <span>${escapeHtml(ch.name)}</span>
+                                </div>
+                              `
+                              )
+                              .join('');
+                            const traitPills = (eb.activeTraits || [])
+                              .slice(0, 4)
+                              .map(
+                                (tr) => `
+                                <span class="trait-badge trait-tier-${tr.tier}" style="font-size:11px;padding:2px 7px;" ${tipAttrs('trait', tr.name)}>
+                                  <img src="${iconUrl(tr.iconPath, tr.name)}" style="width:14px;height:14px;" />
+                                  <span>${escapeHtml(tr.name)} ${tr.count}/${tr.minUnits}</span>
+                                </span>
+                              `
+                              )
+                              .join('');
+                            return `
+                              <div class="early-board-card">
+                                <div class="flex-between">
+                                  <strong style="color:#f7d774;font-size:13px;">Cấp ${eb.level}</strong>
+                                  <span class="badge-sample" style="color:#6ee7b7;border-color:rgba(16,185,129,0.4);">Thắng round: ${eb.winRate}%</span>
+                                </div>
+                                <div class="flex-row" style="gap:6px;">${unitPills}</div>
+                                ${traitPills ? `<div class="flex-row" style="gap:4px;">${traitPills}</div>` : ''}
                               </div>
                             `;
                           })
