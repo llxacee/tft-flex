@@ -43,6 +43,9 @@ function escapeHtml(str) {
 }
 
 function iconUrl(iconPath, label = '?') {
+  if (window.TFT_WEB_ADAPTER?.isWebMode && /^https?:\/\//i.test(String(iconPath || '').trim())) {
+    return String(iconPath).trim();
+  }
   return `/api/icon?path=${encodeURIComponent(iconPath || '')}&label=${encodeURIComponent(label || '?')}`;
 }
 
@@ -87,7 +90,7 @@ async function copyText(text, successMsg = 'Đã sao chép vào bộ nhớ tạm
   }
 }
 
-async function apiJson(url, options = {}) {
+async function networkApiJson(url, options = {}) {
   const res = await fetch(url, {
     headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
     ...options,
@@ -97,6 +100,13 @@ async function apiJson(url, options = {}) {
     throw new Error(data.error || data.message || `Lỗi máy chủ (${res.status})`);
   }
   return data;
+}
+
+async function apiJson(url, options = {}) {
+  if (window.TFT_WEB_ADAPTER?.isWebMode) {
+    return window.TFT_WEB_ADAPTER.handleApiJson(url, options, networkApiJson);
+  }
+  return networkApiJson(url, options);
 }
 
 function openModal(html) {
@@ -603,6 +613,15 @@ function openSettingsModal() {
   if (riotResultEl) riotResultEl.textContent = '';
   const riotKeyEl = document.getElementById('riotKeyInput');
   if (riotKeyEl) riotKeyEl.value = '';
+  if (window.TFT_WEB_ADAPTER?.isWebMode) {
+    const desc = document.getElementById('backupCardDesc');
+    const actions = document.getElementById('webBackupActions');
+    if (desc) {
+      desc.textContent =
+        'Mọi giáo án, bảng Tier, lịch sử trận và khóa riêng của bạn được lưu tách biệt hoàn toàn trên trình duyệt của chính bạn — bạn bè mở cùng đường link sẽ không bị lẫn dữ liệu với nhau. Hãy tải file sao lưu nếu muốn chuyển sang máy hoặc trình duyệt khác.';
+    }
+    if (actions) actions.classList.remove('hidden');
+  }
   document.getElementById('settingsModal').classList.remove('hidden');
 }
 
@@ -677,6 +696,35 @@ async function initInGameFeature() {
   const lanInput = document.getElementById('inGameLanUrl');
   const copyLanBtn = document.getElementById('btnCopyLanUrl');
   const launchHudBtn = document.getElementById('btnLaunchHud');
+  const isWeb = Boolean(window.TFT_WEB_ADAPTER?.isWebMode);
+
+  if (isWeb) {
+    const hudDesc = document.getElementById('inGameHudDesc');
+    const hudSteps = document.getElementById('inGameHudSteps');
+    const qrSub = document.getElementById('inGameQrSubtitle');
+    const qrSteps = document.getElementById('inGameQrSteps');
+    if (launchHudBtn) launchHudBtn.classList.add('hidden');
+    if (hudDesc) {
+      hudDesc.textContent = 'Trên bản web online, bạn có thể thu gọn trình duyệt thành cửa sổ nhỏ bên cạnh game (còn phím F8 tự ẩn/hiện chỉ có ở bản app Windows tải về máy).';
+    }
+    if (hudSteps) {
+      hudSteps.innerHTML = `
+        <li>Trong game TFT, đặt chế độ hiển thị là <strong>Không Viền (Borderless)</strong>.</li>
+        <li>Mở trang web ở cửa sổ thu gọn và kéo sang góc màn hình hoặc màn hình phụ (hoặc thêm <code>?hud=1</code> vào cuối đường link).</li>
+        <li>Nếu muốn dùng phím <strong>F8</strong> ẩn/hiện đè trực tiếp lên game, hãy dùng bản app Windows đã đóng gói sẵn.</li>
+      `;
+    }
+    if (qrSub) {
+      qrSub.textContent = 'Quét mã để mở ngay trên Điện thoại / iPad qua Wi-Fi hoặc 4G/5G — không cần chung mạng.';
+    }
+    if (qrSteps) {
+      qrSteps.innerHTML = `
+        <li>Mở camera điện thoại hoặc Zalo quét thẳng <strong>mã QR</strong> ở trên để mở trang web này.</li>
+        <li>Bạn cũng có thể bấm <strong>Copy</strong> đường link ở trên để gửi cho bạn bè cùng dùng — mỗi người dùng trên máy nào sẽ lưu riêng dữ liệu trên máy đó.</li>
+        <li>Trên iPhone/Android có thể chọn <em>Thêm vào màn hình chính</em> để mở nhanh như một app điện thoại.</li>
+      `;
+    }
+  }
 
   if (openBtn && modal) {
     openBtn.addEventListener('click', async () => {
@@ -684,10 +732,10 @@ async function initInGameFeature() {
       try {
         const info = await apiJson('/api/ingame-info');
         if (qrBox) {
-          qrBox.innerHTML = info.qrSvg || '<div class="muted">Không phát hiện mạng LAN/Wi-Fi.</div>';
+          qrBox.innerHTML = info.qrSvg || '<div class="muted">Không tạo được mã QR.</div>';
         }
         if (lanInput) {
-          lanInput.value = info.lanUrl || 'Chưa phát hiện địa chỉ Wi-Fi nội bộ';
+          lanInput.value = info.lanUrl || window.location.origin;
         }
       } catch (err) {
         if (qrBox) qrBox.innerHTML = `<div class="muted">${escapeHtml(err.message)}</div>`;
@@ -857,6 +905,59 @@ async function bootstrap() {
       resEl.style.color = '#fda4af';
     }
   });
+
+  const btnExport = document.getElementById('btnWebExportBackup');
+  const btnImport = document.getElementById('btnWebImportBackup');
+  const importFile = document.getElementById('webImportFile');
+  if (btnExport && window.TFT_WEB_ADAPTER) {
+    btnExport.addEventListener('click', () => {
+      try {
+        const json = window.TFT_WEB_ADAPTER.exportBackup();
+        const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `TFT_FLEX_SaoLuu_${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        showToast('Đã tải file sao lưu dữ liệu cá nhân!', 'good');
+      } catch (err) {
+        showToast(err.message || 'Không thể xuất file sao lưu.', 'danger');
+      }
+    });
+  }
+  if (btnImport && importFile && window.TFT_WEB_ADAPTER) {
+    btnImport.addEventListener('click', () => importFile.click());
+    importFile.addEventListener('change', async () => {
+      const file = importFile.files?.[0];
+      importFile.value = '';
+      if (!file) return;
+      try {
+        const text = await file.text();
+        window.TFT_WEB_ADAPTER.importBackup(text);
+        const [comps, tiers, matches, mistakes, settings, patchReport] = await Promise.all([
+          apiJson('/api/comps'),
+          apiJson('/api/tiers'),
+          apiJson('/api/matches'),
+          apiJson('/api/mistakes'),
+          apiJson('/api/settings'),
+          apiJson('/api/patch-analysis').catch(() => null),
+        ]);
+        window.TFT_HUB.state.comps = comps;
+        window.TFT_HUB.state.tiers = tiers;
+        window.TFT_HUB.state.matches = matches;
+        window.TFT_HUB.state.mistakes = mistakes;
+        window.TFT_HUB.state.settings = settings;
+        if (patchReport) window.TFT_HUB.state.patchReport = patchReport;
+        updateSettingsUi();
+        renderAllTabs();
+        showToast('Đã khôi phục dữ liệu cá nhân từ file sao lưu!', 'good');
+      } catch (err) {
+        showToast(err.message || 'Không thể khôi phục từ file này.', 'danger');
+      }
+    });
+  }
 
   document.getElementById('btnDismissCooldown').addEventListener('click', () => {
     document.getElementById('cooldownModal').classList.add('hidden');

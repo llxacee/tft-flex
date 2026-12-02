@@ -260,14 +260,33 @@ async function handleApi(req, res, parsedUrl) {
   const method = req.method.toUpperCase();
 
   if (pathname === '/api/health' && method === 'GET') {
-    return sendJson(res, 200, { ok: true });
+    return sendJson(res, 200, { ok: true, mode: 'local' });
   }
 
   // In-game Mini HUD & Phone LAN QR
   if (pathname === '/api/ingame-info' && method === 'GET') {
+    const customUrl = String(parsedUrl.searchParams.get('url') || '').trim();
+    if (/^https?:\/\//i.test(customUrl)) {
+      let qr = '';
+      try {
+        qr = qrSvg.renderQrSvg(customUrl, 176);
+      } catch {
+        qr = '';
+      }
+      return sendJson(res, 200, {
+        ok: true,
+        mode: 'web',
+        localUrl: customUrl,
+        lanUrl: customUrl,
+        allLanUrls: [customUrl],
+        qrSvg: qr,
+        hudState: readHudState(),
+      });
+    }
     const lan = getLanInfo();
     return sendJson(res, 200, {
       ok: true,
+      mode: 'local',
       localUrl: `http://127.0.0.1:${PORT}`,
       hudUrl: `http://127.0.0.1:${PORT}/?hud=1`,
       ...lan,
@@ -385,10 +404,15 @@ async function handleApi(req, res, parsedUrl) {
     const customText = String(body.customPatchText || '').trim();
     const patchNotesText = customText || report.patchNotes?.fullText || '';
     const patchTitle = customText ? 'Ghi chú bản cập nhật người chơi dán vào' : report.patchNotes?.title || '';
+    const apiKeyToUse = body.webStateless
+      ? String(body.geminiApiKey || '').trim()
+      : typeof body.geminiApiKey === 'string' && body.geminiApiKey.trim()
+        ? body.geminiApiKey.trim()
+        : secrets.geminiApiKey;
 
     const aiSummary = await gemini.analyzePatchNotes({
-      apiKey: secrets.geminiApiKey,
-      preferredModel: settings.preferredModel,
+      apiKey: apiKeyToUse,
+      preferredModel: body.preferredModel || settings.preferredModel,
       patchNotesText,
       patchTitle,
       liveReport: report,
@@ -397,6 +421,13 @@ async function handleApi(req, res, parsedUrl) {
         patch: report.patch || gameData.patch || 'mới nhất',
       },
     });
+    if (body.webStateless) {
+      return sendJson(res, 200, {
+        ok: true,
+        aiSummary,
+        report: { ...report, aiSummary, aiUpdatedAt: new Date().toISOString() },
+      });
+    }
     report.aiSummary = aiSummary;
     report.aiUpdatedAt = new Date().toISOString();
     storage.savePatchReport(report);
@@ -416,6 +447,20 @@ async function handleApi(req, res, parsedUrl) {
   }
 
   // Comps
+  if (pathname === '/api/comps/meta' && method === 'GET') {
+    let data = storage.getGameData();
+    if (!data || !data.synced) {
+      data = await cdragon.syncGameData();
+    }
+    const allComps = await ensureSamplesIfNeeded(data);
+    const metaOnly = allComps.filter((c) => c.isMetaSynced || c.isSample);
+    if (metaOnly.length) {
+      return sendJson(res, 200, metaOnly);
+    }
+    const freshMeta = await metaSync.fetchLiveMetaComps(data).catch(() => buildSampleComps(data));
+    return sendJson(res, 200, freshMeta);
+  }
+
   if (pathname === '/api/comps' && method === 'GET') {
     return sendJson(res, 200, storage.getComps());
   }
@@ -457,11 +502,15 @@ async function handleApi(req, res, parsedUrl) {
   }
 
   if (pathname === '/api/comps/sync-meta' && method === 'POST') {
+    const body = await readBody(req).catch(() => ({}));
     const gameData = storage.getGameData();
     if (!gameData || !gameData.synced) {
       return sendJson(res, 400, { error: 'Chưa có dữ liệu game để cập nhật Meta.' });
     }
     const freshMeta = await metaSync.fetchLiveMetaComps(gameData);
+    if (body.webStateless) {
+      return sendJson(res, 200, { ok: true, count: freshMeta.length, comps: freshMeta });
+    }
     const userComps = storage.getComps().filter((c) => !c.isSample && !c.isMetaSynced);
     const merged = [...userComps, ...freshMeta];
     storage.saveComps(merged);
@@ -651,12 +700,20 @@ async function handleApi(req, res, parsedUrl) {
     const body = await readBody(req);
     const settings = storage.getSettings();
     const secrets = storage.getSecrets();
-    const apiKey = typeof body.riotApiKey === 'string' && body.riotApiKey.trim() ? body.riotApiKey.trim() : secrets.riotApiKey;
-    const riotId = typeof body.riotId === 'string' && body.riotId.trim() ? body.riotId.trim() : settings.riotId;
+    const apiKey = body.webStateless
+      ? String(body.riotApiKey || '').trim()
+      : typeof body.riotApiKey === 'string' && body.riotApiKey.trim()
+        ? body.riotApiKey.trim()
+        : secrets.riotApiKey;
+    const riotId = body.webStateless
+      ? String(body.riotId || '').trim()
+      : typeof body.riotId === 'string' && body.riotId.trim()
+        ? body.riotId.trim()
+        : settings.riotId;
     const region = typeof body.riotRegion === 'string' && body.riotRegion.trim() ? body.riotRegion.trim().toUpperCase() : settings.riotRegion || 'VN2';
     try {
       const profile = await riotApi.lookupRiotProfile({ apiKey, riotId, region });
-      if (body.save) {
+      if (body.save && !body.webStateless) {
         if (typeof body.riotApiKey === 'string' && body.riotApiKey.trim()) {
           storage.saveSecrets({ riotApiKey: body.riotApiKey.trim() });
         }
@@ -676,8 +733,16 @@ async function handleApi(req, res, parsedUrl) {
     const body = await readBody(req);
     const settings = storage.getSettings();
     const secrets = storage.getSecrets();
-    const apiKey = typeof body.riotApiKey === 'string' && body.riotApiKey.trim() ? body.riotApiKey.trim() : secrets.riotApiKey;
-    const riotId = typeof body.riotId === 'string' && body.riotId.trim() ? body.riotId.trim() : settings.riotId;
+    const apiKey = body.webStateless
+      ? String(body.riotApiKey || '').trim()
+      : typeof body.riotApiKey === 'string' && body.riotApiKey.trim()
+        ? body.riotApiKey.trim()
+        : secrets.riotApiKey;
+    const riotId = body.webStateless
+      ? String(body.riotId || '').trim()
+      : typeof body.riotId === 'string' && body.riotId.trim()
+        ? body.riotId.trim()
+        : settings.riotId;
     const region = typeof body.riotRegion === 'string' && body.riotRegion.trim() ? body.riotRegion.trim().toUpperCase() : settings.riotRegion || 'VN2';
     const count = Number(body.count) || 10;
 
@@ -689,8 +754,12 @@ async function handleApi(req, res, parsedUrl) {
     }
 
     const gameData = storage.getGameData();
-    const comps = storage.getComps();
-    const existingMatches = storage.getMatches();
+    const comps = Array.isArray(body.comps) && body.comps.length ? body.comps : storage.getComps();
+    const existingMatches = body.webStateless
+      ? Array.isArray(body.existingMatches)
+        ? body.existingMatches
+        : []
+      : storage.getMatches();
 
     try {
       const result = await riotApi.syncRecentMatches({
@@ -702,6 +771,17 @@ async function handleApi(req, res, parsedUrl) {
         comps,
         existingMatches,
       });
+
+      if (body.webStateless) {
+        return sendJson(res, 200, {
+          ok: true,
+          importedCount: result.importedCount,
+          skippedCount: result.skippedCount,
+          totalFetched: result.totalFetched,
+          profile: result.profile,
+          newMatches: result.newMatches,
+        });
+      }
 
       if (typeof body.riotApiKey === 'string' && body.riotApiKey.trim()) {
         storage.saveSecrets({ riotApiKey: body.riotApiKey.trim() });
@@ -749,8 +829,12 @@ async function handleApi(req, res, parsedUrl) {
     const body = await readBody(req);
     const secrets = storage.getSecrets();
     const settings = storage.getSettings();
-    const keyToTest = typeof body.geminiApiKey === 'string' && body.geminiApiKey.trim() ? body.geminiApiKey.trim() : secrets.geminiApiKey;
-    const result = await gemini.testConnection(keyToTest, settings.preferredModel);
+    const keyToTest = body.webStateless
+      ? String(body.geminiApiKey || '').trim()
+      : typeof body.geminiApiKey === 'string' && body.geminiApiKey.trim()
+        ? body.geminiApiKey.trim()
+        : secrets.geminiApiKey;
+    const result = await gemini.testConnection(keyToTest, body.preferredModel || settings.preferredModel);
     return sendJson(res, result.ok ? 200 : 400, result);
   }
 
@@ -761,21 +845,30 @@ async function handleApi(req, res, parsedUrl) {
     const mistakes = storage.getMistakes();
     const gameData = storage.getGameData();
 
-    const tagMap = new Map(mistakes.errorTags.map((t) => [t.id, t]));
-    const selectedTags = (body.errorTagIds || []).map((id) => tagMap.get(id)).filter(Boolean);
+    const selectedTags = Array.isArray(body.errorTags)
+      ? body.errorTags
+      : (body.errorTagIds || []).map((id) => new Map(mistakes.errorTags.map((t) => [t.id, t])).get(id)).filter(Boolean);
 
-    const imagesBase64 = [];
-    for (const shot of body.screenshots || []) {
-      const fname = typeof shot === 'string' ? shot : shot?.filename;
-      if (fname) {
-        const img = storage.readScreenshotAsBase64(fname);
-        if (img) imagesBase64.push(img);
+    const imagesBase64 = Array.isArray(body.imagesBase64) ? [...body.imagesBase64] : [];
+    if (!imagesBase64.length) {
+      for (const shot of body.screenshots || []) {
+        const fname = typeof shot === 'string' ? shot : shot?.filename;
+        if (fname) {
+          const img = storage.readScreenshotAsBase64(fname);
+          if (img) imagesBase64.push(img);
+        }
       }
     }
 
+    const apiKeyToUse = body.webStateless
+      ? String(body.geminiApiKey || '').trim()
+      : typeof body.geminiApiKey === 'string' && body.geminiApiKey.trim()
+        ? body.geminiApiKey.trim()
+        : secrets.geminiApiKey;
+
     const analysis = await gemini.analyzeBot4Match({
-      apiKey: secrets.geminiApiKey,
-      preferredModel: settings.preferredModel,
+      apiKey: apiKeyToUse,
+      preferredModel: body.preferredModel || settings.preferredModel,
       match: {
         rank: body.rank,
         mode: body.mode,
@@ -797,17 +890,26 @@ async function handleApi(req, res, parsedUrl) {
   }
 
   if (pathname === '/api/ai/summarize-bot4' && method === 'POST') {
+    const body = await readBody(req).catch(() => ({}));
     const secrets = storage.getSecrets();
     const settings = storage.getSettings();
     const mistakes = storage.getMistakes();
     const gameData = storage.getGameData();
-    const bot4Matches = storage.getMatches().filter((m) => Number(m.rank) >= 6);
+    const bot4Matches = Array.isArray(body.matches)
+      ? body.matches.filter((m) => Number(m.rank) >= 6)
+      : storage.getMatches().filter((m) => Number(m.rank) >= 6);
+    const allErrorTags = Array.isArray(body.allErrorTags) ? body.allErrorTags : mistakes.errorTags;
+    const apiKeyToUse = body.webStateless
+      ? String(body.geminiApiKey || '').trim()
+      : typeof body.geminiApiKey === 'string' && body.geminiApiKey.trim()
+        ? body.geminiApiKey.trim()
+        : secrets.geminiApiKey;
 
     const summary = await gemini.summarizeLast10Bot4({
-      apiKey: secrets.geminiApiKey,
-      preferredModel: settings.preferredModel,
+      apiKey: apiKeyToUse,
+      preferredModel: body.preferredModel || settings.preferredModel,
       matches: bot4Matches,
-      allErrorTags: mistakes.errorTags,
+      allErrorTags,
       gameContext: {
         setName: gameData?.setName || 'TFT',
         patch: gameData?.patch || 'mới nhất',
