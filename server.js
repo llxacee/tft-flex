@@ -91,6 +91,76 @@ function findAppBrowserExe() {
   return candidates.find((p) => fs.existsSync(p)) || '';
 }
 
+function launchMiniHudWindow() {
+  if (process.platform !== 'win32') {
+    throw new Error('Tính năng tự mở cửa sổ nổi chỉ hỗ trợ trên Windows.');
+  }
+  const browserExe = findAppBrowserExe();
+  if (!browserExe) {
+    throw new Error('Không tìm thấy trình duyệt Edge hoặc Chrome trên máy để mở cửa sổ nổi.');
+  }
+  const hudUrl = `http://127.0.0.1:${PORT}/?hud=1`;
+  const hudProfile = path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'TFT_Tryhard_HUD_Profile');
+  writeHudState({});
+
+  const nativeHelper = path.join(__dirname, 'lib', 'TftHudHelper.exe');
+  const helperScript = path.join(__dirname, 'lib', 'overlayHelper.ps1');
+  let reusedExisting = false;
+  if (fs.existsSync(nativeHelper)) {
+    try {
+      const probe = spawnSync(nativeHelper, ['--show-existing'], { windowsHide: true, timeout: 1500 });
+      reusedExisting = probe.status === 0;
+    } catch {}
+  }
+
+  if (!reusedExisting) {
+    const browserProc = spawn(
+      browserExe,
+      [`--app=${hudUrl}`, `--user-data-dir=${hudProfile}`, '--window-size=472,840'],
+      { detached: true, stdio: 'ignore' }
+    );
+    browserProc.unref();
+  }
+
+  if (fs.existsSync(nativeHelper)) {
+    const hudProc = spawn(nativeHelper, [], {
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: true,
+    });
+    hudProc.unref();
+  } else if (fs.existsSync(helperScript)) {
+    const psProc = spawn(
+      'powershell.exe',
+      ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', helperScript, '-StateFile', HUD_STATE_PATH],
+      { detached: true, stdio: 'ignore', windowsHide: true }
+    );
+    psProc.unref();
+  }
+}
+
+function syncAutoLaunchWatcher(settings) {
+  if (process.platform !== 'win32') return;
+  const watcherExe = path.join(__dirname, 'lib', 'TftGameWatcher.exe');
+  if (!fs.existsSync(watcherExe)) return;
+  if (settings.autoLaunchEnabled) {
+    try {
+      spawnSync(watcherExe, ['--install-startup'], { windowsHide: true, timeout: 3000 });
+    } catch {}
+    try {
+      const proc = spawn(watcherExe, [], { detached: true, stdio: 'ignore', windowsHide: true });
+      proc.unref();
+    } catch {}
+  } else {
+    try {
+      spawnSync(watcherExe, ['--remove-startup'], { windowsHide: true, timeout: 3000 });
+    } catch {}
+    try {
+      spawnSync(watcherExe, ['--stop'], { windowsHide: true, timeout: 3000 });
+    } catch {}
+  }
+}
+
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -302,56 +372,41 @@ async function handleApi(req, res, parsedUrl) {
   }
 
   if (pathname === '/api/hud/launch' && method === 'POST') {
-    if (process.platform !== 'win32') {
-      return sendJson(res, 400, { error: 'Tính năng tự mở cửa sổ nổi chỉ hỗ trợ trên Windows.' });
-    }
-    const browserExe = findAppBrowserExe();
-    if (!browserExe) {
-      return sendJson(res, 400, { error: 'Không tìm thấy trình duyệt Edge hoặc Chrome trên máy để mở cửa sổ nổi.' });
-    }
-    const hudUrl = `http://127.0.0.1:${PORT}/?hud=1`;
-    const hudProfile = path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'TFT_Tryhard_HUD_Profile');
-    writeHudState({});
-
-    const nativeHelper = path.join(__dirname, 'lib', 'TftHudHelper.exe');
-    const helperScript = path.join(__dirname, 'lib', 'overlayHelper.ps1');
-    let reusedExisting = false;
-    if (fs.existsSync(nativeHelper)) {
-      try {
-        const probe = spawnSync(nativeHelper, ['--show-existing'], { windowsHide: true, timeout: 1500 });
-        reusedExisting = probe.status === 0;
-      } catch {}
-    }
-
-    if (!reusedExisting) {
-      const browserProc = spawn(
-        browserExe,
-        [`--app=${hudUrl}`, `--user-data-dir=${hudProfile}`, '--window-size=472,840'],
-        { detached: true, stdio: 'ignore' }
-      );
-      browserProc.unref();
-    }
-
-    if (fs.existsSync(nativeHelper)) {
-      const hudProc = spawn(nativeHelper, [], {
-        detached: true,
-        stdio: 'ignore',
-        windowsHide: true,
+    try {
+      launchMiniHudWindow();
+      return sendJson(res, 200, {
+        ok: true,
+        message: 'Đã mở Cửa Sổ Nổi Mini HUD! Nhấn phím F8 bất cứ lúc nào để ẩn hoặc hiện.',
       });
-      hudProc.unref();
-    } else if (fs.existsSync(helperScript)) {
-      const psProc = spawn(
-        'powershell.exe',
-        ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', helperScript, '-StateFile', HUD_STATE_PATH],
-        { detached: true, stdio: 'ignore', windowsHide: true }
-      );
-      psProc.unref();
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message });
     }
+  }
 
-    return sendJson(res, 200, {
-      ok: true,
-      message: 'Đã mở Cửa Sổ Nổi Mini HUD! Nhấn phím F8 bất cứ lúc nào để ẩn hoặc hiện.',
-    });
+  if (pathname === '/api/auto-launch/test' && method === 'POST') {
+    const body = await readBody(req).catch(() => ({}));
+    const settings = storage.getSettings();
+    const target = body.target === 'app' || (body.target === undefined && settings.autoLaunchTarget === 'app') ? 'app' : 'hud';
+    if (target === 'app') {
+      const launcherExe = path.join(__dirname, 'TFT FLEX.exe');
+      if (process.platform === 'win32' && fs.existsSync(launcherExe)) {
+        const proc = spawn(launcherExe, [], { detached: true, stdio: 'ignore' });
+        proc.unref();
+        return sendJson(res, 200, { ok: true, message: 'Đã mở thử cửa sổ chính TFT FLEX!' });
+      }
+      const browserExe = findAppBrowserExe();
+      if (browserExe) {
+        const proc = spawn(browserExe, [`--app=http://127.0.0.1:${PORT}`], { detached: true, stdio: 'ignore' });
+        proc.unref();
+      }
+      return sendJson(res, 200, { ok: true, message: 'Đã mở thử cửa sổ chính TFT FLEX!' });
+    }
+    try {
+      launchMiniHudWindow();
+      return sendJson(res, 200, { ok: true, message: 'Đã mở thử Cửa Sổ Nổi Mini HUD (sẵn phím F8)!' });
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message });
+    }
   }
 
   // Game data & sync
@@ -702,9 +757,23 @@ async function handleApi(req, res, parsedUrl) {
     if (typeof body.samplesDismissed === 'boolean') patch.samplesDismissed = body.samplesDismissed;
     if (typeof body.riotId === 'string') patch.riotId = body.riotId.trim();
     if (typeof body.riotRegion === 'string') patch.riotRegion = body.riotRegion.trim().toUpperCase() || 'VN2';
+    if (typeof body.autoLaunchEnabled === 'boolean') patch.autoLaunchEnabled = body.autoLaunchEnabled;
+    if (body.autoLaunchTrigger === 'client' || body.autoLaunchTrigger === 'match') {
+      patch.autoLaunchTrigger = body.autoLaunchTrigger;
+    }
+    if (body.autoLaunchTarget === 'hud' || body.autoLaunchTarget === 'app') {
+      patch.autoLaunchTarget = body.autoLaunchTarget;
+    }
     if (Object.keys(patch).length) storage.saveSettings(patch);
 
     const settings = storage.getSettings();
+    if (
+      typeof body.autoLaunchEnabled === 'boolean' ||
+      body.autoLaunchTrigger !== undefined ||
+      body.autoLaunchTarget !== undefined
+    ) {
+      syncAutoLaunchWatcher(settings);
+    }
     const secrets = storage.getSecrets();
     return sendJson(res, 200, {
       ...settings,

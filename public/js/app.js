@@ -619,6 +619,34 @@ function updateSettingsUi() {
       riotStatusEl.innerHTML = `<span style="color:#fca5a5;">Chưa gắn tài khoản Riot. Điền Riot ID và mã kết nối bên dưới để tự kéo lịch sử trận.</span>`;
     }
   }
+
+  const autoCard = document.getElementById('autoLaunchCard');
+  if (autoCard) {
+    if (window.TFT_WEB_ADAPTER?.isWebMode) {
+      autoCard.classList.add('hidden');
+    } else {
+      autoCard.classList.remove('hidden');
+      const enEl = document.getElementById('autoLaunchEnabled');
+      const trEl = document.getElementById('autoLaunchTrigger');
+      const tgEl = document.getElementById('autoLaunchTarget');
+      const stEl = document.getElementById('autoLaunchStatus');
+      const enabled = Boolean(s.autoLaunchEnabled);
+      const trigger = s.autoLaunchTrigger === 'match' ? 'match' : 'client';
+      const target = s.autoLaunchTarget === 'app' ? 'app' : 'hud';
+      if (enEl) enEl.checked = enabled;
+      if (trEl) trEl.value = trigger;
+      if (tgEl) tgEl.value = target;
+      if (stEl) {
+        if (enabled) {
+          const targetTxt = target === 'app' ? 'cửa sổ chính TFT FLEX' : 'Cửa Sổ Nổi Mini HUD (phím F8)';
+          const triggerTxt = trigger === 'match' ? 'khi vào trận đấu TFT' : 'khi mở Liên Minh / ĐTCL';
+          stEl.innerHTML = `<span style="color:#6ee7b7;font-weight:700;">✓ Đang bật — tự mở ${targetTxt} ${triggerTxt}.</span>`;
+        } else {
+          stEl.innerHTML = `<span style="color:#94a3b8;">Đang tắt — tích chọn bên dưới nếu muốn TFT FLEX tự mở kèm game.</span>`;
+        }
+      }
+    }
+  }
 }
 
 function openSettingsModal() {
@@ -908,6 +936,54 @@ async function bootstrap() {
       resEl.style.color = '#fda4af';
     }
   });
+
+  const autoSaveBtn = document.getElementById('btnSaveAutoLaunch');
+  if (autoSaveBtn) {
+    autoSaveBtn.addEventListener('click', async () => {
+      const enabled = Boolean(document.getElementById('autoLaunchEnabled')?.checked);
+      const trigger = document.getElementById('autoLaunchTrigger')?.value === 'match' ? 'match' : 'client';
+      const target = document.getElementById('autoLaunchTarget')?.value === 'app' ? 'app' : 'hud';
+      try {
+        const updated = await apiJson('/api/settings', {
+          method: 'PUT',
+          body: JSON.stringify({
+            autoLaunchEnabled: enabled,
+            autoLaunchTrigger: trigger,
+            autoLaunchTarget: target,
+          }),
+        });
+        window.TFT_HUB.state.settings = updated;
+        updateSettingsUi();
+        showToast(
+          enabled
+            ? '✓ Đã bật tự động mở TFT FLEX kèm game!'
+            : '✓ Đã tắt chế độ tự mở kèm game.',
+          'good'
+        );
+      } catch (err) {
+        showToast(err.message || 'Không thể lưu cài đặt tự mở.', 'danger');
+      }
+    });
+  }
+
+  const autoTestBtn = document.getElementById('btnTestAutoLaunch');
+  if (autoTestBtn) {
+    autoTestBtn.addEventListener('click', async () => {
+      const target = document.getElementById('autoLaunchTarget')?.value === 'app' ? 'app' : 'hud';
+      autoTestBtn.disabled = true;
+      try {
+        const res = await apiJson('/api/auto-launch/test', {
+          method: 'POST',
+          body: JSON.stringify({ target }),
+        });
+        showToast(res.message || 'Đã mở thử thành công!', 'good');
+      } catch (err) {
+        showToast(err.message || 'Không thể mở thử.', 'danger');
+      } finally {
+        autoTestBtn.disabled = false;
+      }
+    });
+  }
 
   document.getElementById('btnSaveKey').addEventListener('click', async () => {
     const val = document.getElementById('geminiKeyInput').value.trim();
