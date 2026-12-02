@@ -20,6 +20,7 @@ const PORT = Number(process.env.PORT) || 3847;
 const HOST = '0.0.0.0';
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const HUD_STATE_PATH = path.join(storage.DATA_DIR, 'hud_state.json');
+const SERVER_STARTED_AT_MS = Date.now();
 
 function getLanInfo() {
   const nets = os.networkInterfaces();
@@ -381,7 +382,25 @@ async function handleApi(req, res, parsedUrl) {
   const method = req.method.toUpperCase();
 
   if (pathname === '/api/health' && method === 'GET') {
-    return sendJson(res, 200, { ok: true, mode: 'local' });
+    return sendJson(res, 200, { ok: true, mode: 'local', startedAtMs: SERVER_STARTED_AT_MS, pid: process.pid });
+  }
+
+  if (pathname === '/api/internal/shutdown' && method === 'POST') {
+    const addr = String(req.socket?.remoteAddress || '');
+    const isLoopback = addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1';
+    if (!isLoopback) {
+      return sendJson(res, 403, { error: 'Forbidden' });
+    }
+    sendJson(res, 200, { ok: true, shuttingDown: true });
+    setTimeout(() => {
+      try {
+        server.close(() => process.exit(0));
+      } catch {
+        process.exit(0);
+      }
+      setTimeout(() => process.exit(0), 250).unref();
+    }, 60).unref();
+    return;
   }
 
   // In-game Mini HUD & Phone LAN QR

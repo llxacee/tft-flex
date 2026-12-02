@@ -10,12 +10,13 @@ using System.Windows.Forms;
 namespace TftFlexLauncher {
     internal static class Program {
         private const string HealthUrl = "http://127.0.0.1:3847/api/health";
+        private const string ShutdownUrl = "http://127.0.0.1:3847/api/internal/shutdown";
         private const string AppUrl = "http://127.0.0.1:3847";
 
         [STAThread]
         private static void Main() {
             string appDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
-            bool alive = IsServerAlive();
+            bool alive = EnsureFreshOrStopped(appDir);
             if (!alive) {
                 string nodeExe = FindNodeExe(appDir);
                 if (string.IsNullOrEmpty(nodeExe)) {
@@ -116,17 +117,92 @@ namespace TftFlexLauncher {
             }
         }
 
-        private static bool IsServerAlive() {
+        private static bool EnsureFreshOrStopped(string appDir) {
+            string healthBody;
+            if (!TryGetHealth(out healthBody)) {
+                return false;
+            }
+            long startedAtMs = 0;
+            int pid = 0;
+            Match mTime = Regex.Match(healthBody ?? "", "\"startedAtMs\"\\s*:\\s*(\\d+)");
+            if (mTime.Success) long.TryParse(mTime.Groups[1].Value, out startedAtMs);
+            Match mPid = Regex.Match(healthBody ?? "", "\"pid\"\\s*:\\s*(\\d+)");
+            if (mPid.Success) int.TryParse(mPid.Groups[1].Value, out pid);
+
+            long latestCodeMs = GetLatestServerCodeWriteMs(appDir);
+            if (startedAtMs > 0 && startedAtMs >= latestCodeMs) {
+                return true;
+            }
+
+            try {
+                var req = (HttpWebRequest)WebRequest.Create(ShutdownUrl);
+                req.Method = "POST";
+                req.Timeout = 1000;
+                req.ContentLength = 0;
+                using (var resp = (HttpWebResponse)req.GetResponse()) { }
+            } catch {
+            }
+
+            for (int i = 0; i < 10; i++) {
+                Thread.Sleep(150);
+                if (!IsServerAlive()) return false;
+            }
+
+            if (pid > 0) {
+                try {
+                    Process oldProc = Process.GetProcessById(pid);
+                    if (oldProc != null && !oldProc.HasExited && oldProc.ProcessName.IndexOf("node", StringComparison.OrdinalIgnoreCase) >= 0) {
+                        oldProc.Kill();
+                        Thread.Sleep(300);
+                    }
+                } catch {
+                }
+            }
+            return IsServerAlive();
+        }
+
+        private static long GetLatestServerCodeWriteMs(string appDir) {
+            DateTime latest = DateTime.MinValue;
+            try {
+                string srv = Path.Combine(appDir, "server.js");
+                if (File.Exists(srv)) {
+                    DateTime t = File.GetLastWriteTimeUtc(srv);
+                    if (t > latest) latest = t;
+                }
+                string libDir = Path.Combine(appDir, "lib");
+                if (Directory.Exists(libDir)) {
+                    foreach (string f in Directory.GetFiles(libDir, "*.js")) {
+                        DateTime t = File.GetLastWriteTimeUtc(f);
+                        if (t > latest) latest = t;
+                    }
+                }
+            } catch {
+            }
+            if (latest == DateTime.MinValue) return 0;
+            return (long)(latest - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds;
+        }
+
+        private static bool TryGetHealth(out string body) {
+            body = null;
             try {
                 var req = (HttpWebRequest)WebRequest.Create(HealthUrl);
                 req.Timeout = 1200;
                 req.Method = "GET";
                 using (var resp = (HttpWebResponse)req.GetResponse()) {
-                    return resp.StatusCode == HttpStatusCode.OK;
+                    if (resp.StatusCode != HttpStatusCode.OK) return false;
+                    using (var sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8)) {
+                        body = sr.ReadToEnd();
+                    }
+                    return true;
                 }
             } catch {
                 return false;
             }
+        }
+
+        private static bool IsServerAlive() {
+            string unused;
+            return TryGetHealth(out unused);
         }
 
         private static string FindNodeExe(string appDir) {

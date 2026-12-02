@@ -309,7 +309,7 @@
       specsGridHtml = `
         <div class="tuong-base-stats-grid">
           <div class="tuong-base-stat-item">
-            <div class="tuong-base-stat-label">❤️ Máu (1★/2★/3★)</div>
+            <div class="tuong-base-stat-label">❤️ Máu (1/2/3★)</div>
             <div class="tuong-base-stat-val" style="color:#6ee7b7;">${hp1} / ${hp2} / ${hp3}</div>
           </div>
           <div class="tuong-base-stat-item">
@@ -317,7 +317,7 @@
             <div class="tuong-base-stat-val" style="color:#67e8f9;">${Number(st.initialMana ?? 0)} / ${Number(st.mana || 0)}</div>
           </div>
           <div class="tuong-base-stat-item">
-            <div class="tuong-base-stat-label">⚔️ SMCK (1★/2★/3★)</div>
+            <div class="tuong-base-stat-label">⚔️ SMCK (1/2/3★)</div>
             <div class="tuong-base-stat-val" style="color:#fdba74;">${ad1} / ${ad2} / ${ad3}</div>
           </div>
           <div class="tuong-base-stat-item">
@@ -825,7 +825,10 @@
       }
     } catch (err) {
       if (local.selectedUnit === unitApiName) {
-        local.detailError = err.message || 'Không thể tải dữ liệu đồ của tướng này.';
+        const msg = String(err?.message || '');
+        local.detailError = /Không tìm thấy đường dẫn|404/i.test(msg)
+          ? 'Ứng dụng nền đang chạy phiên bản cũ — hãy đóng cửa sổ rồi mở lại TFT FLEX để nạp bản mới nhất!'
+          : msg || 'Không thể tải dữ liệu đồ của tướng này.';
       }
     } finally {
       if (local.loadingDetailFor === unitApiName) {

@@ -2746,7 +2746,7 @@ body.hud-mode .col-count-hide-sm {
 
 .tuong-base-stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(122px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(146px, 1fr));
   gap: 8px;
 }
 
@@ -2762,6 +2762,7 @@ body.hud-mode .col-count-hide-sm {
   font-size: 11px;
   color: var(--text-secondary);
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .tuong-base-stat-val {
@@ -2770,6 +2771,7 @@ body.hud-mode .col-count-hide-sm {
   color: #f8fafc;
   margin-top: 2px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .tuong-ability-box {
