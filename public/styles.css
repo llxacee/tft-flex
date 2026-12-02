@@ -1965,6 +1965,147 @@ textarea:focus {
   display: block;
 }
 
+/* Tab 8: Phan tich phien ban */
+.patch-verdict-box {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(6, 182, 212, 0.35);
+  background: rgba(6, 182, 212, 0.07);
+}
+
+.patch-verdict-box.tone-gold {
+  border-color: rgba(234, 179, 8, 0.45);
+  background: rgba(234, 179, 8, 0.08);
+}
+
+.patch-verdict-box.tone-good {
+  border-color: rgba(16, 185, 129, 0.42);
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.pace-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pace-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.champ-stars-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.champ-star-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 8px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: 9px;
+  min-width: 0;
+  transition: border-color 0.12s ease;
+}
+
+.champ-star-row:hover {
+  border-color: rgba(226, 180, 75, 0.55);
+}
+
+.champ-star-rank {
+  width: 18px;
+  text-align: center;
+  font-weight: 800;
+  font-size: 12px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.champ-star-img {
+  width: 36px;
+  height: 36px;
+  border-radius: 7px;
+  border: 2px solid var(--cost-1);
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.rising-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.rising-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 12px 13px;
+  min-width: 0;
+}
+
+.rising-units-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.rising-units-strip img {
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+  border: 2px solid var(--cost-1);
+  object-fit: cover;
+}
+
+.ai-patch-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.patch-ai-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12.5px;
+  color: #cbd5e1;
+  line-height: 1.42;
+}
+
+body.hud-mode .pace-grid,
+body.hud-mode .champ-stars-grid,
+body.hud-mode .rising-grid,
+body.hud-mode .ai-patch-grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+@media (max-width: 1080px) {
+  .champ-stars-grid,
+  .ai-patch-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 860px) {
+  .pace-grid,
+  .rising-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .stats-mini-bar span {
   display: block;
   height: 100%;

@@ -13,6 +13,7 @@ const metaSync = require('./lib/metaSync');
 const riotApi = require('./lib/riotApi');
 const itemStats = require('./lib/itemStats');
 const qrSvg = require('./lib/qrSvg');
+const patchAnalysis = require('./lib/patchAnalysis');
 
 const PORT = Number(process.env.PORT) || 3847;
 const HOST = '0.0.0.0';
@@ -199,6 +200,37 @@ async function ensureItemStats(gameData, force = false) {
   }
 }
 
+async function ensurePatchReport(gameData, force = false) {
+  if (!gameData || !gameData.synced) {
+    return { synced: false };
+  }
+  const cached = storage.getPatchReport();
+  const expectedSet = gameData.setMutator || `TFTSet${gameData.setNumber || 19}`;
+  const isFresh =
+    cached?.synced &&
+    cached.setMutator === expectedSet &&
+    cached.fetchedAt &&
+    Date.now() - new Date(cached.fetchedAt).getTime() < 6 * 3600 * 1000;
+
+  if (!force && isFresh) {
+    return cached;
+  }
+
+  try {
+    const fresh = await patchAnalysis.buildLivePatchReport(gameData, storage.getComps());
+    if (cached?.aiSummary && cached.patchNotes?.title === fresh.patchNotes?.title) {
+      fresh.aiSummary = cached.aiSummary;
+      fresh.aiUpdatedAt = cached.aiUpdatedAt || null;
+    }
+    storage.savePatchReport(fresh);
+    return fresh;
+  } catch (err) {
+    if (!force && cached?.synced) return cached;
+    if (force) throw err;
+    return { synced: false };
+  }
+}
+
 function serveStatic(reqPath, res) {
   const cleanPath = reqPath === '/' ? 'index.html' : reqPath.replace(/^\/+/, '');
   const resolved = path.resolve(PUBLIC_DIR, cleanPath);
@@ -317,6 +349,58 @@ async function handleApi(req, res, parsedUrl) {
     } catch (err) {
       return sendJson(res, 502, { error: err.message || 'Không thể tải chỉ số mới nhất.' });
     }
+  }
+
+  // Patch analysis & AI patch notes reader
+  if (pathname === '/api/patch-analysis' && method === 'GET') {
+    const report = await ensurePatchReport(storage.getGameData(), false);
+    return sendJson(res, 200, report);
+  }
+
+  if (pathname === '/api/patch-analysis/sync' && method === 'POST') {
+    const gameData = storage.getGameData();
+    if (!gameData || !gameData.synced) {
+      return sendJson(res, 400, { error: 'Chưa có dữ liệu game. Vui lòng cập nhật phiên bản mới trước.' });
+    }
+    try {
+      const report = await ensurePatchReport(gameData, true);
+      return sendJson(res, 200, report);
+    } catch (err) {
+      return sendJson(res, 502, { error: err.message || 'Không thể tải phân tích phiên bản.' });
+    }
+  }
+
+  if (pathname === '/api/patch-analysis/ai' && method === 'POST') {
+    const body = await readBody(req);
+    const gameData = storage.getGameData();
+    if (!gameData || !gameData.synced) {
+      return sendJson(res, 400, { error: 'Chưa có dữ liệu game. Vui lòng cập nhật phiên bản mới trước.' });
+    }
+    const secrets = storage.getSecrets();
+    const settings = storage.getSettings();
+    let report = await ensurePatchReport(gameData, false);
+    if (!report?.synced) {
+      report = await ensurePatchReport(gameData, true);
+    }
+    const customText = String(body.customPatchText || '').trim();
+    const patchNotesText = customText || report.patchNotes?.fullText || '';
+    const patchTitle = customText ? 'Ghi chú bản cập nhật người chơi dán vào' : report.patchNotes?.title || '';
+
+    const aiSummary = await gemini.analyzePatchNotes({
+      apiKey: secrets.geminiApiKey,
+      preferredModel: settings.preferredModel,
+      patchNotesText,
+      patchTitle,
+      liveReport: report,
+      gameContext: {
+        setName: gameData.setName || 'TFT',
+        patch: report.patch || gameData.patch || 'mới nhất',
+      },
+    });
+    report.aiSummary = aiSummary;
+    report.aiUpdatedAt = new Date().toISOString();
+    storage.savePatchReport(report);
+    return sendJson(res, 200, { ok: true, aiSummary, report });
   }
 
   if (pathname === '/api/icon' && method === 'GET') {

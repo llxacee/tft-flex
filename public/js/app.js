@@ -3,6 +3,7 @@ window.TFT_HUB = {
     activeTab: 'chotbai',
     gameData: null,
     itemStats: null,
+    patchReport: null,
     comps: [],
     tiers: { champions: {}, items: {}, augments: {}, emblems: {}, artifacts: {} },
     matches: [],
@@ -871,7 +872,7 @@ async function bootstrap() {
 
   // Load initial data
   try {
-    const [gd, comps, tiers, matches, mistakes, settings, itemStats] = await Promise.all([
+    const [gd, comps, tiers, matches, mistakes, settings, itemStats, patchReport] = await Promise.all([
       apiJson('/api/game-data'),
       apiJson('/api/comps'),
       apiJson('/api/tiers'),
@@ -879,6 +880,7 @@ async function bootstrap() {
       apiJson('/api/mistakes'),
       apiJson('/api/settings'),
       apiJson('/api/item-stats').catch(() => null),
+      apiJson('/api/patch-analysis').catch(() => null),
     ]);
     window.TFT_HUB.state.gameData = gd;
     window.TFT_HUB.state.comps = comps;
@@ -887,6 +889,7 @@ async function bootstrap() {
     window.TFT_HUB.state.mistakes = mistakes;
     window.TFT_HUB.state.settings = settings;
     window.TFT_HUB.state.itemStats = itemStats;
+    window.TFT_HUB.state.patchReport = patchReport;
 
     renderAllTabs();
 
