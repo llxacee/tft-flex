@@ -13,7 +13,7 @@ namespace TftFlexLauncher {
         private static void Main() {
             string appDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
             if (!IsServerAlive()) {
-                string nodeExe = FindNodeExe();
+                string nodeExe = FindNodeExe(appDir);
                 if (!string.IsNullOrEmpty(nodeExe)) {
                     var psi = new ProcessStartInfo {
                         FileName = nodeExe,
@@ -62,7 +62,9 @@ namespace TftFlexLauncher {
             }
         }
 
-        private static string FindNodeExe() {
+        private static string FindNodeExe(string appDir) {
+            string bundled = Path.Combine(appDir, "runtime", "node.exe");
+            if (File.Exists(bundled)) return bundled;
             string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             string[] candidates = new[] {
                 Path.Combine(localApp, "Programs", "nodejs", "node.exe"),

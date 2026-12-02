@@ -5,9 +5,12 @@ set "APP_DIR=%~dp0"
 if "%APP_DIR:~-1%"=="\" set "APP_DIR=%APP_DIR:~0,-1%"
 
 set "NODE_EXE="
-where node >nul 2>nul
-if %errorlevel%==0 (
-  for /f "delims=" %%I in ('where node') do if not defined NODE_EXE set "NODE_EXE=%%I"
+if exist "%APP_DIR%\runtime\node.exe" set "NODE_EXE=%APP_DIR%\runtime\node.exe"
+if not defined NODE_EXE (
+  where node >nul 2>nul
+  if %errorlevel%==0 (
+    for /f "delims=" %%I in ('where node') do if not defined NODE_EXE set "NODE_EXE=%%I"
+  )
 )
 if not defined NODE_EXE if exist "%LOCALAPPDATA%\Programs\nodejs\node.exe" set "NODE_EXE=%LOCALAPPDATA%\Programs\nodejs\node.exe"
 if not defined NODE_EXE if exist "C:\Program Files\nodejs\node.exe" set "NODE_EXE=C:\Program Files\nodejs\node.exe"

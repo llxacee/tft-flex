@@ -53,3 +53,7 @@ data/screenshots/
 *.db-journal
 *.db-wal
 *.db-shm
+
+# Bản đóng gói chia sẻ & runtime đính kèm
+TFT_FLEX_ChiaSe.zip
+runtime/
