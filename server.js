@@ -353,6 +353,123 @@ async function ensurePatchReport(gameData, force = false) {
   }
 }
 
+const AUTO_REFRESH_TTL_MS = 6 * 3600 * 1000;
+const AUTO_CHECK_COOLDOWN_MS = 30 * 60 * 1000;
+let lastAutoCheckAt = 0;
+let autoUpdateInFlight = null;
+
+async function refreshMetaCompsIfNeeded(gameData, force = false) {
+  const settings = storage.getSettings();
+  const comps = storage.getComps();
+  if (settings.samplesDismissed || !gameData?.champions?.length) {
+    return { updated: false, comps };
+  }
+
+  const syncedComps = comps.filter((c) => c.isMetaSynced);
+  let latestSyncedAt = 0;
+  for (const c of syncedComps) {
+    const ts = c.updatedAt ? new Date(c.updatedAt).getTime() : 0;
+    if (ts > latestSyncedAt) latestSyncedAt = ts;
+  }
+
+  const staleByAge = !latestSyncedAt || Date.now() - latestSyncedAt >= AUTO_REFRESH_TTL_MS;
+  const needsRefresh = force || !syncedComps.length || staleByAge;
+  if (!needsRefresh) {
+    return { updated: false, comps };
+  }
+
+  try {
+    const freshMeta = await metaSync.fetchLiveMetaComps(gameData);
+    const userComps = comps.filter((c) => !c.isSample && !c.isMetaSynced);
+    const userIds = new Set(userComps.map((c) => c.id));
+    const merged = [...userComps, ...freshMeta.filter((c) => !userIds.has(c.id))];
+    storage.saveComps(merged);
+    return { updated: true, comps: merged };
+  } catch {
+    return { updated: false, comps };
+  }
+}
+
+async function runAutoUpdateCheck({ force = false } = {}) {
+  if (autoUpdateInFlight) return autoUpdateInFlight;
+  if (!force && lastAutoCheckAt && Date.now() - lastAutoCheckAt < AUTO_CHECK_COOLDOWN_MS) {
+    const gd = storage.getGameData();
+    return {
+      ok: true,
+      updated: false,
+      patchChanged: false,
+      skippedCooldown: true,
+      patch: gd?.patch || '',
+      setName: gd?.setName || '',
+    };
+  }
+
+  autoUpdateInFlight = (async () => {
+    let gameData = storage.getGameData();
+    const prevPatch = gameData?.patch || '';
+    const prevMutator = gameData?.setMutator || '';
+    const prevDdVer = gameData?.ddragonVersion || '';
+    const prevItemFetched = storage.getItemStats()?.fetchedAt || '';
+    const prevUnitFetched = storage.getUnitStats()?.fetchedAt || '';
+
+    const latestDdVer = await cdragon.fetchLatestDdragonVersion().catch(() => null);
+    let patchChanged = Boolean(latestDdVer && prevDdVer && latestDdVer !== prevDdVer);
+    const syncedAtMs = gameData?.syncedAt ? new Date(gameData.syncedAt).getTime() : 0;
+    const gameDataStale =
+      !gameData?.synced || !prevDdVer || !syncedAtMs || Date.now() - syncedAtMs >= AUTO_REFRESH_TTL_MS;
+
+    let gameDataUpdated = false;
+    if (force || patchChanged || gameDataStale) {
+      try {
+        const freshGd = await cdragon.syncGameData();
+        if (freshGd?.synced) {
+          gameData = freshGd;
+          gameDataUpdated = true;
+          if ((prevMutator && freshGd.setMutator !== prevMutator) || (prevPatch && freshGd.patch !== prevPatch)) {
+            patchChanged = true;
+          }
+        }
+      } catch {}
+    }
+
+    if (!gameData?.synced) {
+      lastAutoCheckAt = Date.now();
+      return { ok: true, updated: false, patchChanged: false, offline: true, patch: '', setName: '' };
+    }
+
+    const metaRes = await refreshMetaCompsIfNeeded(gameData, force || patchChanged);
+    const forceStats = force || patchChanged;
+    if (forceStats) unitDetailCache.clear();
+
+    const [itemRes, unitRes] = await Promise.all([
+      ensureItemStats(gameData, forceStats).catch(() => null),
+      ensureUnitStats(gameData, forceStats).catch(() => null),
+      ensurePatchReport(gameData, forceStats).catch(() => null),
+    ]);
+
+    const itemUpdated = Boolean(itemRes?.fetchedAt && itemRes.fetchedAt !== prevItemFetched);
+    const unitUpdated = Boolean(unitRes?.fetchedAt && unitRes.fetchedAt !== prevUnitFetched);
+    if (unitUpdated) unitDetailCache.clear();
+
+    lastAutoCheckAt = Date.now();
+    return {
+      ok: true,
+      checkedAt: new Date().toISOString(),
+      updated: Boolean(patchChanged || gameDataUpdated || metaRes.updated || itemUpdated || unitUpdated),
+      patchChanged,
+      gameDataUpdated,
+      metaUpdated: Boolean(metaRes.updated),
+      statsUpdated: Boolean(itemUpdated || unitUpdated),
+      patch: gameData.patch || '',
+      setName: gameData.setName || '',
+    };
+  })().finally(() => {
+    autoUpdateInFlight = null;
+  });
+
+  return autoUpdateInFlight;
+}
+
 function serveStatic(reqPath, res) {
   const cleanPath = reqPath === '/' ? 'index.html' : reqPath.replace(/^\/+/, '');
   const resolved = path.resolve(PUBLIC_DIR, cleanPath);
@@ -476,6 +593,12 @@ async function handleApi(req, res, parsedUrl) {
     } catch (err) {
       return sendJson(res, 400, { error: err.message });
     }
+  }
+
+  if (pathname === '/api/auto-update/check' && method === 'GET') {
+    const force = parsedUrl.searchParams.get('force') === '1';
+    const result = await runAutoUpdateCheck({ force });
+    return sendJson(res, 200, result);
   }
 
   // Game data & sync
@@ -1154,4 +1277,6 @@ storage.ensureDirs();
 server.listen(PORT, HOST, () => {
   const lan = getLanInfo();
   console.log(`TFT FLEX running at http://127.0.0.1:${PORT}${lan.lanUrl ? ` | LAN: ${lan.lanUrl}` : ''}`);
+  setTimeout(() => runAutoUpdateCheck({ force: false }).catch(() => {}), 1500).unref();
+  setInterval(() => runAutoUpdateCheck({ force: false }).catch(() => {}), 4 * 3600 * 1000).unref();
 });

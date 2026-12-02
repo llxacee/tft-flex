@@ -222,6 +222,37 @@ export default async (req, context) => {
       return jsonResponse({ ok: true, mode: 'web' });
     }
 
+    if (pathname === '/api/auto-update/check' && method === 'GET') {
+      let gameData = await ensureGameData(false);
+      const latestDdVer = await cdragon.fetchLatestDdragonVersion().catch(() => null);
+      if (latestDdVer && gameData?.ddragonVersion && latestDdVer !== gameData.ddragonVersion) {
+        memCache.gameData = null;
+        memCache.gameDataAt = 0;
+        memCache.metaComps = null;
+        memCache.metaCompsAt = 0;
+        memCache.itemStats = null;
+        memCache.itemStatsAt = 0;
+        memCache.unitStats = null;
+        memCache.unitStatsAt = 0;
+        memCache.unitDetails.clear();
+        memCache.patchReport = null;
+        memCache.patchReportAt = 0;
+        gameData = await ensureGameData(true);
+      }
+      return jsonResponse(
+        {
+          ok: true,
+          patch: gameData?.patch || '',
+          setName: gameData?.setName || '',
+          setMutator: gameData?.setMutator || '',
+          ddragonVersion: gameData?.ddragonVersion || '',
+          syncedAt: gameData?.syncedAt || '',
+        },
+        200,
+        600
+      );
+    }
+
     if (pathname === '/api/game-data' && method === 'GET') {
       const data = await ensureGameData(false);
       return jsonResponse(data, 200, 3600);

@@ -16,6 +16,7 @@
     userComps: PREFIX + 'user_comps',
     deletedMetaIds: PREFIX + 'deleted_meta_ids',
     metaCache: PREFIX + 'meta_cache',
+    metaMeta: PREFIX + 'meta_cache_meta',
     tiers: PREFIX + 'tiers',
     matches: PREFIX + 'matches',
     mistakes: PREFIX + 'mistakes',
@@ -240,21 +241,36 @@
     return Array.isArray(raw) ? raw : [];
   }
 
-  async function ensureMetaComps(networkFetchJson) {
+  const META_REFRESH_TTL_MS = 6 * 3600 * 1000;
+
+  async function ensureMetaComps(networkFetchJson, force = false) {
     const settings = getSettingsRaw();
     if (settings.samplesDismissed) return [];
     let cached = readStore(KEYS.metaCache, null);
-    if (Array.isArray(cached) && cached.length && cached.every((c) => c && c.powerCondition && Array.isArray(c.rerollTargets))) {
+    const metaInfo = readStore(KEYS.metaMeta, null);
+    const metaAt = metaInfo?.fetchedAt ? new Date(metaInfo.fetchedAt).getTime() : 0;
+    const isFreshByAge = Boolean(metaAt) && Date.now() - metaAt < META_REFRESH_TTL_MS;
+    if (
+      !force &&
+      isFreshByAge &&
+      Array.isArray(cached) &&
+      cached.length &&
+      cached.every((c) => c && c.powerCondition && Array.isArray(c.rerollTargets))
+    ) {
       return cached;
     }
     try {
       const fresh = await networkFetchJson('/api/comps/meta');
       if (Array.isArray(fresh) && fresh.length) {
         writeStore(KEYS.metaCache, fresh);
+        writeStore(KEYS.metaMeta, {
+          ...(metaInfo || {}),
+          fetchedAt: new Date().toISOString(),
+        });
         return fresh;
       }
     } catch {}
-    return [];
+    return Array.isArray(cached) ? cached : [];
   }
 
   async function getMergedComps(networkFetchJson) {
@@ -324,6 +340,40 @@
     const method = String(options.method || 'GET').toUpperCase();
     const body = parseBody(options);
 
+    // 0. Auto-update check: keep Meta cache fresh every 6h or immediately on patch change
+    if (pathname === '/api/auto-update/check' && method === 'GET') {
+      const remote = await networkFetchJson('/api/auto-update/check');
+      const settings = getSettingsRaw();
+      const prevMeta = readStore(KEYS.metaMeta, null);
+      const patchChanged = Boolean(
+        prevMeta &&
+          ((prevMeta.ddragonVersion && remote?.ddragonVersion && prevMeta.ddragonVersion !== remote.ddragonVersion) ||
+            (prevMeta.patch && remote?.patch && prevMeta.patch !== remote.patch) ||
+            (prevMeta.setMutator && remote?.setMutator && prevMeta.setMutator !== remote.setMutator))
+      );
+      const prevAt = prevMeta?.fetchedAt ? new Date(prevMeta.fetchedAt).getTime() : 0;
+      const stale = !prevAt || Date.now() - prevAt >= META_REFRESH_TTL_MS;
+
+      let updated = false;
+      if (!settings.samplesDismissed && (patchChanged || stale)) {
+        const refreshed = await ensureMetaComps(networkFetchJson, true);
+        updated = Array.isArray(refreshed) && refreshed.length > 0;
+      }
+      writeStore(KEYS.metaMeta, {
+        fetchedAt: new Date().toISOString(),
+        patch: remote?.patch || '',
+        setMutator: remote?.setMutator || '',
+        ddragonVersion: remote?.ddragonVersion || '',
+      });
+      return {
+        ok: true,
+        updated: Boolean(patchChanged || updated),
+        patchChanged,
+        patch: remote?.patch || '',
+        setName: remote?.setName || '',
+      };
+    }
+
     // 1. Game Data sync: also refresh meta comps in browser when game data updates
     if (pathname === '/api/game-data/sync' && method === 'POST') {
       const gd = await networkFetchJson(url, options);
@@ -331,6 +381,12 @@
         const freshMeta = await networkFetchJson('/api/comps/meta');
         if (Array.isArray(freshMeta) && freshMeta.length) {
           writeStore(KEYS.metaCache, freshMeta);
+          writeStore(KEYS.metaMeta, {
+            fetchedAt: new Date().toISOString(),
+            patch: gd?.patch || '',
+            setMutator: gd?.setMutator || '',
+            ddragonVersion: gd?.ddragonVersion || '',
+          });
         }
       } catch {}
       return gd;

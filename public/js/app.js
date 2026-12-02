@@ -720,8 +720,11 @@ function openSettingsModal() {
   document.getElementById('settingsModal').classList.remove('hidden');
 }
 
+let isSyncingData = false;
+
 async function syncGameDataWithUi(silent = false) {
   const btn = document.getElementById('btnSyncGame');
+  isSyncingData = true;
   btn.disabled = true;
   btn.textContent = '⟳ Đang đồng bộ...';
   try {
@@ -745,8 +748,40 @@ async function syncGameDataWithUi(silent = false) {
   } catch (err) {
     showToast(err.message || 'Không thể đồng bộ dữ liệu game.', 'danger');
   } finally {
+    isSyncingData = false;
     btn.disabled = false;
     btn.textContent = '⟳ Cập nhật phiên bản mới';
+  }
+}
+
+async function runSilentAutoUpdate() {
+  if (isSyncingData) return;
+  try {
+    const res = await apiJson('/api/auto-update/check');
+    if (res?.updated) {
+      const [gd, comps, itemStats, unitStats, patchReport] = await Promise.all([
+        apiJson('/api/game-data'),
+        apiJson('/api/comps'),
+        apiJson('/api/item-stats').catch(() => null),
+        apiJson('/api/unit-stats').catch(() => null),
+        apiJson('/api/patch-analysis').catch(() => null),
+      ]);
+      window.TFT_HUB.state.gameData = gd;
+      window.TFT_HUB.state.comps = comps;
+      window.TFT_HUB.state.itemStats = itemStats;
+      window.TFT_HUB.state.unitStats = unitStats;
+      window.TFT_HUB.state.unitDetails = {};
+      window.TFT_HUB.state.patchReport = patchReport;
+      renderAllTabs();
+      showToast(
+        res.patchChanged && res.patch
+          ? `✨ Đã tự động cập nhật sang ${res.setName || 'Mùa mới'} (Bản ${res.patch}) & Meta mới nhất!`
+          : '✨ Đã tự động làm mới dữ liệu Meta & chỉ số mới nhất!',
+        'good'
+      );
+    }
+  } catch {
+    // Offline or silent background check skipped cleanly
   }
 }
 
@@ -1170,7 +1205,10 @@ async function bootstrap() {
 
     if (!gd || !gd.synced) {
       await syncGameDataWithUi(true);
+    } else {
+      setTimeout(() => runSilentAutoUpdate(), 1200);
     }
+    setInterval(() => runSilentAutoUpdate(), 60 * 60 * 1000);
   } catch (err) {
     showToast(`Lỗi tải dữ liệu ban đầu: ${err.message}`, 'danger');
   }
