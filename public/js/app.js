@@ -91,10 +91,17 @@ async function copyText(text, successMsg = 'Đã sao chép vào bộ nhớ tạm
 }
 
 async function networkApiJson(url, options = {}) {
-  const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-    ...options,
-  });
+  let res;
+  try {
+    res = await fetch(url, {
+      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+      ...options,
+    });
+  } catch {
+    throw new Error(
+      'Không kết nối được với ứng dụng nền (có thể ứng dụng vừa tắt tạm hoặc mất mạng). Hãy thử đóng bảng này và bấm lại, hoặc mở lại biểu tượng TFT FLEX nhé!'
+    );
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.error || data.message || `Lỗi máy chủ (${res.status})`);
