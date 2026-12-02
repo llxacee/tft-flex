@@ -81,7 +81,7 @@ public static class TftHudWin32 {
             StringBuilder sb = new StringBuilder(len + 1);
             GetWindowText(hWnd, sb, sb.Capacity);
             string title = sb.ToString();
-            if (title.Contains("TFT Tryhard Hub") && title.Contains("Mini HUD")) {
+            if (title.Contains("Mini HUD") && (title.Contains("TFT FLEX") || title.Contains("TFT Tryhard Hub"))) {
                 found = hWnd;
                 return false;
             }

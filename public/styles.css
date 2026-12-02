@@ -202,17 +202,13 @@ textarea:focus {
 }
 
 .brand-logo {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #c99427, #f7d774);
-  color: #070b14;
-  display: grid;
-  place-items: center;
-  font-weight: 900;
-  font-size: 15px;
-  letter-spacing: 0.4px;
-  box-shadow: 0 0 18px rgba(226, 180, 75, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  overflow: hidden;
+  border: 1.5px solid rgba(192, 132, 252, 0.65);
+  box-shadow: 0 2px 12px rgba(168, 85, 247, 0.35);
+  flex-shrink: 0;
 }
 
 .brand-title {
@@ -1960,6 +1956,13 @@ textarea:focus {
   margin-left: auto;
   margin-top: 3px;
   overflow: hidden;
+}
+
+.brand-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .stats-mini-bar span {

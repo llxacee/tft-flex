@@ -633,7 +633,7 @@ async function syncGameDataWithUi(silent = false) {
 async function initInGameFeature() {
   const isHudMode = new URLSearchParams(window.location.search).get('hud') === '1';
   if (isHudMode) {
-    document.title = 'TFT Tryhard Hub — Mini HUD';
+    document.title = 'TFT FLEX — Mini HUD';
     document.body.classList.add('hud-mode');
     const bar = document.getElementById('hudControlBar');
     if (bar) bar.classList.remove('hidden');
