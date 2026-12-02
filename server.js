@@ -270,6 +270,7 @@ async function handleApi(req, res, parsedUrl) {
       description: String(body.description || '').trim(),
       screenshots: Array.isArray(body.screenshots) ? body.screenshots : [],
       aiAnalysis: body.aiAnalysis || null,
+      matchReview: body.matchReview || null,
       createdAt: body.createdAt || new Date().toISOString(),
     };
     matches.unshift(newMatch);
@@ -407,6 +408,7 @@ async function handleApi(req, res, parsedUrl) {
         mode: body.mode,
         compName: body.compName,
         augments: body.augments,
+        matchReview: body.matchReview || null,
       },
       description: body.description,
       imagesBase64,

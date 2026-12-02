@@ -1,5 +1,38 @@
 (() => {
   const PHASES = ['Đầu game', 'Giữa game', 'Cuối game', 'Tâm lý'];
+  const ROLL_STAGES = [
+    { id: '3-2', label: '3-2', idx: 1 },
+    { id: '3-5', label: '3-5', idx: 2 },
+    { id: '4-1', label: '4-1', idx: 3 },
+    { id: '4-2', label: '4-2', idx: 4 },
+    { id: '4-5', label: '4-5', idx: 5 },
+    { id: '5-1', label: '5-1', idx: 6 },
+    { id: '5-2+', label: '5-2 trở đi', idx: 7 },
+    { id: 'missed', label: 'Chưa ra kịp', idx: 9 },
+  ];
+
+  const TEMPO_BENCHMARKS = {
+    'Fast 8': { stage: '4-2', idx: 4 },
+    'Fast 9': { stage: '5-1', idx: 6 },
+    'Reroll Cấp 5/6': { stage: '4-1', idx: 3 },
+    'Reroll Cấp 7': { stage: '4-5', idx: 5 },
+  };
+
+  function defaultReviewState() {
+    return {
+      earlyHp: 'mid',
+      earlyStreak: 'winstreak',
+      earlySlam: 'yes',
+      midEco: 'ok',
+      midContest: 'uncontested',
+      lateCap: 'partial',
+      latePos: 'ok',
+      tempoType: 'auto',
+      rollStage: '4-2',
+      carryItems: [],
+      tankItems: [],
+    };
+  }
 
   const local = {
     rank: 4,
@@ -13,7 +46,354 @@
     aiLoading: false,
     summaryResult: null,
     summaryLoading: false,
+    reviewOpen: true,
+    review: defaultReviewState(),
   };
+
+  function scoreToGrade(score) {
+    if (score >= 90) return 'S';
+    if (score >= 78) return 'A';
+    if (score >= 62) return 'B';
+    if (score >= 45) return 'C';
+    return 'D';
+  }
+
+  function classifyItemRole(item) {
+    if (!item) return 'flex';
+    const text = `${item.apiName || ''} ${item.name || ''} ${(item.statsText || []).join(' ')} ${item.desc || ''}`;
+    if (/Warmog|Gargoyle|Crownguard|Bramble|DragonsClaw|Sunfire|Evenshroud|ProtectorsVow|Steadfast|SpiritVisage|IonicSpark|Thú Tượng|Giáp Máu|Vuốt Rồng|Áo Choàng Gai|Giáp Lửa|Giáp Tâm Linh|Vương Miện Hoàng Gia/i.test(text)) {
+      return 'tank';
+    }
+    if (/HandOfJustice|Guardbreaker|StrikersFlail|Quicksilver|Bàn Tay Công Lý|Chùy|Khăn Giải Thuật/i.test(text)) {
+      return 'flex';
+    }
+    if (/SMPT|BlueBuff|JeweledGauntlet|Rabadon|Archangel|Nashor|Morello|VoidStaff|AdaptiveHelm|HextechGunblade|SpearOfShojin|Bùa Xanh|Găng Bảo Thạch|Mũ Phù Thủy|Quyền Trượng|Nanh Nashor|Quỷ Thư|Trượng Hư Vô|Shojin/i.test(text)) {
+      return 'ap';
+    }
+    if (/SMCK|TĐĐ|Chí Mạng|InfinityEdge|Guinsoo|Deathblade|LastWhisper|RedBuff|Kraken|GiantSlayer|Bloodthirster|Sterak|Titans|EdgeOfNight|Cuồng Đao|Vô Cực|Cung Xanh|Kiếm Tử Thần|Bùa Đỏ|Diệt Khổng Lồ|Huyết Kiếm|Quyền Năng/i.test(text)) {
+      return 'ad';
+    }
+    return 'flex';
+  }
+
+  function detectTempoType(comp, compName) {
+    const raw = `${comp?.metaStats?.levelling || ''} ${compName || ''}`;
+    if (/Fast 9/i.test(raw)) return 'Fast 9';
+    if (/Reroll Cấp [56]|lvl [56]/i.test(raw)) return 'Reroll Cấp 5/6';
+    if (/Reroll Cấp 7|lvl 7/i.test(raw)) return 'Reroll Cấp 7';
+    return 'Fast 8';
+  }
+
+  function evaluateMatchReview(state, comps, gameMaps) {
+    const { normalizeVi } = window.TFT_HUB.helpers;
+    const { allItemsMap } = gameMaps;
+    const rv = state.review;
+    const nComp = normalizeVi(state.compName);
+    const matchedComp = nComp
+      ? comps.find((c) => normalizeVi(c.name) === nComp) || comps.find((c) => normalizeVi(c.name).includes(nComp))
+      : null;
+
+    // 1. Đầu trận
+    let earlyScore = 55;
+    if (rv.earlyHp === 'high') earlyScore += 28;
+    else if (rv.earlyHp === 'mid') earlyScore += 14;
+    else earlyScore -= 12;
+
+    if (rv.earlyStreak === 'winstreak') earlyScore += 14;
+    else if (rv.earlyStreak === 'losestreak') earlyScore += 6;
+    else earlyScore -= 10;
+
+    if (rv.earlySlam === 'yes') earlyScore += 8;
+    else earlyScore -= 12;
+    earlyScore = Math.max(20, Math.min(100, earlyScore));
+
+    const earlyComment =
+      earlyScore >= 80
+        ? 'Giữ máu & chuỗi đầu game rất tốt, tạo tiền đề khỏe để đánh vòng 4.'
+        : rv.earlyStreak === 'mixed'
+          ? 'Chuỗi thắng thua bị gãy (thắng-thua xen kẽ) làm hụt lợi tức lẫn máu đầu trận.'
+          : rv.earlySlam === 'no'
+            ? 'Giữ mảnh đồ quá lâu chưa ghép khiến mất thêm máu oan ở vòng 2.'
+            : 'Lượng máu đầu trận ở mức tạm ổn, cần giữ chuỗi rõ ràng hơn để tối ưu vàng.';
+
+    // 2. Giữa trận
+    let midScore = 60;
+    if (rv.midEco === 'strong') midScore += 26;
+    else if (rv.midEco === 'ok') midScore += 10;
+    else midScore -= 20;
+
+    if (rv.midContest === 'uncontested') midScore += 14;
+    else if (rv.midContest === 'one') midScore += 2;
+    else midScore -= 18;
+    midScore = Math.max(20, Math.min(100, midScore));
+
+    const midComment =
+      midScore >= 80
+        ? 'Kinh tế vòng 3 giữ đẹp và chọn hướng bài thoáng, ít bị tranh.'
+        : rv.midContest === 'contested'
+          ? 'Bài bị nhiều nhà tranh ở giữa game; nếu không ra sớm nên xoay bài Anti-Meta.'
+          : rv.midEco === 'broke'
+            ? 'Vỡ kinh tế ở vòng 3 nên thiếu vàng nâng cấp ở giai đoạn chuyển giao.'
+            : 'Giữa trận ổn định, cần chú ý soi lobby sớm hơn ở 3-2 để đỡ bị tranh bài.';
+
+    // 3. Cuối trận
+    let lateScore = 55;
+    if (rv.lateCap === 'capped') lateScore += 28;
+    else if (rv.lateCap === 'partial') lateScore += 10;
+    else lateScore -= 18;
+
+    if (rv.latePos === 'good') lateScore += 17;
+    else if (rv.latePos === 'ok') lateScore += 4;
+    else lateScore -= 16;
+    lateScore = Math.max(20, Math.min(100, lateScore));
+
+    const lateComment =
+      lateScore >= 80
+        ? 'Đội hình hoàn thiện đủ 2 sao + xếp bài né góc tốt ở những vòng cuối.'
+        : rv.latePos === 'bad'
+          ? 'Thua đáng tiếc ở cuối trận do xếp bài chưa đảo góc hoặc chưa soi nhà đối thủ.'
+          : rv.lateCap === 'stuck'
+            ? 'Thiếu tướng 2 sao hoặc không kịp lên cấp chốt bài nên hụt sát thương cuối game.'
+            : 'Khung cuối game đạt mức trung bình, cần tối ưu thêm vị trí đứng và kẹp tướng 5 vàng.';
+
+    // 4. Tempo Roll tướng
+    const effectiveType = rv.tempoType === 'auto' ? detectTempoType(matchedComp, state.compName) : rv.tempoType;
+    const bench = TEMPO_BENCHMARKS[effectiveType] || TEMPO_BENCHMARKS['Fast 8'];
+    const actualObj = ROLL_STAGES.find((s) => s.id === rv.rollStage) || ROLL_STAGES[3];
+    const diff = actualObj.idx - bench.idx;
+
+    let tempoStatus = 'ontime';
+    let tempoLabel = '✅ Đúng tempo bình thường';
+    let tempoScore = 92;
+    let tempoComment = `Bạn roll ở ${actualObj.label}, rất khớp nhịp chuẩn (${bench.stage}) của bài ${effectiveType}.`;
+
+    if (rv.rollStage === 'missed') {
+      tempoStatus = 'very_slow';
+      tempoLabel = '🚨 Chưa ra kịp tướng / Trễ nhịp';
+      tempoScore = 32;
+      tempoComment = `Bài ${effectiveType} thường cần chốt khung ở ${bench.stage}; việc roll trễ hoặc hết tiền mà chưa ra tướng khiến hụt máu sâu.`;
+    } else if (diff <= -2) {
+      tempoStatus = 'early';
+      tempoLabel = '⚡ Roll sớm hơn tempo chuẩn';
+      tempoScore = 76;
+      tempoComment = `Nhịp chuẩn của ${effectiveType} là ${bench.stage}, bạn xả tiền sớm ở ${actualObj.label} (chỉ nên làm vậy khi máu quá thấp).`;
+    } else if (diff === -1) {
+      tempoStatus = 'ontime';
+      tempoLabel = '⚡ Sớm 1 nhịp (Chủ động giữ máu)';
+      tempoScore = 88;
+      tempoComment = `Roll ở ${actualObj.label} (sớm 1 nhịp so với ${bench.stage}) giúp cướp tướng trước lobby nhưng hơi tốn vàng.`;
+    } else if (diff === 0) {
+      tempoStatus = 'ontime';
+      tempoLabel = '✅ Đúng tempo bình thường';
+      tempoScore = 95;
+      tempoComment = `Thời điểm roll ${actualObj.label} khớp chuẩn ${bench.stage} của bài ${effectiveType}.`;
+    } else if (diff === 1) {
+      tempoStatus = 'slow';
+      tempoLabel = '⚠️ Chậm 1 nhịp so với tempo';
+      tempoScore = 64;
+      tempoComment = `Roll ở ${actualObj.label} hơi chậm 1 nhịp so với mốc ${bench.stage} của ${effectiveType}, dễ bị các nhà khác bốc mất tướng 4–5 vàng.`;
+    } else {
+      tempoStatus = 'very_slow';
+      tempoLabel = '🚨 Chậm nhiều nhịp so với tempo';
+      tempoScore = 40;
+      tempoComment = `Roll tận ${actualObj.label} là quá muộn so với chuẩn ${bench.stage} của ${effectiveType}, bể tướng đã mỏng và rất dễ out top.`;
+    }
+
+    // 5. Mức độ tối ưu trang bị
+    const referenceBis = matchedComp?.bisItems || [];
+    const referenceTank = matchedComp?.slamItems || [];
+    const refCarryRoles = new Set(referenceBis.map((id) => classifyItemRole(allItemsMap.get(id))).filter((r) => r !== 'flex'));
+
+    const carryEval = rv.carryItems
+      .map((id) => {
+        const it = allItemsMap.get(id);
+        if (!it) return null;
+        if (referenceBis.length === 0) {
+          const r = classifyItemRole(it);
+          return { apiName: id, name: it.name, iconPath: it.iconPath, status: r === 'tank' ? 'off' : 'good', label: r === 'tank' ? 'Đồ Tank' : 'Đồ công' };
+        }
+        if (referenceBis.includes(id)) {
+          return { apiName: id, name: it.name, iconPath: it.iconPath, status: 'bis', label: 'Chuẩn BIS' };
+        }
+        const role = classifyItemRole(it);
+        if (role === 'flex' || refCarryRoles.has(role)) {
+          return { apiName: id, name: it.name, iconPath: it.iconPath, status: 'good', label: 'Thay ổn' };
+        }
+        return { apiName: id, name: it.name, iconPath: it.iconPath, status: 'off', label: 'Lệch đồ' };
+      })
+      .filter(Boolean);
+
+    const tankEval = rv.tankItems
+      .map((id) => {
+        const it = allItemsMap.get(id);
+        if (!it) return null;
+        if (referenceTank.includes(id)) {
+          return { apiName: id, name: it.name, iconPath: it.iconPath, status: 'bis', label: 'Chuẩn Tank' };
+        }
+        const role = classifyItemRole(it);
+        if (role === 'tank' || role === 'flex') {
+          return { apiName: id, name: it.name, iconPath: it.iconPath, status: 'good', label: 'Thủ ổn' };
+        }
+        return { apiName: id, name: it.name, iconPath: it.iconPath, status: 'off', label: 'Lệch thủ' };
+      })
+      .filter(Boolean);
+
+    let itemPct = null;
+    if (carryEval.length || tankEval.length) {
+      const carryAvg = carryEval.length
+        ? carryEval.reduce((acc, x) => acc + (x.status === 'bis' ? 100 : x.status === 'good' ? 70 : 25), 0) / carryEval.length
+        : null;
+      const tankAvg = tankEval.length
+        ? tankEval.reduce((acc, x) => acc + (x.status === 'bis' ? 100 : x.status === 'good' ? 80 : 25), 0) / tankEval.length
+        : null;
+      if (carryAvg !== null && tankAvg !== null) itemPct = Math.round(carryAvg * 0.7 + tankAvg * 0.3);
+      else itemPct = Math.round(carryAvg !== null ? carryAvg : tankAvg);
+    }
+
+    const missingBis = referenceBis.filter((id) => !rv.carryItems.includes(id));
+    let itemComment = 'Chọn tối đa 3 món đồ Chủ lực (và Tank nếu có) để chấm % tối ưu so với đồ chuẩn Meta.';
+    if (itemPct !== null) {
+      if (itemPct >= 90) {
+        itemComment = 'Bộ trang bị rất chuẩn BIS, tối đa hóa được sát thương lẫn khả năng gánh đội.';
+      } else if (itemPct >= 70) {
+        itemComment = matchedComp
+          ? `Đồ dùng ổn nhưng chưa tối ưu hết BIS của ${matchedComp.name}; còn thiếu mảnh để ghép đồ chuẩn.`
+          : 'Các món đồ phù hợp hướng sát thương chủ lực nhưng chưa so với giáo án cụ thể.';
+      } else {
+        itemComment = 'Trang bị bị lệch vai trò chủ lực/chống chịu hoặc lắp quá nhiều đồ phụ, gây thiếu sát thương cuối trận.';
+      }
+    }
+
+    const activeScores = [earlyScore, midScore, lateScore, tempoScore];
+    if (itemPct !== null) activeScores.push(itemPct);
+    const overallScore = Math.round(activeScores.reduce((a, b) => a + b, 0) / activeScores.length);
+
+    return {
+      matchedCompName: matchedComp?.name || '',
+      early: { score: earlyScore, grade: scoreToGrade(earlyScore), comment: earlyComment },
+      mid: { score: midScore, grade: scoreToGrade(midScore), comment: midComment },
+      late: { score: lateScore, grade: scoreToGrade(lateScore), comment: lateComment },
+      tempo: {
+        effectiveType,
+        benchmarkStage: bench.stage,
+        actualStage: actualObj.label,
+        status: tempoStatus,
+        statusLabel: tempoLabel,
+        score: tempoScore,
+        grade: scoreToGrade(tempoScore),
+        comment: tempoComment,
+      },
+      items: {
+        scorePct: itemPct,
+        grade: itemPct !== null ? scoreToGrade(itemPct) : null,
+        carryEval,
+        tankEval,
+        referenceBis,
+        referenceTank,
+        missingBis,
+        comment: itemComment,
+      },
+      overall: { score: overallScore, grade: scoreToGrade(overallScore) },
+    };
+  }
+
+  function openReviewItemPicker(targetKey) {
+    const { escapeHtml, normalizeVi, iconUrl, tipAttrs, openModal, closeModal, showToast } = window.TFT_HUB.helpers;
+    const gd = window.TFT_HUB.state.gameData || {};
+    const seen = new Set();
+    const pool = [...(gd.completedItems || []), ...(gd.artifacts || []), ...(gd.emblems || [])].filter((it) => {
+      if (!it || seen.has(it.name)) return false;
+      seen.add(it.name);
+      return true;
+    });
+    let q = '';
+    const title = targetKey === 'carryItems' ? '⚔️ Chọn đồ Chủ lực đã lắp (tối đa 3)' : '🛡️ Chọn đồ Tank đã lắp (tối đa 3)';
+
+    const box = openModal(`
+      <div class="stack-md">
+        <div class="flex-between">
+          <h3 style="margin:0;">${title}</h3>
+          <button id="ripClose" class="btn-sm">Đóng</button>
+        </div>
+        <div id="ripSelected" class="flex-row"></div>
+        <input id="ripSearch" type="text" placeholder="Tìm tên trang bị tiếng Việt..." />
+        <div id="ripGrid" class="icon-grid" style="max-height:300px;"></div>
+        <div class="flex-between">
+          <button id="ripClear" class="btn-sm btn-danger">Xóa hết đồ đã chọn</button>
+          <button id="ripDone" class="btn-primary">Xong</button>
+        </div>
+      </div>
+    `);
+
+    function renderSelected() {
+      const wrap = box.querySelector('#ripSelected');
+      const list = local.review[targetKey] || [];
+      wrap.innerHTML = list.length
+        ? list
+            .map((id, i) => {
+              const it = pool.find((x) => x.apiName === id);
+              return `<button class="btn-sm" data-rip-rm="${i}" style="display:inline-flex;align-items:center;gap:4px;">
+                <img src="${iconUrl(it?.iconPath, it?.name)}" style="width:18px;height:18px;border-radius:4px;" />
+                <span>${escapeHtml(it?.name || id)} ×</span>
+              </button>`;
+            })
+            .join('')
+        : `<span class="muted">Chưa chọn món nào (bấm món bên dưới để thêm)</span>`;
+
+      wrap.querySelectorAll('[data-rip-rm]').forEach((b) =>
+        b.addEventListener('click', () => {
+          local.review[targetKey].splice(Number(b.dataset.ripRm), 1);
+          renderSelected();
+        })
+      );
+    }
+
+    function renderGrid() {
+      const nq = normalizeVi(q);
+      const list = nq ? pool.filter((it) => normalizeVi(it.name).includes(nq)) : pool;
+      const grid = box.querySelector('#ripGrid');
+      grid.innerHTML = list
+        .slice(0, 90)
+        .map(
+          (it) => `
+          <div class="icon-tile" data-rip-add="${escapeHtml(it.apiName)}" ${tipAttrs('item', it.apiName)}>
+            <img src="${iconUrl(it.iconPath, it.name)}" />
+            <span>${escapeHtml(it.name)}</span>
+          </div>
+        `
+        )
+        .join('');
+      grid.querySelectorAll('[data-rip-add]').forEach((el) =>
+        el.addEventListener('click', () => {
+          if (local.review[targetKey].length >= 3) {
+            showToast('Tối đa 3 món trang bị cho mỗi tướng.', 'danger');
+            return;
+          }
+          local.review[targetKey].push(el.dataset.ripAdd);
+          renderSelected();
+        })
+      );
+    }
+
+    renderSelected();
+    renderGrid();
+    box.querySelector('#ripSearch').addEventListener('input', (e) => {
+      q = e.target.value;
+      renderGrid();
+    });
+    box.querySelector('#ripClear').addEventListener('click', () => {
+      local.review[targetKey] = [];
+      renderSelected();
+    });
+    box.querySelector('#ripClose').addEventListener('click', () => {
+      closeModal();
+      render();
+    });
+    box.querySelector('#ripDone').addEventListener('click', () => {
+      closeModal();
+      render();
+    });
+  }
 
   function openAugmentPicker(slotIndex) {
     const { escapeHtml, normalizeVi, iconUrl, tipAttrs, openModal, closeModal } = window.TFT_HUB.helpers;
@@ -176,6 +556,38 @@
     });
   }
 
+  function renderMatchReviewSummaryHtml(mr) {
+    if (!mr) return '';
+    const { escapeHtml, iconUrl } = window.TFT_HUB.helpers;
+    return `
+      <div class="card stack-sm" style="background:var(--bg-elevated);padding:12px;">
+        <div class="flex-between">
+          <strong style="color:#f7d774;">📊 Phân tích lại trận đấu</strong>
+          <span class="review-grade-pill grade-${mr.overall?.grade || 'B'}">Tổng: Hạng ${mr.overall?.grade || 'B'} (${mr.overall?.score || 0}đ)</span>
+        </div>
+        <div class="stack-sm" style="font-size:13px;">
+          <div><span class="review-grade-pill grade-${mr.early?.grade || 'B'}">${mr.early?.grade}</span> <strong>Đầu trận:</strong> ${escapeHtml(mr.early?.comment)}</div>
+          <div><span class="review-grade-pill grade-${mr.mid?.grade || 'B'}">${mr.mid?.grade}</span> <strong>Giữa trận:</strong> ${escapeHtml(mr.mid?.comment)}</div>
+          <div><span class="review-grade-pill grade-${mr.late?.grade || 'B'}">${mr.late?.grade}</span> <strong>Cuối trận:</strong> ${escapeHtml(mr.late?.comment)}</div>
+          <div><span class="review-grade-pill grade-${mr.tempo?.grade || 'B'}">${mr.tempo?.grade}</span> <strong>Tempo Roll:</strong> ${escapeHtml(mr.tempo?.statusLabel)} — ${escapeHtml(mr.tempo?.comment)}</div>
+          <div>
+            <span class="review-grade-pill grade-${mr.items?.grade || 'B'}">${mr.items?.scorePct !== null && mr.items?.scorePct !== undefined ? `${mr.items.scorePct}%` : '—'}</span>
+            <strong>Tối ưu trang bị:</strong> ${escapeHtml(mr.items?.comment)}
+          </div>
+          ${
+            mr.items?.carryEval?.length
+              ? `<div class="flex-row">${mr.items.carryEval
+                  .map(
+                    (it) => `<span class="item-opt-chip ${it.status}"><img src="${iconUrl(it.iconPath, it.name)}" style="width:18px;height:18px;border-radius:4px;" />${escapeHtml(it.name)} (${escapeHtml(it.label)})</span>`
+                  )
+                  .join('')}</div>`
+              : ''
+          }
+        </div>
+      </div>
+    `;
+  }
+
   function openMatchDetailModal(m) {
     const { escapeHtml, openModal, closeModal, pinRule } = window.TFT_HUB.helpers;
     const tagMap = new Map((window.TFT_HUB.state.mistakes.errorTags || []).map((t) => [t.id, t]));
@@ -186,6 +598,7 @@
           <button id="mdClose" class="btn-sm">Đóng</button>
         </div>
         <div class="muted">Lõi đã chọn: ${(m.augments || []).filter(Boolean).map(escapeHtml).join(' • ') || 'Không có'}</div>
+        ${renderMatchReviewSummaryHtml(m.matchReview)}
         ${
           (m.errorTagIds || []).length
             ? `<div class="flex-row">${m.errorTagIds
@@ -260,7 +673,8 @@
       getGameMaps,
     } = window.TFT_HUB.helpers;
     const { comps, matches, mistakes } = window.TFT_HUB.state;
-    const { augMap } = getGameMaps();
+    const gameMaps = getGameMaps();
+    const { augMap, allItemsMap } = gameMaps;
     const augByName = new Map(Array.from(augMap.values()).map((a) => [a.name, a]));
 
     const isBot4 = Number(local.rank) >= 6;
@@ -275,8 +689,25 @@
     const avpColor = avgRankNum === null ? '#f7d774' : avgRankNum <= 4.2 ? '#6ee7b7' : avgRankNum <= 4.7 ? '#f7d774' : '#fda4af';
     const bot4Matches = matches.filter((m) => Number(m.rank) >= 6);
 
+    const rvEval = evaluateMatchReview(local, comps, gameMaps);
+    const rv = local.review;
+
+    const pillBtn = (field, val, label) =>
+      `<button class="btn-sm ${rv[field] === val ? 'btn-primary' : ''}" data-rv-set="${field}:${val}">${label}</button>`;
+
+    const bisRefHtml = rvEval.items.referenceBis.length
+      ? rvEval.items.referenceBis
+          .map((id) => allItemsMap.get(id))
+          .filter(Boolean)
+          .map(
+            (it) =>
+              `<span class="item-opt-chip" ${tipAttrs('item', it.apiName)}><img src="${iconUrl(it.iconPath, it.name)}" style="width:20px;height:20px;border-radius:4px;" />${escapeHtml(it.name)}</span>`
+          )
+          .join('')
+      : `<span class="muted">Chọn 1 bài ở ô "Bài đã chơi" để hiện đồ BIS chuẩn đối chiếu</span>`;
+
     root.innerHTML = `
-      <div class="grid-2" style="grid-template-columns: 1.15fr 0.85fr; align-items: start;">
+      <div class="grid-2" style="grid-template-columns: 1.18fr 0.82fr; align-items: start;">
         <div class="stack-md">
           <!-- Khu vực nhập kết quả trận -->
           <div class="card stack-md">
@@ -330,6 +761,198 @@
                     .join('')}
                 </div>
               </div>
+            </div>
+
+            <!-- PHÂN TÍCH LẠI TRẬN ĐẤU (Mọi thứ hạng 1-8) -->
+            <div class="card stack-md" style="background: rgba(6, 182, 212, 0.05); border-color: rgba(6, 182, 212, 0.32);">
+              <div class="flex-between">
+                <div>
+                  <strong style="color:#67e8f9; font-size:15px;">📊 Phân tích lại trận đấu</strong>
+                  <div class="muted">Đánh giá 3 giai đoạn, tốc độ Roll theo tempo chuẩn &amp; % tối ưu trang bị</div>
+                </div>
+                <button id="cnToggleReview" class="btn-sm">${local.reviewOpen ? 'Thu gọn' : 'Mở rộng'}</button>
+              </div>
+
+              <!-- Bảng điểm 5 cột tóm tắt -->
+              <div class="review-pillars-grid">
+                <div class="review-pillar">
+                  <div class="review-pillar-label">Tổng trận</div>
+                  <div class="review-pillar-val"><span class="review-grade-pill grade-${rvEval.overall.grade}">Hạng ${rvEval.overall.grade}</span></div>
+                </div>
+                <div class="review-pillar">
+                  <div class="review-pillar-label">Đầu trận</div>
+                  <div class="review-pillar-val"><span class="review-grade-pill grade-${rvEval.early.grade}">${rvEval.early.grade} (${rvEval.early.score})</span></div>
+                </div>
+                <div class="review-pillar">
+                  <div class="review-pillar-label">Giữa trận</div>
+                  <div class="review-pillar-val"><span class="review-grade-pill grade-${rvEval.mid.grade}">${rvEval.mid.grade} (${rvEval.mid.score})</span></div>
+                </div>
+                <div class="review-pillar">
+                  <div class="review-pillar-label">Cuối trận</div>
+                  <div class="review-pillar-val"><span class="review-grade-pill grade-${rvEval.late.grade}">${rvEval.late.grade} (${rvEval.late.score})</span></div>
+                </div>
+                <div class="review-pillar">
+                  <div class="review-pillar-label">Tối ưu đồ</div>
+                  <div class="review-pillar-val" style="color:${rvEval.items.scorePct === null ? '#94a3b8' : rvEval.items.scorePct >= 80 ? '#6ee7b7' : rvEval.items.scorePct >= 60 ? '#fde047' : '#fda4af'};">
+                    ${rvEval.items.scorePct !== null ? `${rvEval.items.scorePct}%` : 'Chưa chọn'}
+                  </div>
+                </div>
+              </div>
+
+              ${
+                local.reviewOpen
+                  ? `
+                <!-- 1. Đánh giá 3 giai đoạn -->
+                <div class="review-phase-grid">
+                  <div class="review-phase-card">
+                    <div class="flex-between">
+                      <strong>1. Đầu trận (Vòng 2)</strong>
+                      <span class="review-grade-pill grade-${rvEval.early.grade}">${rvEval.early.grade}</span>
+                    </div>
+                    <div class="muted">Máu hết vòng 2:</div>
+                    <div class="flex-row">
+                      ${pillBtn('earlyHp', 'high', '>80')}
+                      ${pillBtn('earlyHp', 'mid', '65-80')}
+                      ${pillBtn('earlyHp', 'low', '<65')}
+                    </div>
+                    <div class="muted">Chuỗi đầu game:</div>
+                    <div class="flex-row">
+                      ${pillBtn('earlyStreak', 'winstreak', 'Chuỗi thắng')}
+                      ${pillBtn('earlyStreak', 'losestreak', 'Chuỗi thua')}
+                      ${pillBtn('earlyStreak', 'mixed', 'Gãy chuỗi')}
+                    </div>
+                    <div class="muted">Ghép đồ giữ máu:</div>
+                    <div class="flex-row">
+                      ${pillBtn('earlySlam', 'yes', 'Có slam sớm')}
+                      ${pillBtn('earlySlam', 'no', 'Om đồ')}
+                    </div>
+                    <div style="font-size:12px;color:#cbd5e1;border-top:1px solid var(--border-subtle);padding-top:6px;">
+                      ${escapeHtml(rvEval.early.comment)}
+                    </div>
+                  </div>
+
+                  <div class="review-phase-card">
+                    <div class="flex-between">
+                      <strong>2. Giữa trận (Vòng 3)</strong>
+                      <span class="review-grade-pill grade-${rvEval.mid.grade}">${rvEval.mid.grade}</span>
+                    </div>
+                    <div class="muted">Kinh tế trước vòng 4:</div>
+                    <div class="flex-row">
+                      ${pillBtn('midEco', 'strong', 'Khỏe ≥30v')}
+                      ${pillBtn('midEco', 'ok', '10-29v')}
+                      ${pillBtn('midEco', 'broke', 'Cạn tiền')}
+                    </div>
+                    <div class="muted">Độ tranh bài trong lobby:</div>
+                    <div class="flex-row">
+                      ${pillBtn('midContest', 'uncontested', 'Thoáng')}
+                      ${pillBtn('midContest', 'one', '1 nhà trùng')}
+                      ${pillBtn('midContest', 'contested', '≥2 nhà tranh')}
+                    </div>
+                    <div style="font-size:12px;color:#cbd5e1;border-top:1px solid var(--border-subtle);padding-top:6px;margin-top:auto;">
+                      ${escapeHtml(rvEval.mid.comment)}
+                    </div>
+                  </div>
+
+                  <div class="review-phase-card">
+                    <div class="flex-between">
+                      <strong>3. Cuối trận (Vòng 5+)</strong>
+                      <span class="review-grade-pill grade-${rvEval.late.grade}">${rvEval.late.grade}</span>
+                    </div>
+                    <div class="muted">Hoàn thiện khung bài:</div>
+                    <div class="flex-row">
+                      ${pillBtn('lateCap', 'capped', 'Đủ 2★ / Cap')}
+                      ${pillBtn('lateCap', 'partial', 'Tạm ổn')}
+                      ${pillBtn('lateCap', 'stuck', 'Kẹt 1★')}
+                    </div>
+                    <div class="muted">Xếp bài &amp; Soi nhà:</div>
+                    <div class="flex-row">
+                      ${pillBtn('latePos', 'good', 'Né góc tốt')}
+                      ${pillBtn('latePos', 'ok', 'Bình thường')}
+                      ${pillBtn('latePos', 'bad', 'Xếp thua')}
+                    </div>
+                    <div style="font-size:12px;color:#cbd5e1;border-top:1px solid var(--border-subtle);padding-top:6px;margin-top:auto;">
+                      ${escapeHtml(rvEval.late.comment)}
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 2. Tempo Roll tướng -->
+                <div class="card stack-sm" style="background:var(--bg-input); padding:11px;">
+                  <div class="flex-between" style="flex-wrap:wrap;">
+                    <strong>⏱️ Tốc độ Roll tướng so với Tempo chuẩn</strong>
+                    <span class="review-grade-pill grade-${rvEval.tempo.grade}">${escapeHtml(rvEval.tempo.statusLabel)}</span>
+                  </div>
+                  <div class="flex-row">
+                    <span class="muted">Nhịp bài:</span>
+                    ${[
+                      ['auto', `Tự nhận diện (${rvEval.tempo.effectiveType})`],
+                      ['Fast 8', 'Fast 8 (4-2)'],
+                      ['Fast 9', 'Fast 9 (5-1)'],
+                      ['Reroll Cấp 5/6', 'Reroll 5/6 (4-1)'],
+                      ['Reroll Cấp 7', 'Reroll 7 (4-5)'],
+                    ]
+                      .map(([val, lbl]) => pillBtn('tempoType', val, lbl))
+                      .join('')}
+                  </div>
+                  <div>
+                    <div class="muted" style="margin-bottom:5px;">Thực tế bạn bắt đầu Roll xả tiền ở vòng nào? (Viền nét đứt = mốc chuẩn ${rvEval.tempo.benchmarkStage}):</div>
+                    <div class="tempo-bar">
+                      ${ROLL_STAGES.map((st) => {
+                        const isBench = st.label === rvEval.tempo.benchmarkStage;
+                        const isActive = rv.rollStage === st.id;
+                        return `<button class="tempo-chip ${isBench ? 'benchmark' : ''} ${isActive ? 'active' : ''}" data-rv-set="rollStage:${st.id}">${st.label}</button>`;
+                      }).join('')}
+                    </div>
+                  </div>
+                  <div style="font-size:12.5px; color:${rvEval.tempo.status === 'ontime' ? '#6ee7b7' : rvEval.tempo.status === 'slow' || rvEval.tempo.status === 'early' ? '#fde047' : '#fda4af'};">
+                    ${escapeHtml(rvEval.tempo.comment)}
+                  </div>
+                </div>
+
+                <!-- 3. Mức độ tối ưu trang bị -->
+                <div class="card stack-sm" style="background:var(--bg-input); padding:11px;">
+                  <div class="flex-between" style="flex-wrap:wrap;">
+                    <strong>⚔️ Mức độ tối ưu trang bị (${rvEval.items.scorePct !== null ? `${rvEval.items.scorePct}%` : 'Chưa chọn đồ'})</strong>
+                    <div class="flex-row">
+                      <button id="rvPickCarry" class="btn-sm btn-primary">⚔️ Chọn đồ Chủ lực (${rv.carryItems.length}/3)</button>
+                      <button id="rvPickTank" class="btn-sm">🛡️ Chọn đồ Tank (${rv.tankItems.length}/3)</button>
+                    </div>
+                  </div>
+
+                  ${
+                    rvEval.items.scorePct !== null
+                      ? `<div class="progress-bar"><div class="progress-fill" style="width:${rvEval.items.scorePct}%;background:${rvEval.items.scorePct >= 80 ? '#10b981' : rvEval.items.scorePct >= 60 ? '#eab308' : '#f43f5e'};"></div></div>`
+                      : ''
+                  }
+
+                  ${
+                    rvEval.items.carryEval.length || rvEval.items.tankEval.length
+                      ? `<div class="flex-row">
+                          ${rvEval.items.carryEval
+                            .map(
+                              (it) =>
+                                `<span class="item-opt-chip ${it.status}" ${tipAttrs('item', it.apiName)}><img src="${iconUrl(it.iconPath, it.name)}" style="width:20px;height:20px;border-radius:4px;" />${escapeHtml(it.name)} <strong style="font-size:11px;">(${escapeHtml(it.label)})</strong></span>`
+                            )
+                            .join('')}
+                          ${rvEval.items.tankEval
+                            .map(
+                              (it) =>
+                                `<span class="item-opt-chip ${it.status}" ${tipAttrs('item', it.apiName)}><img src="${iconUrl(it.iconPath, it.name)}" style="width:20px;height:20px;border-radius:4px;" />${escapeHtml(it.name)} <strong style="font-size:11px;">(${escapeHtml(it.label)})</strong></span>`
+                            )
+                            .join('')}
+                        </div>`
+                      : ''
+                  }
+
+                  <div class="flex-row" style="font-size:12px;">
+                    <span class="muted">BIS chuẩn đối chiếu:</span>
+                    ${bisRefHtml}
+                  </div>
+                  <div style="font-size:12.5px; color:#cbd5e1;">${escapeHtml(rvEval.items.comment)}</div>
+                </div>
+              `
+                  : ''
+              }
             </div>
 
             ${
@@ -440,7 +1063,7 @@
             }
 
             <div class="flex-between">
-              <span class="muted">${isBot4 ? 'Lưu trận cùng toàn bộ dữ liệu khám nghiệm' : 'Top 1–5: ghi nhanh vào lịch sử trận đấu'}</span>
+              <span class="muted">${isBot4 ? 'Lưu trận cùng bảng đánh giá & khám nghiệm Bot 4' : 'Lưu trận cùng bảng phân tích 3 giai đoạn, Tempo & Đồ'}</span>
               <button id="cnSaveMatch" class="btn-primary">💾 Lưu kết quả trận đấu</button>
             </div>
           </div>
@@ -504,6 +1127,7 @@
                       .map((m) => {
                         const r = Number(m.rank);
                         const color = r <= 4 ? '#6ee7b7' : r === 5 ? '#fcd34d' : '#fda4af';
+                        const mr = m.matchReview;
                         return `
                         <div class="card" style="background:var(--bg-elevated); padding:10px;">
                           <div class="flex-between">
@@ -517,6 +1141,15 @@
                               <button class="btn-sm btn-danger" data-cn-del-match="${escapeHtml(m.id)}">Xóa</button>
                             </div>
                           </div>
+                          ${
+                            mr
+                              ? `<div class="flex-row" style="margin-top:6px;">
+                                  <span class="review-grade-pill grade-${mr.overall?.grade || 'B'}">Hạng ${mr.overall?.grade || 'B'}</span>
+                                  <span class="badge-sample">Roll: ${escapeHtml(mr.tempo?.actualStage || '?')}</span>
+                                  ${mr.items?.scorePct !== null && mr.items?.scorePct !== undefined ? `<span class="badge-sample" style="color:#6ee7b7;">Đồ ${mr.items.scorePct}%</span>` : ''}
+                                </div>`
+                              : ''
+                          }
                           ${
                             (m.errorTagIds || []).length
                               ? `<div class="flex-row" style="margin-top:6px;">
@@ -551,12 +1184,53 @@
         render();
       })
     );
-    document.getElementById('cnCompName').addEventListener('input', (e) => {
+
+    const compInput = document.getElementById('cnCompName');
+    const syncCompMatch = (restoreFocus) => {
+      const { normalizeVi } = window.TFT_HUB.helpers;
+      const nq = normalizeVi(local.compName);
+      if (nq && comps.some((c) => normalizeVi(c.name) === nq)) {
+        const pos = compInput.selectionStart;
+        render();
+        if (restoreFocus) {
+          const next = document.getElementById('cnCompName');
+          if (next) {
+            next.focus();
+            if (typeof pos === 'number') next.setSelectionRange(pos, pos);
+          }
+        }
+      }
+    };
+    compInput.addEventListener('input', (e) => {
       local.compName = e.target.value;
+      syncCompMatch(true);
     });
+    compInput.addEventListener('change', () => render());
+
     root.querySelectorAll('[data-cn-aug]').forEach((b) =>
       b.addEventListener('click', () => openAugmentPicker(Number(b.dataset.cnAug)))
     );
+
+    // Bind Match Review controls
+    document.getElementById('cnToggleReview').addEventListener('click', () => {
+      local.reviewOpen = !local.reviewOpen;
+      render();
+    });
+
+    root.querySelectorAll('[data-rv-set]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const idx = b.dataset.rvSet.indexOf(':');
+        const field = b.dataset.rvSet.slice(0, idx);
+        const val = b.dataset.rvSet.slice(idx + 1);
+        local.review[field] = val;
+        render();
+      })
+    );
+
+    const pickCarryBtn = document.getElementById('rvPickCarry');
+    if (pickCarryBtn) pickCarryBtn.addEventListener('click', () => openReviewItemPicker('carryItems'));
+    const pickTankBtn = document.getElementById('rvPickTank');
+    if (pickTankBtn) pickTankBtn.addEventListener('click', () => openReviewItemPicker('tankItems'));
 
     if (isBot4) {
       const descEl = document.getElementById('cnDesc');
@@ -577,7 +1251,6 @@
       document.getElementById('cnAddErrorTag').addEventListener('click', openAddErrorTagModal);
       document.getElementById('cnEditProtocols').addEventListener('click', openEditProtocolsModal);
 
-      // Ctrl + V paste handler on pasteZone AND anywhere inside tab-chongngu when clipboard has image
       const handlePasteEvent = (e) => {
         const items = e.clipboardData?.items || [];
         for (const it of items) {
@@ -606,6 +1279,7 @@
         local.aiLoading = true;
         render();
         try {
+          const currentReview = evaluateMatchReview(local, comps, gameMaps);
           const res = await apiJson('/api/ai/analyze-match', {
             method: 'POST',
             body: JSON.stringify({
@@ -616,6 +1290,7 @@
               errorTagIds: Array.from(local.errorTagIds),
               description: local.description,
               screenshots: local.screenshots,
+              matchReview: currentReview,
             }),
           });
           local.aiResult = res;
@@ -636,6 +1311,7 @@
 
     document.getElementById('cnSaveMatch').addEventListener('click', async () => {
       try {
+        const currentReview = evaluateMatchReview(local, comps, gameMaps);
         const res = await apiJson('/api/matches', {
           method: 'POST',
           body: JSON.stringify({
@@ -647,17 +1323,18 @@
             description: isBot4 ? local.description : '',
             screenshots: isBot4 ? local.screenshots : [],
             aiAnalysis: isBot4 ? local.aiResult : null,
+            matchReview: currentReview,
           }),
         });
         window.TFT_HUB.state.matches = res.matches;
-        // Reset draft fields for next game
         local.errorTagIds.clear();
         local.description = '';
         local.screenshots = [];
         local.aiResult = null;
+        local.review = defaultReviewState();
         renderTuHuyetBar();
         render();
-        showToast('Đã lưu trận đấu!', 'good');
+        showToast('Đã lưu trận đấu kèm phân tích!', 'good');
         if (res.cooldownTriggered) {
           triggerCooldownModal();
         }
