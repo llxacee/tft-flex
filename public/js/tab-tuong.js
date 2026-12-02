@@ -2,11 +2,12 @@
   const local = {
     search: '',
     costFilter: 'all',
+    traitFilter: 'ALL',
     sortBy: 'avp',
     sortDir: 'asc',
     selectedUnit: null,
     itemCategory: 'all',
-    itemSort: 'avp',
+    itemSort: 'suggest',
     showLowSample: false,
     loadingList: false,
     loadingDetailFor: null,
@@ -32,10 +33,10 @@
   ];
 
   const ITEM_CATEGORIES = [
-    { id: 'items', label: '⚔️ Đồ thường', shortLabel: 'Đồ thường', emptyText: 'Chưa có dữ liệu đồ thường cho tướng này.' },
-    { id: 'radiant', label: '🌟 Đồ Ánh Sáng', shortLabel: 'Đồ Ánh Sáng', emptyText: 'Chưa có dữ liệu Đồ Ánh Sáng cho tướng này.' },
-    { id: 'artifacts', label: '🔮 Tạo Tác', shortLabel: 'Tạo Tác', emptyText: 'Chưa có dữ liệu Tạo Tác cho tướng này.' },
-    { id: 'emblems', label: '🛡️ Ấn Tộc / Hệ', shortLabel: 'Ấn', emptyText: 'Chưa có dữ liệu Ấn phù hợp cho tướng này.' },
+    { id: 'items', label: '⚔️ Đồ thường', suggestLabel: '⚔️ Đồ thường khuyên dùng', emptyText: 'Chưa có dữ liệu đồ thường cho tướng này.' },
+    { id: 'radiant', label: '🌟 Đồ Ánh Sáng', suggestLabel: '🌟 Đồ Ánh Sáng khuyên dùng', emptyText: 'Chưa có dữ liệu Đồ Ánh Sáng cho tướng này.' },
+    { id: 'artifacts', label: '🔮 Tạo Tác', suggestLabel: '🔮 Tạo Tác hợp nhất', emptyText: 'Chưa có dữ liệu Tạo Tác cho tướng này.' },
+    { id: 'emblems', label: '🛡️ Ấn Tộc / Hệ', suggestLabel: '🛡️ Ấn hợp nhất', emptyText: 'Chưa có dữ liệu Ấn phù hợp cho tướng này.' },
   ];
 
   function formatNumber(n) {
@@ -53,6 +54,7 @@
   }
 
   function avpColor(avp) {
+    if (avp == null) return '#94a3b8';
     if (avp <= 4.0) return '#6ee7b7';
     if (avp <= 4.35) return '#fde047';
     return '#fda4af';
@@ -63,6 +65,61 @@
     const cls = num <= -0.15 ? 'delta-good' : num <= 0.15 ? 'delta-mid' : 'delta-bad';
     const sign = num > 0 ? `+${num.toFixed(2)}` : num.toFixed(2);
     return `<span class="${cls}" title="Mức cải thiện hạng trung bình khi lắp món này">${sign}</span>`;
+  }
+
+  function getMergedUnits() {
+    const gdChamps = window.TFT_HUB.state.gameData?.champions || [];
+    const statUnits = window.TFT_HUB.state.unitStats?.units || [];
+    const gdMap = new Map(gdChamps.map((c) => [c.apiName, c]));
+    const statMap = new Map(statUnits.map((u) => [u.apiName, u]));
+
+    const allKeys = [];
+    const seen = new Set();
+    for (const u of statUnits) {
+      if (u?.apiName && !seen.has(u.apiName)) {
+        seen.add(u.apiName);
+        allKeys.push(u.apiName);
+      }
+    }
+    for (const c of gdChamps) {
+      if (c?.apiName && !seen.has(c.apiName)) {
+        seen.add(c.apiName);
+        allKeys.push(c.apiName);
+      }
+    }
+
+    return allKeys.map((apiName) => {
+      const g = gdMap.get(apiName);
+      const s = statMap.get(apiName);
+      return {
+        apiName,
+        name: g?.name || s?.name || apiName,
+        cost: Number(g?.cost ?? s?.cost ?? 1),
+        traits: Array.isArray(g?.traits) && g.traits.length ? g.traits : s?.traits || [],
+        role: g?.roleLabel || s?.role || '',
+        iconPath: g?.iconPath || s?.iconPath || '',
+        stats: g?.stats || null,
+        ability: g?.ability || null,
+        hasRankStats: Boolean(s),
+        avp: s ? s.avp : 9.99,
+        winRate: s ? s.winRate : 0,
+        top4Rate: s ? s.top4Rate : 0,
+        pickRate: s ? s.pickRate : 0,
+        perGame: s ? s.perGame : 0,
+        count: s ? s.count : 0,
+        tier: s ? s.tier : 'B',
+      };
+    });
+  }
+
+  function getAllTraits(units) {
+    const set = new Set();
+    for (const u of units) {
+      for (const t of u.traits || []) {
+        if (t) set.add(t);
+      }
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'vi'));
   }
 
   function getFilteredUnits(allUnits) {
@@ -77,8 +134,11 @@
           return false;
         }
       }
+      if (local.traitFilter !== 'ALL' && !(u.traits || []).includes(local.traitFilter)) {
+        return false;
+      }
       if (nq) {
-        const hay = normalizeVi(`${u.name} ${(u.traits || []).join(' ')}`);
+        const hay = normalizeVi(`${u.name} ${(u.traits || []).join(' ')} ${u.role || ''}`);
         if (!hay.includes(nq)) return false;
       }
       return true;
@@ -86,6 +146,7 @@
 
     const dir = local.sortDir === 'asc' ? 1 : -1;
     list.sort((a, b) => {
+      if (a.hasRankStats !== b.hasRankStats) return a.hasRankStats ? -1 : 1;
       const va = Number(a[local.sortBy]) || 0;
       const vb = Number(b[local.sortBy]) || 0;
       if (va !== vb) return (va - vb) * dir;
@@ -96,13 +157,14 @@
 
   function renderKpisHtml(units) {
     const { escapeHtml, iconUrl, costClass, tipAttrs } = window.TFT_HUB.helpers;
-    if (!units.length) {
-      return `<div class="muted" style="padding:10px;">Không có tướng nào khớp với bộ lọc hiện tại.</div>`;
+    const ranked = units.filter((u) => u.hasRankStats);
+    if (!ranked.length) {
+      return `<div class="muted" style="padding:10px;">Không có dữ liệu xếp hạng khớp bộ lọc hiện tại.</div>`;
     }
 
-    const bestWr = [...units].sort((a, b) => b.winRate - a.winRate || a.avp - b.avp)[0];
-    const bestAvp = [...units].sort((a, b) => a.avp - b.avp || b.winRate - a.winRate)[0];
-    const mostPicked = [...units].sort((a, b) => b.pickRate - a.pickRate)[0];
+    const bestWr = [...ranked].sort((a, b) => b.winRate - a.winRate || a.avp - b.avp)[0];
+    const bestAvp = [...ranked].sort((a, b) => a.avp - b.avp || b.winRate - a.winRate)[0];
+    const mostPicked = [...ranked].sort((a, b) => b.pickRate - a.pickRate)[0];
 
     const card = (title, u, metricHtml, subHtml) => `
       <div class="stats-kpi-card" style="cursor:pointer;" data-tu-pick="${escapeHtml(u.apiName)}" ${tipAttrs('champion', u.apiName)}>
@@ -150,11 +212,11 @@
     return units
       .map((u) => {
         const active = local.selectedUnit === u.apiName;
-        const avpClr = avpColor(u.avp);
+        const avpClr = avpColor(u.hasRankStats ? u.avp : null);
         return `
           <div class="tuong-row ${active ? 'active' : ''}" data-tu-pick="${escapeHtml(u.apiName)}">
             <div style="text-align:center;">
-              <span class="review-grade-pill grade-${escapeHtml(u.tier || 'B')}">${escapeHtml(u.tier || 'B')}</span>
+              <span class="review-grade-pill grade-${escapeHtml(u.tier || 'B')}">${u.hasRankStats ? escapeHtml(u.tier || 'B') : '-'}</span>
             </div>
             <img class="tuong-row-avatar ${costClass(u.cost)}" ${tipAttrs('champion', u.apiName)} src="${iconUrl(u.iconPath, u.name)}" loading="lazy" />
             <div style="min-width:0;">
@@ -162,8 +224,12 @@
               <div class="tuong-row-sub">${escapeHtml((u.traits || []).join(' • '))}</div>
             </div>
             <div class="tuong-row-metrics">
-              <div style="font-size:13px;font-weight:900;color:${avpClr};">AVP ${u.avp.toFixed(2)}</div>
-              <div style="font-size:11.5px;color:#6ee7b7;font-weight:700;">WR ${u.winRate.toFixed(1)}% <span class="muted">• T4 ${u.top4Rate.toFixed(0)}%</span></div>
+              ${
+                u.hasRankStats
+                  ? `<div style="font-size:13px;font-weight:900;color:${avpClr};">AVP ${u.avp.toFixed(2)}</div>
+                     <div style="font-size:11.5px;color:#6ee7b7;font-weight:700;">WR ${u.winRate.toFixed(1)}% <span class="muted">• T4 ${u.top4Rate.toFixed(0)}%</span></div>`
+                  : `<div class="muted" style="font-size:11.5px;">Chưa có rank</div>`
+              }
             </div>
           </div>
         `;
@@ -171,10 +237,38 @@
       .join('');
   }
 
+  function scoreFallback(it, catId, maxCount) {
+    if (typeof it.suggestScore === 'number') return it.suggestScore;
+    const isTg = catId === 'items' && /ThiefsGloves/i.test(it.apiName || '') && it.count < maxCount;
+    const penalty = (it.isReliable ? 0 : 2.0) + (isTg ? 0.45 : 0);
+    const weight = catId === 'items' ? 0.14 : 0.08;
+    return Number((it.avp - weight * Math.log10(Math.max(5, it.count || 1)) + penalty).toFixed(4));
+  }
+
+  function getSuggestedForDetail(detail) {
+    if (detail?.suggested) return detail.suggested;
+    const out = { items: [], radiant: [], artifacts: [], emblems: [] };
+    const eqCount = detail?.summary?.equippedCount || 0;
+    for (const cat of ITEM_CATEGORIES) {
+      const raw = detail?.categories?.[cat.id] || [];
+      const maxCat = raw.reduce((m, r) => Math.max(m, r.count || 0), 0);
+      const minCnt =
+        cat.id === 'items' ? Math.max(30, Math.round(eqCount * 0.025)) : Math.max(10, Math.round(maxCat * 0.08));
+      let pool = raw.filter((r) => r.isReliable && r.count >= minCnt);
+      if (!pool.length) pool = raw.filter((r) => r.isReliable);
+      if (!pool.length) pool = raw;
+      out[cat.id] = [...pool]
+        .sort((a, b) => scoreFallback(a, cat.id, maxCat) - scoreFallback(b, cat.id, maxCat))
+        .slice(0, cat.id === 'items' ? 5 : 4);
+    }
+    return out;
+  }
+
   function getCategoryItemsSorted(detail, catId) {
     const raw = detail?.categories?.[catId] || [];
     const pool = local.showLowSample ? [...raw] : raw.filter((r) => r.isReliable);
     const list = pool.length ? pool : [...raw];
+    const maxCat = raw.reduce((m, r) => Math.max(m, r.count || 0), 0);
     list.sort((a, b) => {
       if (local.itemSort === 'count') {
         if (b.count !== a.count) return b.count - a.count;
@@ -183,10 +277,172 @@
       if (!local.showLowSample && a.isReliable !== b.isReliable) {
         return a.isReliable ? -1 : 1;
       }
+      if (local.itemSort === 'suggest') {
+        const sa = scoreFallback(a, catId, maxCat);
+        const sb = scoreFallback(b, catId, maxCat);
+        if (sa !== sb) return sa - sb;
+      }
       if (a.avp !== b.avp) return a.avp - b.avp;
       return b.count - a.count;
     });
     return list;
+  }
+
+  function renderChampionSpecsHtml(unit, detail) {
+    const { escapeHtml } = window.TFT_HUB.helpers;
+    const st = unit?.stats;
+    const ab = unit?.ability;
+    const starStats = detail?.starStats || [];
+
+    let specsGridHtml = '';
+    if (st) {
+      const hp1 = Math.round(Number(st.hp) || 0);
+      const hp2 = Math.round(hp1 * 1.8);
+      const hp3 = Math.round(hp1 * 3.24);
+      const ad1 = Math.round(Number(st.damage) || 0);
+      const ad2 = Math.round(ad1 * 1.5);
+      const ad3 = Math.round(ad1 * 2.25);
+      const asVal = Number(st.attackSpeed || 0);
+      const dps1 = Math.round(ad1 * asVal);
+      const range = Number(st.range || 1);
+
+      specsGridHtml = `
+        <div class="tuong-base-stats-grid">
+          <div class="tuong-base-stat-item">
+            <div class="tuong-base-stat-label">❤️ Máu (1★/2★/3★)</div>
+            <div class="tuong-base-stat-val" style="color:#6ee7b7;">${hp1} / ${hp2} / ${hp3}</div>
+          </div>
+          <div class="tuong-base-stat-item">
+            <div class="tuong-base-stat-label">💧 Năng lượng</div>
+            <div class="tuong-base-stat-val" style="color:#67e8f9;">${Number(st.initialMana ?? 0)} / ${Number(st.mana || 0)}</div>
+          </div>
+          <div class="tuong-base-stat-item">
+            <div class="tuong-base-stat-label">⚔️ SMCK (1★/2★/3★)</div>
+            <div class="tuong-base-stat-val" style="color:#fdba74;">${ad1} / ${ad2} / ${ad3}</div>
+          </div>
+          <div class="tuong-base-stat-item">
+            <div class="tuong-base-stat-label">⚡ Tốc đánh &amp; DPS</div>
+            <div class="tuong-base-stat-val" style="color:#fde047;">${asVal.toFixed(2)} <span class="muted" style="font-size:11px;">(${dps1}/s)</span></div>
+          </div>
+          <div class="tuong-base-stat-item">
+            <div class="tuong-base-stat-label">🛡️ Giáp</div>
+            <div class="tuong-base-stat-val">${Number(st.armor || 0)}</div>
+          </div>
+          <div class="tuong-base-stat-item">
+            <div class="tuong-base-stat-label">🔮 Kháng phép</div>
+            <div class="tuong-base-stat-val">${Number(st.magicResist || 0)}</div>
+          </div>
+          <div class="tuong-base-stat-item">
+            <div class="tuong-base-stat-label">🎯 Tầm đánh</div>
+            <div class="tuong-base-stat-val">${range <= 1 ? '1 ô (Cận chiến)' : `${range} ô`}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    const abilityHtml =
+      ab?.name || ab?.desc
+        ? `<div class="tuong-ability-box">
+            <div style="font-weight:800;color:#fde047;margin-bottom:4px;">✨ Kỹ năng: ${escapeHtml(ab.name || 'Chiêu thức')}</div>
+            <div>${escapeHtml(ab.desc || 'Chưa có mô tả chi tiết.')}</div>
+          </div>`
+        : '';
+
+    const starStripHtml = starStats.length
+      ? `<div class="stack-sm" style="gap:6px;">
+          <strong style="font-size:12.5px;color:#fde047;">★ Phong độ thực chiến theo cấp sao:</strong>
+          <div class="tuong-star-strip">
+            ${starStats
+              .map(
+                (x) => `
+              <div class="tuong-star-chip">
+                <strong style="color:#fde047;">${'★'.repeat(x.star)}</strong>
+                <span>AVP <strong style="color:${avpColor(x.avp)};">${x.avp.toFixed(2)}</strong></span>
+                <span>WR <strong style="color:#6ee7b7;">${x.winRate.toFixed(1)}%</strong></span>
+                <span>T4 <strong>${x.top4Rate.toFixed(1)}%</strong></span>
+                <span class="muted">(${formatNumber(x.count)})</span>
+              </div>
+            `
+              )
+              .join('')}
+          </div>
+        </div>`
+      : '';
+
+    if (!specsGridHtml && !abilityHtml && !starStripHtml) return '';
+
+    return `
+      <div class="tuong-specs-card">
+        <div class="flex-between">
+          <strong style="font-size:14px;color:#f8fafc;">📊 Thông số tướng &amp; Kỹ năng</strong>
+          ${unit.role ? `<span class="badge-sample" style="color:#67e8f9;">Vai trò: ${escapeHtml(unit.role)}</span>` : ''}
+        </div>
+        ${specsGridHtml}
+        ${abilityHtml}
+        ${starStripHtml}
+      </div>
+    `;
+  }
+
+  function renderSuggestedItemsHtml(unit, detail) {
+    const { escapeHtml, iconUrl, tipAttrs, getGameMaps } = window.TFT_HUB.helpers;
+    const { allItemsMap } = getGameMaps();
+    const suggested = getSuggestedForDetail(detail);
+
+    const rowsHtml = ITEM_CATEGORIES.map((cat) => {
+      const items = suggested[cat.id] || [];
+      if (!items.length) return '';
+      return `
+        <div class="tuong-suggest-row">
+          <div class="tuong-suggest-row-label">${cat.suggestLabel}</div>
+          <div class="tuong-suggest-chips">
+            ${items
+              .map((it) => {
+                const recipeHtml =
+                  Array.isArray(it.composition) && it.composition.length === 2
+                    ? `<span class="tuong-suggest-recipe">
+                        ${it.composition
+                          .map((cid) => {
+                            const comp = allItemsMap.get(cid);
+                            return comp ? `<img src="${iconUrl(comp.iconPath, comp.name)}" alt="${escapeHtml(comp.name)}" />` : '';
+                          })
+                          .join('')}
+                      </span>`
+                    : '';
+                return `
+                  <div class="tuong-suggest-chip" ${tipAttrs('item', it.apiName)}>
+                    <img class="tuong-suggest-chip-icon" src="${iconUrl(it.iconPath, it.name)}" loading="lazy" />
+                    <div style="min-width:0;">
+                      <div class="tuong-suggest-chip-name">${escapeHtml(it.name)}</div>
+                      <div class="tuong-suggest-chip-sub">
+                        <strong style="color:${avpColor(it.avp)};">${it.avp.toFixed(2)}</strong>
+                        ${deltaBadgeHtml(it.delta)}
+                        <span>• ${formatNumber(it.count)}</span>
+                        ${recipeHtml}
+                      </div>
+                    </div>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        </div>
+      `;
+    })
+      .filter(Boolean)
+      .join('');
+
+    if (!rowsHtml) return '';
+
+    return `
+      <div class="tuong-suggest-card">
+        <div class="flex-between" style="flex-wrap:wrap;gap:6px;">
+          <strong style="font-size:14.5px;color:#fde047;">⭐ Trang bị gợi ý chuẩn nhất cho ${escapeHtml(unit.name)}</strong>
+          <span class="muted" style="font-size:11.5px;">Chọn lọc những món vừa hiệu quả (AVP thấp) vừa có tỉ lệ dùng tin cậy</span>
+        </div>
+        ${rowsHtml}
+      </div>
+    `;
   }
 
   function renderCategoryCardHtml(detail, cat) {
@@ -293,14 +549,15 @@
   }
 
   function renderDetailHtml() {
-    const { escapeHtml, iconUrl, costClass, tipAttrs } = window.TFT_HUB.helpers;
-    const stats = window.TFT_HUB.state.unitStats;
-    const summaryUnit = (stats?.units || []).find((u) => u.apiName === local.selectedUnit);
+    const { escapeHtml, iconUrl, costClass, tipAttrs, getGameMaps } = window.TFT_HUB.helpers;
+    const { traitByName } = getGameMaps();
+    const allUnits = getMergedUnits();
+    const summaryUnit = allUnits.find((u) => u.apiName === local.selectedUnit);
     if (!summaryUnit) {
-      return `<div class="muted" style="padding:36px;text-align:center;">Chọn một tướng ở danh sách bên trái để xem chỉ số WR, hạng trung bình và toàn bộ trang bị tướng cầm được.</div>`;
+      return `<div class="muted" style="padding:36px;text-align:center;">Chọn một tướng ở danh sách bên trái để xem thông số kỹ năng, WR, hạng trung bình và trang bị gợi ý.</div>`;
     }
 
-    const detail = window.TFT_HUB.state.unitDetails[summaryUnit.apiName];
+    const detail = window.TFT_HUB.state.unitDetails?.[summaryUnit.apiName] || null;
     const isLoading = local.loadingDetailFor === summaryUnit.apiName;
 
     const matchingComps = (window.TFT_HUB.state.comps || []).filter(
@@ -310,10 +567,13 @@
     );
 
     const traitBadges = (summaryUnit.traits || [])
-      .map(
-        (tr) =>
-          `<span class="badge-sample" style="color:#cbd5e1;" ${tipAttrs('trait', tr)}>${escapeHtml(tr)}</span>`
-      )
+      .map((tr) => {
+        const meta = traitByName?.get(tr);
+        return `<span class="badge-sample" style="color:#cbd5e1;display:inline-flex;align-items:center;gap:4px;" ${tipAttrs('trait', tr)}>
+          ${meta?.iconPath ? `<img src="${iconUrl(meta.iconPath, tr)}" style="width:14px;height:14px;" />` : ''}
+          <span>${escapeHtml(tr)}</span>
+        </span>`;
+      })
       .join('');
 
     const headerHtml = `
@@ -323,7 +583,7 @@
           <div>
             <div class="flex-row" style="gap:8px;">
               <h3 style="margin:0;font-size:19px;">${escapeHtml(summaryUnit.name)}</h3>
-              <span class="review-grade-pill grade-${escapeHtml(summaryUnit.tier || 'B')}">Hạng ${escapeHtml(summaryUnit.tier || 'B')}</span>
+              ${summaryUnit.hasRankStats ? `<span class="review-grade-pill grade-${escapeHtml(summaryUnit.tier || 'B')}">Hạng ${escapeHtml(summaryUnit.tier || 'B')}</span>` : ''}
               <span class="badge-sample" style="color:#fde047;">${summaryUnit.cost} Vàng</span>
               ${summaryUnit.role ? `<span class="muted">${escapeHtml(summaryUnit.role)}</span>` : ''}
             </div>
@@ -337,50 +597,56 @@
         }
       </div>
 
-      <div class="tuong-stat-grid">
-        <div class="tuong-stat-pill">
-          <div class="tuong-stat-label">Hạng TB (AVP)</div>
-          <div class="tuong-stat-val" style="color:${avpColor(summaryUnit.avp)};">${summaryUnit.avp.toFixed(2)}</div>
-        </div>
-        <div class="tuong-stat-pill">
-          <div class="tuong-stat-label">WR (Top 1)</div>
-          <div class="tuong-stat-val" style="color:#6ee7b7;">${summaryUnit.winRate.toFixed(1)}%</div>
-        </div>
-        <div class="tuong-stat-pill">
-          <div class="tuong-stat-label">Tỉ lệ Top 4</div>
-          <div class="tuong-stat-val" style="color:#e2e8f0;">${summaryUnit.top4Rate.toFixed(1)}%</div>
-        </div>
-        <div class="tuong-stat-pill">
-          <div class="tuong-stat-label">% Được chọn</div>
-          <div class="tuong-stat-val" style="color:#67e8f9;">${summaryUnit.pickRate.toFixed(2)}%</div>
-        </div>
-        <div class="tuong-stat-pill">
-          <div class="tuong-stat-label">Số trận thống kê</div>
-          <div class="tuong-stat-val" style="color:#cbd5e1;">${formatNumber(summaryUnit.count)}</div>
-        </div>
-      </div>
-
       ${
-        matchingComps.length
-          ? `<div class="flex-row" style="gap:6px;background:var(--bg-elevated);padding:8px 10px;border-radius:9px;border:1px solid var(--border-subtle);">
-              <span class="muted" style="font-weight:700;">📋 Giáo án dùng ${escapeHtml(summaryUnit.name)}:</span>
-              ${matchingComps
-                .slice(0, 5)
-                .map(
-                  (c) =>
-                    `<button class="btn-sm" data-tu-comp="${escapeHtml(c.id)}">${escapeHtml(c.name)}</button>`
-                )
-                .join('')}
+        summaryUnit.hasRankStats
+          ? `<div class="tuong-stat-grid">
+              <div class="tuong-stat-pill">
+                <div class="tuong-stat-label">Hạng TB (AVP)</div>
+                <div class="tuong-stat-val" style="color:${avpColor(summaryUnit.avp)};">${summaryUnit.avp.toFixed(2)}</div>
+              </div>
+              <div class="tuong-stat-pill">
+                <div class="tuong-stat-label">WR (Top 1)</div>
+                <div class="tuong-stat-val" style="color:#6ee7b7;">${summaryUnit.winRate.toFixed(1)}%</div>
+              </div>
+              <div class="tuong-stat-pill">
+                <div class="tuong-stat-label">Tỉ lệ Top 4</div>
+                <div class="tuong-stat-val" style="color:#e2e8f0;">${summaryUnit.top4Rate.toFixed(1)}%</div>
+              </div>
+              <div class="tuong-stat-pill">
+                <div class="tuong-stat-label">% Được chọn</div>
+                <div class="tuong-stat-val" style="color:#67e8f9;">${summaryUnit.pickRate.toFixed(2)}%</div>
+              </div>
+              <div class="tuong-stat-pill">
+                <div class="tuong-stat-label">Số trận thống kê</div>
+                <div class="tuong-stat-val" style="color:#cbd5e1;">${formatNumber(summaryUnit.count)}</div>
+              </div>
             </div>`
-          : ''
+          : `<div class="muted">Chưa có số liệu xếp hạng thực tế — vẫn hiển thị đầy đủ thông số gốc của tướng bên dưới.</div>`
       }
     `;
+
+    const specsHtml = renderChampionSpecsHtml(summaryUnit, detail);
+
+    const compsBarHtml = matchingComps.length
+      ? `<div class="flex-row" style="gap:6px;background:var(--bg-elevated);padding:8px 10px;border-radius:9px;border:1px solid var(--border-subtle);">
+          <span class="muted" style="font-weight:700;">📋 Giáo án dùng ${escapeHtml(summaryUnit.name)}:</span>
+          ${matchingComps
+            .slice(0, 5)
+            .map(
+              (c) =>
+                `<button class="btn-sm" data-tu-comp="${escapeHtml(c.id)}">${escapeHtml(c.name)}</button>`
+            )
+            .join('')}
+        </div>`
+      : '';
 
     if (isLoading && !detail) {
       return `
         ${headerHtml}
-        <div class="card" style="background:var(--bg-elevated);padding:32px;text-align:center;">
-          <span class="muted">⏳ Đang tải bộ đồ thường, Đồ Ánh Sáng, Tạo Tác và Ấn cho <strong>${escapeHtml(summaryUnit.name)}</strong>...</span>
+        ${specsHtml}
+        ${compsBarHtml}
+        <div class="card" style="background:var(--bg-elevated);padding:28px;text-align:center;">
+          <span class="muted">⏳ Đang tải trang bị gợi ý &amp; 4 nhóm đồ cho <strong>${escapeHtml(summaryUnit.name)}</strong>...</span>
         </div>
       `;
     }
@@ -388,6 +654,8 @@
     if (local.detailError && !detail) {
       return `
         ${headerHtml}
+        ${specsHtml}
+        ${compsBarHtml}
         <div class="card stack-sm" style="background:var(--bg-elevated);padding:24px;text-align:center;">
           <div style="color:#fda4af;">${escapeHtml(local.detailError)}</div>
           <div><button id="tuRetryDetail" class="btn-sm btn-primary">Thử tải lại</button></div>
@@ -396,29 +664,10 @@
     }
 
     if (!detail) {
-      return headerHtml;
+      return `${headerHtml}${specsHtml}${compsBarHtml}`;
     }
 
-    const starsHtml = (detail.starStats || []).length
-      ? `<div class="stack-sm">
-          <strong style="font-size:13px;color:#fde047;">★ Phong độ theo cấp sao (${escapeHtml(summaryUnit.name)})</strong>
-          <div class="tuong-star-strip">
-            ${detail.starStats
-              .map(
-                (st) => `
-              <div class="tuong-star-chip">
-                <strong style="color:#fde047;">${'★'.repeat(st.star)}</strong>
-                <span>AVP <strong style="color:${avpColor(st.avp)};">${st.avp.toFixed(2)}</strong></span>
-                <span>WR <strong style="color:#6ee7b7;">${st.winRate.toFixed(1)}%</strong></span>
-                <span>T4 <strong>${st.top4Rate.toFixed(1)}%</strong></span>
-                <span class="muted">(${formatNumber(st.count)})</span>
-              </div>
-            `
-              )
-              .join('')}
-          </div>
-        </div>`
-      : '';
+    const suggestHtml = renderSuggestedItemsHtml(summaryUnit, detail);
 
     const buildsHtml = (detail.topBuilds || []).length
       ? `<div class="stack-sm">
@@ -462,8 +711,9 @@
     const controlsHtml = `
       <div class="flex-between" style="flex-wrap:wrap;gap:8px;">
         <div class="pill-row">
-          <button class="pill-btn ${local.itemSort === 'avp' ? 'active' : ''}" data-tu-isort="avp">⭐ Xếp theo Hạng TB tốt nhất</button>
-          <button class="pill-btn ${local.itemSort === 'count' ? 'active' : ''}" data-tu-isort="count">🔥 Xếp theo nhiều lượt ghép nhất</button>
+          <button class="pill-btn ${local.itemSort === 'suggest' ? 'active' : ''}" data-tu-isort="suggest">⭐ Gợi ý chuẩn nhất</button>
+          <button class="pill-btn ${local.itemSort === 'avp' ? 'active' : ''}" data-tu-isort="avp">🏆 Hạng TB cao nhất</button>
+          <button class="pill-btn ${local.itemSort === 'count' ? 'active' : ''}" data-tu-isort="count">🔥 Nhiều lượt ghép nhất</button>
         </div>
         <label class="flex-row" style="gap:6px;cursor:pointer;font-size:12px;color:var(--text-secondary);">
           <input id="tuLowSampleToggle" type="checkbox" style="width:auto;" ${local.showLowSample ? 'checked' : ''} />
@@ -486,17 +736,19 @@
 
     return `
       ${headerHtml}
-      ${starsHtml}
+      ${specsHtml}
+      ${suggestHtml}
       ${buildsHtml}
       <div class="stack-sm">
         <div class="flex-between" style="flex-wrap:wrap;gap:6px;">
-          <strong style="font-size:14px;">🎒 Tất cả Trang bị ${escapeHtml(summaryUnit.name)} cầm được</strong>
+          <strong style="font-size:14px;">🎒 Bảng chi tiết 4 nhóm đồ ${escapeHtml(summaryUnit.name)} cầm được</strong>
           <span class="muted" style="font-size:11.5px;">Delta âm (xanh) = giúp cải thiện hạng mạnh hơn mức trung bình của tướng</span>
         </div>
         ${catPillsHtml}
         ${controlsHtml}
         ${itemsContentHtml}
       </div>
+      ${compsBarHtml}
     `;
   }
 
@@ -601,7 +853,7 @@
   }
 
   function updateListAndKpis() {
-    const allUnits = window.TFT_HUB.state.unitStats?.units || [];
+    const allUnits = getMergedUnits();
     const filtered = getFilteredUnits(allUnits);
     const kpiWrap = document.getElementById('tuKpis');
     const listWrap = document.getElementById('tuListWrap');
@@ -637,7 +889,7 @@
     if (!stats?.synced && !local.autoFetchAttempted && !local.loadingList) {
       local.autoFetchAttempted = true;
       local.loadingList = true;
-      root.innerHTML = `<div class="card" style="padding:36px;text-align:center;"><span class="muted">⏳ Đang tải chỉ số WR &amp; trang bị cho toàn bộ tướng...</span></div>`;
+      root.innerHTML = `<div class="card" style="padding:36px;text-align:center;"><span class="muted">⏳ Đang tải thông số &amp; chỉ số trang bị cho toàn bộ tướng...</span></div>`;
       try {
         stats = await apiJson('/api/unit-stats');
         window.TFT_HUB.state.unitStats = stats;
@@ -648,7 +900,11 @@
       }
     }
 
-    const allUnits = stats?.units || [];
+    const allUnits = getMergedUnits();
+    const allTraits = getAllTraits(allUnits);
+    if (local.traitFilter !== 'ALL' && !allTraits.includes(local.traitFilter)) {
+      local.traitFilter = 'ALL';
+    }
     const filtered = getFilteredUnits(allUnits);
 
     if (filtered.length && (!local.selectedUnit || !allUnits.some((u) => u.apiName === local.selectedUnit))) {
@@ -660,12 +916,12 @@
         <div class="card stack-md">
           <div class="flex-between">
             <div>
-              <h2 style="margin:0;font-size:18px;">🦸 Tướng &amp; Đồ Chuẩn — WR &amp; Hạng Trung Bình</h2>
+              <h2 style="margin:0;font-size:18px;">🦸 Tướng &amp; Đồ — Thông số, Kỹ năng &amp; Trang bị gợi ý</h2>
               <div class="muted" style="margin-top:3px;">
                 ${
                   stats?.synced
                     ? `Thống kê từ <strong>${formatNumber(stats.totalGames)} trận Rank thực tế</strong> (${escapeHtml(stats.setName || '')}${stats.patch ? ` • Bản ${escapeHtml(stats.patch)}` : ''})${stats.fetchedAt ? ` • Cập nhật ${formatTimeVi(stats.fetchedAt)}` : ''}`
-                    : 'Chưa có dữ liệu chỉ số tướng. Bấm nút bên phải để tải từ máy chủ thống kê.'
+                    : 'Chưa đồng bộ được chỉ số xếp hạng — vẫn xem được đầy đủ thông số gốc & kỹ năng tướng.'
                 }
               </div>
             </div>
@@ -684,7 +940,18 @@
               <span id="tuCountText" class="muted">Đang hiện ${filtered.length}/${allUnits.length} tướng</span>
             </div>
 
-            <input id="tuSearchInput" type="text" placeholder="Tìm nhanh tên tướng hoặc tộc/hệ..." value="${escapeHtml(local.search)}" />
+            <div class="tuong-filter-row">
+              <input id="tuSearchInput" type="text" placeholder="Tìm tên tướng hoặc vai trò..." value="${escapeHtml(local.search)}" />
+              <select id="tuTraitFilter">
+                <option value="ALL">Tất cả Tộc / Hệ</option>
+                ${allTraits
+                  .map(
+                    (t) =>
+                      `<option value="${escapeHtml(t)}" ${local.traitFilter === t ? 'selected' : ''}>${escapeHtml(t)}</option>`
+                  )
+                  .join('')}
+              </select>
+            </div>
 
             <div class="pill-row">
               ${COST_FILTERS.map(
@@ -742,6 +1009,14 @@
       });
       searchInput.addEventListener('compositionend', (e) => {
         local.search = e.target.value;
+        updateListAndKpis();
+      });
+    }
+
+    const traitSel = document.getElementById('tuTraitFilter');
+    if (traitSel) {
+      traitSel.addEventListener('change', (e) => {
+        local.traitFilter = e.target.value;
         updateListAndKpis();
       });
     }
