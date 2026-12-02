@@ -6,6 +6,7 @@ const storage = require('./lib/storage');
 const cdragon = require('./lib/cdragon');
 const { buildSampleComps } = require('./lib/sampleData');
 const gemini = require('./lib/gemini');
+const traitSolver = require('./lib/traitSolver');
 
 const PORT = Number(process.env.PORT) || 3847;
 const HOST = '127.0.0.1';
@@ -407,6 +408,16 @@ async function handleApi(req, res, parsedUrl) {
     });
 
     return sendJson(res, 200, summary);
+  }
+
+  if (pathname === '/api/trait-solver' && method === 'POST') {
+    const body = await readBody(req);
+    const gameData = storage.getGameData();
+    if (!gameData || !gameData.synced) {
+      return sendJson(res, 400, { error: 'Chưa có dữ liệu game. Vui lòng cập nhật phiên bản mới trước.' });
+    }
+    const result = traitSolver.solve(gameData, body);
+    return sendJson(res, 200, result);
   }
 
   sendJson(res, 404, { error: 'Không tìm thấy đường dẫn yêu cầu.' });
