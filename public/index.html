@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TFT Tryhard Hub</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-main">
+        <div class="brand">
+          <div class="brand-logo">TFT</div>
+          <div>
+            <div class="brand-title">TFT Tryhard Hub</div>
+            <div class="brand-sub">Sổ tay chiến thuật &amp; mổ băng bán chuyên</div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <div id="patchPill" class="patch-pill">
+            <span class="patch-dot"></span>
+            <span id="patchText">Đang tải dữ liệu...</span>
+          </div>
+          <button id="btnSyncGame" class="btn-cyan">⟳ Cập nhật phiên bản mới</button>
+          <button id="btnOpenSettings" title="Cài đặt">⚙️ Cài đặt</button>
+        </div>
+      </div>
+
+      <!-- Thanh Ghim Tử Huyệt -->
+      <div class="tuhuyet-bar">
+        <div class="tuhuyet-inner">
+          <div class="tuhuyet-section" id="topErrorsBar">
+            <span class="tuhuyet-title">🔥 Top 3 tử huyệt gần đây:</span>
+            <span class="muted">Chưa có trận out top nào</span>
+          </div>
+          <div class="tuhuyet-section">
+            <span class="tuhuyet-title tuhuyet-rules-title">📌 Luật Chống Ngu:</span>
+            <div id="pinnedRulesBar" class="flex-row"></div>
+            <form id="quickPinForm" class="quick-pin-form">
+              <input id="quickPinInput" type="text" placeholder="Thêm nhanh câu nhắc..." maxlength="100" />
+              <button type="submit" class="btn-sm btn-primary">+ Ghim</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5 Tab điều hướng -->
+      <nav class="nav-tabs" id="mainNavTabs">
+        <button class="nav-tab active" data-tab="chotbai">🎯 Chốt Bài</button>
+        <button class="nav-tab" data-tab="meta">📋 Meta &amp; Giáo Án</button>
+        <button class="nav-tab" data-tab="tier">🏆 Bảng Tier</button>
+        <button class="nav-tab" data-tab="roll">🎲 Tính Bể Tướng &amp; Roll</button>
+        <button class="nav-tab" data-tab="chongngu">🛡️ Chống Ngu</button>
+      </nav>
+    </header>
+
+    <main class="main-content">
+      <section id="tab-chotbai" class="tab-panel"></section>
+      <section id="tab-meta" class="tab-panel hidden"></section>
+      <section id="tab-tier" class="tab-panel hidden"></section>
+      <section id="tab-roll" class="tab-panel hidden"></section>
+      <section id="tab-chongngu" class="tab-panel hidden"></section>
+    </main>
+  </div>
+
+  <!-- Modal chung -->
+  <div id="appModal" class="modal-backdrop hidden">
+    <div id="appModalBox" class="modal-box"></div>
+  </div>
+
+  <!-- Modal Cài đặt -->
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal-box stack-md">
+      <div class="flex-between">
+        <h3 style="margin:0;">⚙️ Cài đặt ứng dụng &amp; AI Coach</h3>
+        <button id="btnCloseSettings" class="btn-sm">Đóng</button>
+      </div>
+      <div class="card" style="background: var(--bg-elevated);">
+        <div style="font-weight:700; margin-bottom:6px;">Khóa Gemini API (dành cho AI Coach mổ băng)</div>
+        <div id="geminiKeyStatus" class="muted" style="margin-bottom:8px;">Đang kiểm tra...</div>
+        <label class="muted" for="geminiKeyInput">Dán Gemini API Key mới (khóa được ẩn bảo mật và lưu riêng trên máy):</label>
+        <div class="flex-row" style="margin-top:6px;">
+          <input id="geminiKeyInput" type="password" placeholder="AIza..." autocomplete="off" style="flex:1;" />
+          <button id="btnSaveKey" class="btn-primary">Lưu khóa</button>
+        </div>
+        <div class="flex-row" style="margin-top:10px;">
+          <button id="btnTestGemini" class="btn-cyan">Kiểm tra kết nối</button>
+          <span id="geminiTestResult" class="muted"></span>
+        </div>
+      </div>
+      <div class="card" style="background: var(--bg-elevated);">
+        <div style="font-weight:700; margin-bottom:4px;">Sao lưu dữ liệu cá nhân</div>
+        <div class="muted">
+          Toàn bộ giáo án, bảng Tier, lịch sử trận, ảnh chụp và cài đặt của bạn được lưu gọn trong thư mục <code>data/</code> của dự án để dễ sao chép hoặc khôi phục khi cần.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cảnh báo Hạ nhiệt cưỡng chế -->
+  <div id="cooldownModal" class="modal-backdrop hidden">
+    <div class="modal-box cooldown-box">
+      <div style="font-size:38px;">🚨</div>
+      <h2 style="margin:6px 0; color:#fda4af;">CẢNH BÁO TILT — HẠ NHIỆT CƯỠNG CHẾ</h2>
+      <p style="color:#fecdd3;">
+        Bạn vừa có <strong>2 trận Top 7–8 liên tiếp</strong>. Đứng dậy uống nước, hít thở sâu và xem lại lỗi vừa mắc trước khi bấm tìm trận tiếp theo!
+      </p>
+      <div id="cooldownTimer" class="cooldown-timer">10:00</div>
+      <div class="flex-row" style="justify-content:center; margin-top:12px;">
+        <button id="btnDismissCooldown" class="btn-danger">Tôi đã bình tĩnh, đóng nhắc nhở</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="/js/app.js"></script>
+  <script src="/js/tab-chotbai.js"></script>
+  <script src="/js/tab-meta.js"></script>
+  <script src="/js/tab-tier.js"></script>
+  <script src="/js/tab-roll.js"></script>
+  <script src="/js/tab-chongngu.js"></script>
+</body>
+</html>

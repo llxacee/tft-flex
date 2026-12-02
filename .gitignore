@@ -1,0 +1,55 @@
+# Rác hệ điều hành & trình soạn thảo
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+.AppleDouble
+.LSOverride
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Node.js / JavaScript
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+dist/
+build/
+.next/
+.vite/
+.cache/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+
+# Biến môi trường, file tạm & nhật ký lỗi
+.env
+.env.local
+.env.*.local
+*.log
+logs/
+tmp/
+temp/
+
+# Bảo vệ dữ liệu người dùng: không đưa dữ liệu trong data/ vào lịch sử mã nguồn
+# để khi khôi phục phiên bản ứng dụng cũ sẽ không làm mất dữ liệu của người dùng.
+data/*
+!data/.gitkeep
+data/secrets.json
+data/cdragon/
+data/screenshots/
+*.db-journal
+*.db-wal
+*.db-shm

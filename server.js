@@ -1,0 +1,434 @@
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const storage = require('./lib/storage');
+const cdragon = require('./lib/cdragon');
+const { buildSampleComps } = require('./lib/sampleData');
+const gemini = require('./lib/gemini');
+
+const PORT = Number(process.env.PORT) || 3847;
+const HOST = '127.0.0.1';
+const PUBLIC_DIR = path.join(__dirname, 'public');
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+};
+
+function sendJson(res, statusCode, payload) {
+  const body = JSON.stringify(payload);
+  res.writeHead(statusCode, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+  });
+  res.end(body);
+}
+
+function readBody(req, maxBytes = 15 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let total = 0;
+    req.on('data', (chunk) => {
+      total += chunk.length;
+      if (total > maxBytes) {
+        reject(new Error('Dữ liệu gửi lên vượt quá giới hạn cho phép.'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      const raw = Buffer.concat(chunks).toString('utf8');
+      if (!raw.trim()) return resolve({});
+      try {
+        resolve(JSON.parse(raw));
+      } catch {
+        reject(new Error('Định dạng dữ liệu không hợp lệ.'));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function ensureSamplesIfNeeded(gameData) {
+  const settings = storage.getSettings();
+  const comps = storage.getComps();
+  if (!settings.samplesDismissed && comps.length === 0 && gameData?.champions?.length) {
+    const samples = buildSampleComps(gameData);
+    storage.saveComps(samples);
+    return samples;
+  }
+  return comps;
+}
+
+function serveStatic(reqPath, res) {
+  const cleanPath = reqPath === '/' ? 'index.html' : reqPath.replace(/^\/+/, '');
+  const resolved = path.resolve(PUBLIC_DIR, cleanPath);
+  if (!resolved.startsWith(PUBLIC_DIR)) {
+    res.writeHead(403);
+    res.end('Forbidden');
+    return;
+  }
+  if (!fs.existsSync(resolved) || fs.statSync(resolved).isDirectory()) {
+    const fallback = path.join(PUBLIC_DIR, 'index.html');
+    if (fs.existsSync(fallback)) {
+      res.writeHead(200, { 'Content-Type': MIME_TYPES['.html'] });
+      fs.createReadStream(fallback).pipe(res);
+      return;
+    }
+    res.writeHead(404);
+    res.end('Not found');
+    return;
+  }
+  const ext = path.extname(resolved).toLowerCase();
+  res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+  fs.createReadStream(resolved).pipe(res);
+}
+
+async function handleApi(req, res, parsedUrl) {
+  const pathname = parsedUrl.pathname;
+  const method = req.method.toUpperCase();
+
+  if (pathname === '/api/health' && method === 'GET') {
+    return sendJson(res, 200, { ok: true });
+  }
+
+  // Game data & sync
+  if (pathname === '/api/game-data' && method === 'GET') {
+    let data = storage.getGameData();
+    if (!data || !data.synced) {
+      return sendJson(res, 200, { synced: false });
+    }
+    ensureSamplesIfNeeded(data);
+    return sendJson(res, 200, data);
+  }
+
+  if (pathname === '/api/game-data/sync' && method === 'POST') {
+    const data = await cdragon.syncGameData();
+    ensureSamplesIfNeeded(data);
+    return sendJson(res, 200, data);
+  }
+
+  if (pathname === '/api/icon' && method === 'GET') {
+    const iconPath = parsedUrl.searchParams.get('path') || '';
+    const label = parsedUrl.searchParams.get('label') || '?';
+    const { contentType, buffer } = await cdragon.getIconBuffer(iconPath, label);
+    res.writeHead(200, {
+      'Content-Type': contentType,
+      'Cache-Control': 'public, max-age=604800',
+    });
+    res.end(buffer);
+    return;
+  }
+
+  // Comps
+  if (pathname === '/api/comps' && method === 'GET') {
+    return sendJson(res, 200, storage.getComps());
+  }
+
+  if (pathname === '/api/comps' && method === 'POST') {
+    const body = await readBody(req);
+    const comps = storage.getComps();
+    const newComp = {
+      id: body.id || `comp_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+      name: String(body.name || 'Đội hình mới').trim(),
+      tag: body.tag === 'Anti-Meta' ? 'Anti-Meta' : 'Hot Meta',
+      isSample: Boolean(body.isSample),
+      condition: String(body.condition || '').trim(),
+      angleTriggers: {
+        emblems: Array.isArray(body.angleTriggers?.emblems) ? body.angleTriggers.emblems : [],
+        artifacts: Array.isArray(body.angleTriggers?.artifacts) ? body.angleTriggers.artifacts : [],
+        augments: Array.isArray(body.angleTriggers?.augments) ? body.angleTriggers.augments : [],
+        components: Array.isArray(body.angleTriggers?.components) ? body.angleTriggers.components : [],
+      },
+      carries: Array.isArray(body.carries) ? body.carries : [],
+      earlyMidFrame: String(body.earlyMidFrame || '').trim(),
+      board: Array.isArray(body.board) ? body.board : [],
+      bisItems: Array.isArray(body.bisItems) ? body.bisItems : [],
+      slamItems: Array.isArray(body.slamItems) ? body.slamItems : [],
+      positioningTips: String(body.positioningTips || '').trim(),
+      teamPlannerCode: String(body.teamPlannerCode || '').trim(),
+      updatedAt: new Date().toISOString(),
+    };
+    comps.unshift(newComp);
+    storage.saveComps(comps);
+    return sendJson(res, 201, newComp);
+  }
+
+  if (pathname === '/api/comps/samples' && method === 'DELETE') {
+    const remaining = storage.getComps().filter((c) => !c.isSample);
+    storage.saveComps(remaining);
+    storage.saveSettings({ samplesDismissed: true });
+    return sendJson(res, 200, { ok: true, comps: remaining });
+  }
+
+  const compMatch = pathname.match(/^\/api\/comps\/([^/]+)$/);
+  if (compMatch) {
+    const id = decodeURIComponent(compMatch[1]);
+    if (method === 'PUT') {
+      const body = await readBody(req);
+      const comps = storage.getComps();
+      const idx = comps.findIndex((c) => c.id === id);
+      if (idx === -1) return sendJson(res, 404, { error: 'Không tìm thấy đội hình.' });
+      comps[idx] = {
+        ...comps[idx],
+        ...body,
+        id,
+        isSample: Boolean(body.isSample ?? comps[idx].isSample),
+        updatedAt: new Date().toISOString(),
+      };
+      storage.saveComps(comps);
+      return sendJson(res, 200, comps[idx]);
+    }
+    if (method === 'DELETE') {
+      const comps = storage.getComps();
+      const target = comps.find((c) => c.id === id);
+      const next = comps.filter((c) => c.id !== id);
+      storage.saveComps(next);
+      if (target?.isSample && !next.some((c) => c.isSample)) {
+        storage.saveSettings({ samplesDismissed: true });
+      }
+      return sendJson(res, 200, { ok: true, comps: next });
+    }
+  }
+
+  // Tiers
+  if (pathname === '/api/tiers' && method === 'GET') {
+    return sendJson(res, 200, storage.getTiers());
+  }
+
+  if (pathname === '/api/tiers' && method === 'PUT') {
+    const body = await readBody(req);
+    const current = storage.getTiers();
+    const updated = {
+      champions: body.champions ?? current.champions,
+      items: body.items ?? current.items,
+      augments: body.augments ?? current.augments,
+      emblems: body.emblems ?? current.emblems,
+      artifacts: body.artifacts ?? current.artifacts,
+    };
+    storage.saveTiers(updated);
+    return sendJson(res, 200, updated);
+  }
+
+  // Matches
+  if (pathname === '/api/matches' && method === 'GET') {
+    return sendJson(res, 200, storage.getMatches());
+  }
+
+  if (pathname === '/api/matches' && method === 'POST') {
+    const body = await readBody(req);
+    const matches = storage.getMatches();
+    const newMatch = {
+      id: body.id || `match_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+      rank: Number(body.rank) || 4,
+      compName: String(body.compName || '').trim(),
+      augments: Array.isArray(body.augments) ? body.augments.slice(0, 3) : [],
+      mode: ['Rank', 'Scrim', 'Giải'].includes(body.mode) ? body.mode : 'Rank',
+      errorTagIds: Array.isArray(body.errorTagIds) ? body.errorTagIds : [],
+      description: String(body.description || '').trim(),
+      screenshots: Array.isArray(body.screenshots) ? body.screenshots : [],
+      aiAnalysis: body.aiAnalysis || null,
+      createdAt: body.createdAt || new Date().toISOString(),
+    };
+    matches.unshift(newMatch);
+    storage.saveMatches(matches);
+
+    const recentTwo = matches.slice(0, 2);
+    const cooldownTriggered =
+      recentTwo.length === 2 &&
+      recentTwo.every((m) => Number(m.rank) >= 7) &&
+      Number(newMatch.rank) >= 7;
+
+    return sendJson(res, 201, { match: newMatch, matches, cooldownTriggered });
+  }
+
+  const matchRoute = pathname.match(/^\/api\/matches\/([^/]+)$/);
+  if (matchRoute) {
+    const id = decodeURIComponent(matchRoute[1]);
+    if (method === 'PUT') {
+      const body = await readBody(req);
+      const matches = storage.getMatches();
+      const idx = matches.findIndex((m) => m.id === id);
+      if (idx === -1) return sendJson(res, 404, { error: 'Không tìm thấy trận đấu.' });
+      matches[idx] = { ...matches[idx], ...body, id };
+      storage.saveMatches(matches);
+      return sendJson(res, 200, matches[idx]);
+    }
+    if (method === 'DELETE') {
+      const next = storage.getMatches().filter((m) => m.id !== id);
+      storage.saveMatches(next);
+      return sendJson(res, 200, { ok: true, matches: next });
+    }
+  }
+
+  // Screenshots
+  if (pathname === '/api/screenshots' && method === 'POST') {
+    const body = await readBody(req);
+    const saved = storage.saveScreenshot(body.dataUrl);
+    return sendJson(res, 201, saved);
+  }
+
+  const shotRoute = pathname.match(/^\/api\/screenshots\/([^/]+)$/);
+  if (shotRoute && method === 'GET') {
+    const full = storage.getScreenshotPath(decodeURIComponent(shotRoute[1]));
+    if (!full) {
+      res.writeHead(404);
+      res.end('Not found');
+      return;
+    }
+    const ext = path.extname(full).toLowerCase();
+    res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'image/png' });
+    fs.createReadStream(full).pipe(res);
+    return;
+  }
+
+  // Mistakes & pinned rules
+  if (pathname === '/api/mistakes' && method === 'GET') {
+    return sendJson(res, 200, storage.getMistakes());
+  }
+
+  if (pathname === '/api/mistakes' && method === 'PUT') {
+    const body = await readBody(req);
+    const current = storage.getMistakes();
+    const next = {
+      errorTags: Array.isArray(body.errorTags) ? body.errorTags : current.errorTags,
+      pinnedRules: Array.isArray(body.pinnedRules) ? body.pinnedRules : current.pinnedRules,
+    };
+    storage.saveMistakes(next);
+    return sendJson(res, 200, next);
+  }
+
+  // Settings & Secrets (never return raw API key)
+  if (pathname === '/api/settings' && method === 'GET') {
+    const settings = storage.getSettings();
+    const secrets = storage.getSecrets();
+    return sendJson(res, 200, {
+      ...settings,
+      hasGeminiKey: Boolean(secrets.geminiApiKey && secrets.geminiApiKey.trim()),
+      maskedGeminiKey: storage.maskApiKey(secrets.geminiApiKey),
+    });
+  }
+
+  if (pathname === '/api/settings' && method === 'PUT') {
+    const body = await readBody(req);
+    if (typeof body.geminiApiKey === 'string') {
+      storage.saveSecrets({ geminiApiKey: body.geminiApiKey.trim() });
+    }
+    const patch = {};
+    if (typeof body.preferredModel === 'string') patch.preferredModel = body.preferredModel.trim();
+    if (typeof body.samplesDismissed === 'boolean') patch.samplesDismissed = body.samplesDismissed;
+    if (Object.keys(patch).length) storage.saveSettings(patch);
+
+    const settings = storage.getSettings();
+    const secrets = storage.getSecrets();
+    return sendJson(res, 200, {
+      ...settings,
+      hasGeminiKey: Boolean(secrets.geminiApiKey && secrets.geminiApiKey.trim()),
+      maskedGeminiKey: storage.maskApiKey(secrets.geminiApiKey),
+    });
+  }
+
+  // Gemini AI endpoints
+  if (pathname === '/api/ai/test' && method === 'POST') {
+    const body = await readBody(req);
+    const secrets = storage.getSecrets();
+    const settings = storage.getSettings();
+    const keyToTest = typeof body.geminiApiKey === 'string' && body.geminiApiKey.trim() ? body.geminiApiKey.trim() : secrets.geminiApiKey;
+    const result = await gemini.testConnection(keyToTest, settings.preferredModel);
+    return sendJson(res, result.ok ? 200 : 400, result);
+  }
+
+  if (pathname === '/api/ai/analyze-match' && method === 'POST') {
+    const body = await readBody(req);
+    const secrets = storage.getSecrets();
+    const settings = storage.getSettings();
+    const mistakes = storage.getMistakes();
+    const gameData = storage.getGameData();
+
+    const tagMap = new Map(mistakes.errorTags.map((t) => [t.id, t]));
+    const selectedTags = (body.errorTagIds || []).map((id) => tagMap.get(id)).filter(Boolean);
+
+    const imagesBase64 = [];
+    for (const shot of body.screenshots || []) {
+      const fname = typeof shot === 'string' ? shot : shot?.filename;
+      if (fname) {
+        const img = storage.readScreenshotAsBase64(fname);
+        if (img) imagesBase64.push(img);
+      }
+    }
+
+    const analysis = await gemini.analyzeBot4Match({
+      apiKey: secrets.geminiApiKey,
+      preferredModel: settings.preferredModel,
+      match: {
+        rank: body.rank,
+        mode: body.mode,
+        compName: body.compName,
+        augments: body.augments,
+      },
+      description: body.description,
+      imagesBase64,
+      errorTags: selectedTags,
+      gameContext: {
+        setName: gameData?.setName || 'TFT',
+        patch: gameData?.patch || 'mới nhất',
+      },
+    });
+
+    return sendJson(res, 200, analysis);
+  }
+
+  if (pathname === '/api/ai/summarize-bot4' && method === 'POST') {
+    const secrets = storage.getSecrets();
+    const settings = storage.getSettings();
+    const mistakes = storage.getMistakes();
+    const gameData = storage.getGameData();
+    const bot4Matches = storage.getMatches().filter((m) => Number(m.rank) >= 6);
+
+    const summary = await gemini.summarizeLast10Bot4({
+      apiKey: secrets.geminiApiKey,
+      preferredModel: settings.preferredModel,
+      matches: bot4Matches,
+      allErrorTags: mistakes.errorTags,
+      gameContext: {
+        setName: gameData?.setName || 'TFT',
+        patch: gameData?.patch || 'mới nhất',
+      },
+    });
+
+    return sendJson(res, 200, summary);
+  }
+
+  sendJson(res, 404, { error: 'Không tìm thấy đường dẫn yêu cầu.' });
+}
+
+const server = http.createServer(async (req, res) => {
+  try {
+    const parsedUrl = new URL(req.url, `http://${HOST}:${PORT}`);
+    if (parsedUrl.pathname.startsWith('/api/')) {
+      await handleApi(req, res, parsedUrl);
+    } else {
+      serveStatic(parsedUrl.pathname, res);
+    }
+  } catch (err) {
+    console.error('Server error:', err);
+    if (!res.headersSent) {
+      sendJson(res, 500, { error: err?.message || 'Đã xảy ra lỗi xử lý.' });
+    }
+  }
+});
+
+storage.ensureDirs();
+server.listen(PORT, HOST, () => {
+  console.log(`TFT Tryhard Hub running at http://${HOST}:${PORT}`);
+});

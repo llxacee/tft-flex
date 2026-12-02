@@ -1,0 +1,773 @@
+(() => {
+  const local = {
+    filterTag: 'ALL',
+    search: '',
+    champSearch: '',
+    draft: null,
+    selectedId: null,
+  };
+
+  function cloneComp(c) {
+    return JSON.parse(JSON.stringify(c));
+  }
+
+  function ensureSelection() {
+    const comps = window.TFT_HUB.state.comps || [];
+    if (window.TFT_HUB.state.focusedCompId) {
+      const target = comps.find((c) => c.id === window.TFT_HUB.state.focusedCompId);
+      window.TFT_HUB.state.focusedCompId = null;
+      if (target) {
+        local.selectedId = target.id;
+        local.draft = cloneComp(target);
+        return;
+      }
+    }
+    if (local.selectedId) {
+      const existing = comps.find((c) => c.id === local.selectedId);
+      if (existing) {
+        if (!local.draft || local.draft.id !== existing.id) {
+          local.draft = cloneComp(existing);
+        }
+        return;
+      }
+    }
+    if (comps.length > 0) {
+      local.selectedId = comps[0].id;
+      local.draft = cloneComp(comps[0]);
+    } else {
+      local.selectedId = null;
+      local.draft = null;
+    }
+  }
+
+  function createBlankComp() {
+    return {
+      id: null,
+      name: 'Đội hình mới',
+      tag: 'Hot Meta',
+      isSample: false,
+      condition: '',
+      angleTriggers: { emblems: [], artifacts: [], augments: [], components: [] },
+      carries: [],
+      earlyMidFrame: '',
+      board: [],
+      bisItems: [],
+      slamItems: [],
+      positioningTips: '',
+      teamPlannerCode: '',
+    };
+  }
+
+  function openMultiPicker({ title, candidates, selectedIds, onSave }) {
+    const { escapeHtml, normalizeVi, iconUrl, openModal, closeModal } = window.TFT_HUB.helpers;
+    const picked = new Set(selectedIds || []);
+    let q = '';
+
+    const box = openModal(`
+      <div class="stack-md">
+        <div class="flex-between">
+          <h3 style="margin:0;">${escapeHtml(title)}</h3>
+          <button id="mpClose" class="btn-sm">Đóng</button>
+        </div>
+        <input id="mpSearch" type="text" placeholder="Tìm nhanh bằng tiếng Việt..." />
+        <div id="mpGrid" class="icon-grid" style="max-height:340px;"></div>
+        <div class="flex-between">
+          <span id="mpCount" class="muted">Đã chọn ${picked.size}</span>
+          <div class="flex-row">
+            <button id="mpClear" class="btn-sm btn-danger">Bỏ chọn hết</button>
+            <button id="mpDone" class="btn-primary">Xong</button>
+          </div>
+        </div>
+      </div>
+    `);
+
+    function renderGrid() {
+      const nq = normalizeVi(q);
+      const list = nq ? candidates.filter((c) => normalizeVi(c.name).includes(nq)) : candidates;
+      const grid = box.querySelector('#mpGrid');
+      grid.innerHTML = list
+        .slice(0, 120)
+        .map(
+          (it) => `
+          <div class="icon-tile ${picked.has(it.apiName) ? 'selected' : ''}" data-mp-id="${escapeHtml(it.apiName)}">
+            <img src="${iconUrl(it.iconPath, it.name)}" />
+            <span>${escapeHtml(it.name)}</span>
+          </div>
+        `
+        )
+        .join('');
+      box.querySelector('#mpCount').textContent = `Đã chọn ${picked.size}`;
+
+      grid.querySelectorAll('[data-mp-id]').forEach((el) => {
+        el.addEventListener('click', () => {
+          const id = el.dataset.mpId;
+          if (picked.has(id)) picked.delete(id);
+          else picked.add(id);
+          renderGrid();
+        });
+      });
+    }
+
+    renderGrid();
+    box.querySelector('#mpSearch').addEventListener('input', (e) => {
+      q = e.target.value;
+      renderGrid();
+    });
+    box.querySelector('#mpClear').addEventListener('click', () => {
+      picked.clear();
+      renderGrid();
+    });
+    box.querySelector('#mpClose').addEventListener('click', closeModal);
+    box.querySelector('#mpDone').addEventListener('click', () => {
+      onSave(Array.from(picked));
+      closeModal();
+    });
+  }
+
+  function dedupeByName(list) {
+    const seen = new Set();
+    return list.filter((it) => {
+      if (!it || seen.has(it.name)) return false;
+      seen.add(it.name);
+      return true;
+    });
+  }
+
+  function openHexCellModal(row, col) {
+    const { escapeHtml, iconUrl, openModal, closeModal, getGameMaps } = window.TFT_HUB.helpers;
+    const { champMap, completedMap, artifactMap, emblemMap } = getGameMaps();
+    const unit = local.draft.board.find((u) => u.row === row && u.col === col);
+    if (!unit) return;
+    const champ = champMap.get(unit.championApiName);
+    const equipPool = dedupeByName([...completedMap.values(), ...artifactMap.values(), ...emblemMap.values()]);
+
+    const box = openModal(`
+      <div class="stack-md">
+        <div class="flex-between">
+          <div class="flex-row">
+            <img src="${iconUrl(champ?.iconPath, champ?.name)}" style="width:42px;height:42px;border-radius:8px;" />
+            <div>
+              <h3 style="margin:0;">${escapeHtml(champ?.name || unit.championApiName)}</h3>
+              <div class="muted">Ô hàng ${row + 1}, cột ${col + 1}</div>
+            </div>
+          </div>
+          <button id="hxClose" class="btn-sm">Đóng</button>
+        </div>
+
+        <label class="flex-row" style="cursor:pointer;">
+          <input id="hxCarry" type="checkbox" style="width:auto;" ${unit.isCarry ? 'checked' : ''} />
+          <strong>Đánh dấu là Chủ lực (Carry ★)</strong>
+        </label>
+
+        <div>
+          <div style="font-weight:700; margin-bottom:6px;">Trang bị gắn trên tướng (tối đa 3 món):</div>
+          <div class="flex-row" id="hxItemPills" style="margin-bottom:8px;"></div>
+          <input id="hxItemSearch" type="text" placeholder="Tìm món đồ để gắn..." />
+          <div id="hxItemGrid" class="icon-grid" style="max-height:220px; margin-top:8px;"></div>
+        </div>
+
+        <div class="flex-between">
+          <button id="hxRemove" class="btn-danger">Xóa khỏi bàn cờ</button>
+          <button id="hxSave" class="btn-primary">Áp dụng</button>
+        </div>
+      </div>
+    `);
+
+    let currentItems = [...(unit.items || [])];
+
+    function refreshItems() {
+      const pills = box.querySelector('#hxItemPills');
+      pills.innerHTML = currentItems.length
+        ? currentItems
+            .map((id, i) => {
+              const it = completedMap.get(id) || artifactMap.get(id) || emblemMap.get(id);
+              return `<button class="btn-sm" data-rm-idx="${i}" style="display:inline-flex;align-items:center;gap:4px;">
+                <img src="${iconUrl(it?.iconPath, it?.name)}" style="width:16px;height:16px;" />
+                <span>${escapeHtml(it?.name || id)} ×</span>
+              </button>`;
+            })
+            .join('')
+        : `<span class="muted">Chưa gắn đồ</span>`;
+
+      pills.querySelectorAll('[data-rm-idx]').forEach((b) => {
+        b.addEventListener('click', () => {
+          currentItems.splice(Number(b.dataset.rmIdx), 1);
+          refreshItems();
+        });
+      });
+    }
+
+    function renderEquipGrid(query = '') {
+      const { normalizeVi } = window.TFT_HUB.helpers;
+      const nq = normalizeVi(query);
+      const list = nq ? equipPool.filter((i) => normalizeVi(i.name).includes(nq)) : equipPool;
+      const grid = box.querySelector('#hxItemGrid');
+      grid.innerHTML = list
+        .slice(0, 60)
+        .map(
+          (it) => `
+          <div class="icon-tile" data-add-item="${escapeHtml(it.apiName)}">
+            <img src="${iconUrl(it.iconPath, it.name)}" />
+            <span>${escapeHtml(it.name)}</span>
+          </div>
+        `
+        )
+        .join('');
+      grid.querySelectorAll('[data-add-item]').forEach((el) => {
+        el.addEventListener('click', () => {
+          if (currentItems.length >= 3) {
+            window.TFT_HUB.helpers.showToast('Mỗi tướng tối đa 3 món đồ.', 'danger');
+            return;
+          }
+          currentItems.push(el.dataset.addItem);
+          refreshItems();
+        });
+      });
+    }
+
+    refreshItems();
+    renderEquipGrid();
+    box.querySelector('#hxItemSearch').addEventListener('input', (e) => renderEquipGrid(e.target.value));
+    box.querySelector('#hxClose').addEventListener('click', closeModal);
+    box.querySelector('#hxRemove').addEventListener('click', () => {
+      local.draft.board = local.draft.board.filter((u) => !(u.row === row && u.col === col));
+      closeModal();
+      render();
+    });
+    box.querySelector('#hxSave').addEventListener('click', () => {
+      unit.isCarry = box.querySelector('#hxCarry').checked;
+      unit.items = currentItems;
+      closeModal();
+      render();
+    });
+  }
+
+  function render() {
+    const root = document.getElementById('tab-meta');
+    if (!root) return;
+    ensureSelection();
+
+    const { comps, gameData } = window.TFT_HUB.state;
+    const { escapeHtml, normalizeVi, iconUrl, costClass, getGameMaps, copyText, showToast, apiJson } =
+      window.TFT_HUB.helpers;
+    const { champMap, allItemsMap, emblemMap, artifactMap, augMap, compMap } = getGameMaps();
+
+    const hasSamples = comps.some((c) => c.isSample);
+    const nq = normalizeVi(local.search);
+    const listComps = comps.filter((c) => {
+      if (local.filterTag !== 'ALL' && c.tag !== local.filterTag) return false;
+      if (nq && !normalizeVi(c.name).includes(nq) && !normalizeVi(c.condition).includes(nq)) return false;
+      return true;
+    });
+
+    const d = local.draft;
+    const champs = gameData?.champions || [];
+    const cq = normalizeVi(local.champSearch);
+    const filteredChamps = cq
+      ? champs.filter((c) => normalizeVi(c.name).includes(cq) || c.traits.some((t) => normalizeVi(t).includes(cq)))
+      : champs;
+
+    const renderItemChipList = (ids, map) => {
+      if (!ids || !ids.length) return `<span class="muted">Chưa chọn</span>`;
+      return ids
+        .map((id) => map.get(id))
+        .filter(Boolean)
+        .map(
+          (it) => `
+          <span style="display:inline-flex;align-items:center;gap:5px;background:var(--bg-root);border:1px solid var(--border-subtle);padding:3px 8px;border-radius:7px;font-size:12px;">
+            <img src="${iconUrl(it.iconPath, it.name)}" style="width:20px;height:20px;border-radius:4px;" />
+            ${escapeHtml(it.name)}
+          </span>
+        `
+        )
+        .join('');
+    };
+
+    const boardHtml = d
+      ? [0, 1, 2, 3]
+          .map(
+            (r) => `
+          <div class="hex-row ${r % 2 === 1 ? 'odd' : ''}">
+            ${[0, 1, 2, 3, 4, 5, 6]
+              .map((c) => {
+                const unit = (d.board || []).find((u) => u.row === r && u.col === c);
+                const champ = unit ? champMap.get(unit.championApiName) : null;
+                if (!unit || !champ) {
+                  return `<div class="hex-cell" data-hex-row="${r}" data-hex-col="${c}" title="Kéo tướng vào đây"></div>`;
+                }
+                const itemsHtml = (unit.items || [])
+                  .map((id) => allItemsMap.get(id))
+                  .filter(Boolean)
+                  .slice(0, 3)
+                  .map((it) => `<img src="${iconUrl(it.iconPath, it.name)}" title="${escapeHtml(it.name)}" />`)
+                  .join('');
+                return `
+                  <div class="hex-cell occupied ${costClass(champ.cost)}" draggable="true" data-hex-row="${r}" data-hex-col="${c}" data-hex-champ="${escapeHtml(champ.apiName)}" title="Bấm để gắn đồ / đổi Carry, hoặc kéo sang ô khác">
+                    ${unit.isCarry ? `<span class="hex-carry-star">★</span>` : ''}
+                    <img class="unit-img" src="${iconUrl(champ.iconPath, champ.name)}" />
+                    <div class="hex-unit-name">${escapeHtml(champ.name)}</div>
+                    ${itemsHtml ? `<div class="hex-items-strip">${itemsHtml}</div>` : ''}
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        `
+          )
+          .join('')
+      : '';
+
+    root.innerHTML = `
+      <div class="grid-sidebar">
+        <div class="card stack-md">
+          <div class="card-title">
+            <span>📋 Kho Giáo Án (${comps.length})</span>
+            <button id="metaNewComp" class="btn-sm btn-primary">+ Thêm bài mới</button>
+          </div>
+
+          <div class="pill-row">
+            <button class="pill-btn ${local.filterTag === 'ALL' ? 'active' : ''}" data-meta-filter="ALL">Tất cả</button>
+            <button class="pill-btn ${local.filterTag === 'Hot Meta' ? 'active' : ''}" data-meta-filter="Hot Meta">Hot Meta</button>
+            <button class="pill-btn ${local.filterTag === 'Anti-Meta' ? 'active' : ''}" data-meta-filter="Anti-Meta">Anti-Meta</button>
+          </div>
+
+          <input id="metaSearchInput" type="text" placeholder="Tìm tên bài..." value="${escapeHtml(local.search)}" />
+
+          ${
+            hasSamples
+              ? `<button id="metaDeleteSamples" class="btn-sm btn-danger" style="width:100%;">🗑️ Xóa toàn bộ dữ liệu mẫu</button>`
+              : ''
+          }
+
+          <div class="stack-sm" style="max-height: 520px; overflow-y: auto;">
+            ${
+              listComps.length
+                ? listComps
+                    .map((c) => {
+                      const active = d && d.id === c.id;
+                      const badge =
+                        c.tag === 'Anti-Meta'
+                          ? `<span class="badge-anti">Anti-Meta</span>`
+                          : `<span class="badge-hot">Hot Meta</span>`;
+                      return `
+                        <div class="card" data-meta-select="${escapeHtml(c.id)}" style="cursor:pointer; padding:10px; background:${active ? 'var(--bg-hover)' : 'var(--bg-elevated)'}; border-color:${active ? 'var(--accent-gold)' : 'var(--border-subtle)'};">
+                          <div class="flex-between">
+                            <strong style="font-size:13.5px;">${escapeHtml(c.name)}</strong>
+                            ${c.isSample ? `<span class="badge-sample">Mẫu</span>` : ''}
+                          </div>
+                          <div class="flex-row" style="margin-top:6px;">
+                            ${badge}
+                            <span class="muted">${(c.board || []).length} tướng</span>
+                          </div>
+                        </div>
+                      `;
+                    })
+                    .join('')
+                : `<div class="muted" style="padding:16px;text-align:center;">Chưa có bài nào. Bấm "+ Thêm bài mới" để tạo giáo án của bạn.</div>`
+            }
+          </div>
+        </div>
+
+        <div class="card stack-md">
+          ${
+            d
+              ? `
+            <div class="flex-between" style="flex-wrap:wrap;">
+              <div class="flex-row" style="flex:1; min-width:220px;">
+                <input id="edName" type="text" value="${escapeHtml(d.name)}" style="font-size:16px; font-weight:800; flex:1;" />
+                <select id="edTag" style="width:140px;">
+                  <option value="Hot Meta" ${d.tag === 'Hot Meta' ? 'selected' : ''}>Hot Meta</option>
+                  <option value="Anti-Meta" ${d.tag === 'Anti-Meta' ? 'selected' : ''}>Anti-Meta</option>
+                </select>
+              </div>
+              <div class="flex-row">
+                <button id="edCopyCode" class="btn-cyan">📋 Copy Mã Team Planner</button>
+                <button id="edSave" class="btn-primary">💾 Lưu giáo án</button>
+                ${d.id ? `<button id="edDelete" class="btn-danger">Xóa</button>` : ''}
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="stack-sm">
+                <label style="font-weight:700;">Điều kiện chốt bài</label>
+                <textarea id="edCondition" rows="2" placeholder="Ví dụ: Có Ấn hoặc ra sớm Cuồng Đao...">${escapeHtml(d.condition)}</textarea>
+              </div>
+              <div class="stack-sm">
+                <label style="font-weight:700;">Khung giữ máu đầu / giữa game</label>
+                <textarea id="edEarlyMid" rows="2" placeholder="Ví dụ: Dùng khung 2 sao giá rẻ giữ máu đến 4-2...">${escapeHtml(d.earlyMidFrame)}</textarea>
+              </div>
+            </div>
+
+            <!-- Bàn cờ mini 4x7 kéo thả -->
+            <div class="stack-sm">
+              <div class="flex-between">
+                <strong style="color:#fde047;">♟️ Bàn cờ Form hoàn chỉnh (4×7 kéo thả)</strong>
+                <div class="flex-row">
+                  <span class="muted">Kéo tướng bên dưới thả vào ô; bấm vào tướng trên ô để gắn đồ hoặc đánh dấu Carry ★</span>
+                  <button id="edClearBoard" class="btn-sm btn-danger">Dọn bàn cờ</button>
+                </div>
+              </div>
+              <div class="hex-board">${boardHtml}</div>
+
+              <div class="flex-between" style="margin-top:4px;">
+                <input id="edChampSearch" type="text" placeholder="Tìm nhanh tướng để kéo lên bàn cờ (tên hoặc tộc/hệ)..." value="${escapeHtml(local.champSearch)}" style="max-width:360px;" />
+                <span class="muted">Kéo tướng từ danh sách này thả vào ô cờ phía trên</span>
+              </div>
+              <div class="icon-grid" style="max-height:175px;">
+                ${filteredChamps
+                  .map(
+                    (c) => `
+                  <div class="icon-tile ${costClass(c.cost)}" draggable="true" data-drag-champ="${escapeHtml(c.apiName)}" title="${escapeHtml(c.name)} (${c.cost} vàng • ${c.traits.join(', ')})">
+                    <img src="${iconUrl(c.iconPath, c.name)}" loading="lazy" />
+                    <span>${escapeHtml(c.name)} (${c.cost}v)</span>
+                  </div>
+                `
+                  )
+                  .join('')}
+              </div>
+            </div>
+
+            <!-- Tướng chính, BIS, Slam sớm -->
+            <div class="grid-2">
+              <div class="card" style="background:var(--bg-elevated); padding:12px;">
+                <div class="flex-between" style="margin-bottom:8px;">
+                  <strong>⭐ Tướng chính (Carry / Tank)</strong>
+                  <button id="pickCarries" class="btn-sm">Chọn tướng</button>
+                </div>
+                <div class="flex-row">${renderItemChipList(d.carries, champMap)}</div>
+
+                <div class="flex-between" style="margin:12px 0 8px;">
+                  <strong>🔥 Đồ chuẩn (BIS)</strong>
+                  <button id="pickBis" class="btn-sm">Chọn đồ</button>
+                </div>
+                <div class="flex-row">${renderItemChipList(d.bisItems, allItemsMap)}</div>
+
+                <div class="flex-between" style="margin:12px 0 8px;">
+                  <strong>🛡️ Đồ lắp tạm giữ máu (Slam sớm)</strong>
+                  <button id="pickSlam" class="btn-sm">Chọn đồ</button>
+                </div>
+                <div class="flex-row">${renderItemChipList(d.slamItems, allItemsMap)}</div>
+              </div>
+
+              <div class="card" style="background:var(--bg-elevated); padding:12px;">
+                <div style="font-weight:700; margin-bottom:8px;">🎯 Yếu tố chốt bài (tự hiện ở Tab Chốt Bài)</div>
+                <div class="stack-sm">
+                  <div class="flex-between">
+                    <span class="muted">Ấn:</span>
+                    <button id="pickTrigEmblems" class="btn-sm">Chọn Ấn (${(d.angleTriggers?.emblems || []).length})</button>
+                  </div>
+                  <div class="flex-row">${renderItemChipList(d.angleTriggers?.emblems, emblemMap)}</div>
+
+                  <div class="flex-between">
+                    <span class="muted">Tạo tác:</span>
+                    <button id="pickTrigArtifacts" class="btn-sm">Chọn Tạo tác (${(d.angleTriggers?.artifacts || []).length})</button>
+                  </div>
+                  <div class="flex-row">${renderItemChipList(d.angleTriggers?.artifacts, artifactMap)}</div>
+
+                  <div class="flex-between">
+                    <span class="muted">Lõi nâng cấp:</span>
+                    <button id="pickTrigAugments" class="btn-sm">Chọn Lõi (${(d.angleTriggers?.augments || []).length})</button>
+                  </div>
+                  <div class="flex-row">${renderItemChipList(d.angleTriggers?.augments, augMap)}</div>
+
+                  <div class="flex-between">
+                    <span class="muted">Mảnh trang bị ưu tiên:</span>
+                    <button id="pickTrigComponents" class="btn-sm">Chọn Mảnh (${(d.angleTriggers?.components || []).length})</button>
+                  </div>
+                  <div class="flex-row">${renderItemChipList(d.angleTriggers?.components, compMap)}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="stack-sm">
+                <label style="font-weight:700;">Tips xếp bài khắc chế</label>
+                <textarea id="edTips" rows="2" placeholder="Mẹo né Sát Thủ, né khống chế...">${escapeHtml(d.positioningTips)}</textarea>
+              </div>
+              <div class="stack-sm">
+                <label style="font-weight:700;">Mã Team Planner (dán thẳng vào game)</label>
+                <div class="flex-row">
+                  <input id="edCode" type="text" value="${escapeHtml(d.teamPlannerCode)}" placeholder="Dán mã Team Planner tại đây..." style="flex:1;" />
+                  <button id="edCopyCodeInline" class="btn-sm btn-cyan">Copy</button>
+                </div>
+              </div>
+            </div>
+          `
+              : `<div class="muted" style="padding:36px;text-align:center;">Chọn một đội hình bên trái hoặc bấm <strong>"+ Thêm bài mới"</strong> để bắt đầu.</div>`
+          }
+        </div>
+      </div>
+    `;
+
+    // Left sidebar events
+    document.getElementById('metaNewComp').addEventListener('click', () => {
+      local.selectedId = null;
+      local.draft = createBlankComp();
+      render();
+    });
+
+    root.querySelectorAll('[data-meta-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        local.filterTag = btn.dataset.metaFilter;
+        render();
+      });
+    });
+
+    const ms = document.getElementById('metaSearchInput');
+    ms.addEventListener('input', (e) => {
+      local.search = e.target.value;
+      const pos = e.target.selectionStart;
+      render();
+      const next = document.getElementById('metaSearchInput');
+      if (next) {
+        next.focus();
+        next.setSelectionRange(pos, pos);
+      }
+    });
+
+    const delSamplesBtn = document.getElementById('metaDeleteSamples');
+    if (delSamplesBtn) {
+      delSamplesBtn.addEventListener('click', async () => {
+        const res = await apiJson('/api/comps/samples', { method: 'DELETE' });
+        window.TFT_HUB.state.comps = res.comps;
+        window.TFT_HUB.state.settings.samplesDismissed = true;
+        local.selectedId = null;
+        local.draft = null;
+        showToast('Đã xóa toàn bộ dữ liệu mẫu!', 'good');
+        render();
+      });
+    }
+
+    root.querySelectorAll('[data-meta-select]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const comp = comps.find((c) => c.id === el.dataset.metaSelect);
+        if (comp) {
+          local.selectedId = comp.id;
+          local.draft = cloneComp(comp);
+          render();
+        }
+      });
+    });
+
+    if (!d) return;
+
+    // Bind text inputs live to draft
+    const bindField = (id, setter) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('input', (e) => setter(e.target.value));
+    };
+    bindField('edName', (v) => (d.name = v));
+    bindField('edCondition', (v) => (d.condition = v));
+    bindField('edEarlyMid', (v) => (d.earlyMidFrame = v));
+    bindField('edTips', (v) => (d.positioningTips = v));
+    bindField('edCode', (v) => (d.teamPlannerCode = v));
+    document.getElementById('edTag').addEventListener('change', (e) => {
+      d.tag = e.target.value;
+    });
+
+    const cs = document.getElementById('edChampSearch');
+    cs.addEventListener('input', (e) => {
+      local.champSearch = e.target.value;
+      const pos = e.target.selectionStart;
+      render();
+      const next = document.getElementById('edChampSearch');
+      if (next) {
+        next.focus();
+        next.setSelectionRange(pos, pos);
+      }
+    });
+
+    document.getElementById('edClearBoard').addEventListener('click', () => {
+      d.board = [];
+      render();
+    });
+
+    // Drag & Drop from Champion Palette & between Hexes
+    root.querySelectorAll('[data-drag-champ]').forEach((tile) => {
+      tile.addEventListener('dragstart', (e) => {
+        e.dataTransfer.setData('application/json', JSON.stringify({ type: 'palette', championApiName: tile.dataset.dragChamp }));
+      });
+    });
+
+    root.querySelectorAll('.hex-cell').forEach((cell) => {
+      const r = Number(cell.dataset.hexRow);
+      const c = Number(cell.dataset.hexCol);
+
+      if (cell.dataset.hexChamp) {
+        cell.addEventListener('dragstart', (e) => {
+          e.dataTransfer.setData('application/json', JSON.stringify({ type: 'hex', fromRow: r, fromCol: c }));
+        });
+        cell.addEventListener('click', () => openHexCellModal(r, c));
+      }
+
+      cell.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        cell.classList.add('drag-over');
+      });
+      cell.addEventListener('dragleave', () => cell.classList.remove('drag-over'));
+      cell.addEventListener('drop', (e) => {
+        e.preventDefault();
+        cell.classList.remove('drag-over');
+        let payload;
+        try {
+          payload = JSON.parse(e.dataTransfer.getData('application/json'));
+        } catch {
+          return;
+        }
+        if (payload.type === 'palette') {
+          d.board = d.board.filter((u) => !(u.row === r && u.col === c));
+          d.board.push({ row: r, col: c, championApiName: payload.championApiName, items: [], isCarry: false });
+          render();
+        } else if (payload.type === 'hex') {
+          if (payload.fromRow === r && payload.fromCol === c) return;
+          const moving = d.board.find((u) => u.row === payload.fromRow && u.col === payload.fromCol);
+          const target = d.board.find((u) => u.row === r && u.col === c);
+          if (!moving) return;
+          if (target) {
+            target.row = payload.fromRow;
+            target.col = payload.fromCol;
+          }
+          moving.row = r;
+          moving.col = c;
+          render();
+        }
+      });
+    });
+
+    // Pickers
+    const completedList = gameData?.completedItems || [];
+    const equipList = dedupeByName([...completedList, ...(gameData?.artifacts || [])]);
+    document.getElementById('pickCarries').addEventListener('click', () =>
+      openMultiPicker({
+        title: 'Chọn Tướng chính (Carry / Chống chịu)',
+        candidates: champs,
+        selectedIds: d.carries,
+        onSave: (ids) => {
+          d.carries = ids;
+          render();
+        },
+      })
+    );
+    document.getElementById('pickBis').addEventListener('click', () =>
+      openMultiPicker({
+        title: 'Chọn Đồ chuẩn (BIS)',
+        candidates: equipList,
+        selectedIds: d.bisItems,
+        onSave: (ids) => {
+          d.bisItems = ids;
+          render();
+        },
+      })
+    );
+    document.getElementById('pickSlam').addEventListener('click', () =>
+      openMultiPicker({
+        title: 'Chọn Đồ lắp tạm giữ máu (Slam sớm)',
+        candidates: completedList,
+        selectedIds: d.slamItems,
+        onSave: (ids) => {
+          d.slamItems = ids;
+          render();
+        },
+      })
+    );
+    document.getElementById('pickTrigEmblems').addEventListener('click', () =>
+      openMultiPicker({
+        title: 'Chọn Ấn chốt bài',
+        candidates: gameData?.emblems || [],
+        selectedIds: d.angleTriggers?.emblems || [],
+        onSave: (ids) => {
+          d.angleTriggers = { ...(d.angleTriggers || {}), emblems: ids };
+          render();
+        },
+      })
+    );
+    document.getElementById('pickTrigArtifacts').addEventListener('click', () =>
+      openMultiPicker({
+        title: 'Chọn Tạo tác chốt bài',
+        candidates: gameData?.artifacts || [],
+        selectedIds: d.angleTriggers?.artifacts || [],
+        onSave: (ids) => {
+          d.angleTriggers = { ...(d.angleTriggers || {}), artifacts: ids };
+          render();
+        },
+      })
+    );
+    document.getElementById('pickTrigAugments').addEventListener('click', () =>
+      openMultiPicker({
+        title: 'Chọn Lõi nâng cấp chốt bài',
+        candidates: gameData?.augments || [],
+        selectedIds: d.angleTriggers?.augments || [],
+        onSave: (ids) => {
+          d.angleTriggers = { ...(d.angleTriggers || {}), augments: ids };
+          render();
+        },
+      })
+    );
+    document.getElementById('pickTrigComponents').addEventListener('click', () =>
+      openMultiPicker({
+        title: 'Chọn Mảnh trang bị ưu tiên',
+        candidates: gameData?.components || [],
+        selectedIds: d.angleTriggers?.components || [],
+        onSave: (ids) => {
+          d.angleTriggers = { ...(d.angleTriggers || {}), components: ids };
+          render();
+        },
+      })
+    );
+
+    // Copy, Save, Delete
+    const doCopy = () => {
+      if (!d.teamPlannerCode?.trim()) {
+        showToast('Hãy dán Mã Team Planner vào ô bên dưới trước khi copy.', 'danger');
+        return;
+      }
+      copyText(d.teamPlannerCode.trim(), 'Đã copy Mã Team Planner!');
+    };
+    document.getElementById('edCopyCode').addEventListener('click', doCopy);
+    document.getElementById('edCopyCodeInline').addEventListener('click', doCopy);
+
+    document.getElementById('edSave').addEventListener('click', async () => {
+      try {
+        if (!d.name.trim()) {
+          showToast('Vui lòng nhập tên đội hình.', 'danger');
+          return;
+        }
+        if (d.id) {
+          const saved = await apiJson(`/api/comps/${encodeURIComponent(d.id)}`, {
+            method: 'PUT',
+            body: JSON.stringify({ ...d, isSample: false }),
+          });
+          const idx = window.TFT_HUB.state.comps.findIndex((c) => c.id === d.id);
+          if (idx !== -1) window.TFT_HUB.state.comps[idx] = saved;
+          local.draft = cloneComp(saved);
+        } else {
+          const created = await apiJson('/api/comps', {
+            method: 'POST',
+            body: JSON.stringify({ ...d, isSample: false }),
+          });
+          window.TFT_HUB.state.comps.unshift(created);
+          local.selectedId = created.id;
+          local.draft = cloneComp(created);
+        }
+        showToast('Đã lưu giáo án thành công!', 'good');
+        render();
+      } catch (err) {
+        showToast(err.message, 'danger');
+      }
+    });
+
+    const delBtn = document.getElementById('edDelete');
+    if (delBtn) {
+      delBtn.addEventListener('click', async () => {
+        const res = await apiJson(`/api/comps/${encodeURIComponent(d.id)}`, { method: 'DELETE' });
+        window.TFT_HUB.state.comps = res.comps;
+        local.selectedId = null;
+        local.draft = null;
+        showToast('Đã xóa đội hình.', 'good');
+        render();
+      });
+    }
+  }
+
+  window.TFT_HUB.tabs.meta = { render };
+})();
