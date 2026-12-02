@@ -70,10 +70,12 @@ async function ensureSamplesIfNeeded(gameData) {
     return comps;
   }
   const validChampIds = new Set(gameData.champions.map((c) => c.apiName));
+  const hasPlannerCodes = gameData.champions.some((c) => Boolean(c.plannerCode));
   const needsLiveUpgrade =
     comps.length === 0 ||
     comps.every((c) => c.isSample && !c.isMetaSynced) ||
-    comps.some((c) => c.isSample && (c.board || []).some((u) => !validChampIds.has(u.championApiName)));
+    comps.some((c) => c.isSample && (c.board || []).some((u) => !validChampIds.has(u.championApiName))) ||
+    (hasPlannerCodes && comps.some((c) => c.isMetaSynced && !c.teamPlannerCode));
 
   if (!needsLiveUpgrade) {
     return comps;

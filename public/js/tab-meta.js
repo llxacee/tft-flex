@@ -31,6 +31,9 @@
         return;
       }
     }
+    if (local.draft && local.draft.id === null) {
+      return;
+    }
     if (comps.length > 0) {
       local.selectedId = comps[0].id;
       local.draft = cloneComp(comps[0]);
@@ -248,8 +251,20 @@
     ensureSelection();
 
     const { comps, gameData } = window.TFT_HUB.state;
-    const { escapeHtml, normalizeVi, iconUrl, costClass, tipAttrs, getGameMaps, copyText, showToast, apiJson } =
-      window.TFT_HUB.helpers;
+    const {
+      escapeHtml,
+      normalizeVi,
+      iconUrl,
+      costClass,
+      tipAttrs,
+      getGameMaps,
+      copyText,
+      showToast,
+      apiJson,
+      encodeTeamPlannerCode,
+      decodeTeamPlannerCode,
+      buildSmartBoardFromChampions,
+    } = window.TFT_HUB.helpers;
     const { champMap, allItemsMap, emblemMap, artifactMap, augMap, compMap } = getGameMaps();
 
     const hasSamples = comps.some((c) => c.isSample);
@@ -577,10 +592,14 @@
                 <textarea id="edTips" rows="2" placeholder="Mẹo né Sát Thủ, né khống chế...">${escapeHtml(d.positioningTips)}</textarea>
               </div>
               <div class="stack-sm">
-                <label style="font-weight:700;">Mã Team Planner (dán thẳng vào game)</label>
+                <label style="font-weight:700;">Mã Team Planner (dán vào đây để nạp lên bàn cờ, hoặc copy sang game)</label>
                 <div class="flex-row">
-                  <input id="edCode" type="text" value="${escapeHtml(d.teamPlannerCode)}" placeholder="Dán mã Team Planner tại đây..." style="flex:1;" />
-                  <button id="edCopyCodeInline" class="btn-sm btn-cyan">Copy</button>
+                  <input id="edCode" type="text" value="${escapeHtml(d.teamPlannerCode)}" placeholder="Dán mã Team Planner từ game vào đây (VD: 023e9...TFTSet19)..." style="flex:1;min-width:190px;" />
+                  <button id="edCopyCodeInline" class="btn-sm btn-cyan">📋 Copy</button>
+                </div>
+                <div class="flex-row">
+                  <button id="edImportCode" class="btn-sm btn-primary" title="Giải mã và tự xếp các tướng lên bàn cờ">📥 Nạp tướng từ mã</button>
+                  <button id="edGenCode" class="btn-sm" title="Tạo mã Team Planner mới từ bàn cờ hiện tại">⚡ Tạo mã từ bàn cờ</button>
                 </div>
               </div>
             </div>
@@ -830,13 +849,71 @@
       })
     );
 
-    // Copy, Save, Delete
-    const doCopy = () => {
-      if (!d.teamPlannerCode?.trim()) {
-        showToast('Hãy dán Mã Team Planner vào ô bên dưới trước khi copy.', 'danger');
+    // Team Planner import / generate / paste / copy, Save, Delete
+    const importFromPlannerCode = (silentOnBoardNonEmpty = false) => {
+      const res = decodeTeamPlannerCode(d.teamPlannerCode);
+      if (!res.ok) {
+        if (!silentOnBoardNonEmpty) showToast(res.error, 'danger');
         return;
       }
-      copyText(d.teamPlannerCode.trim(), 'Đã copy Mã Team Planner!');
+      d.board = buildSmartBoardFromChampions(res.champions);
+      if (!d.carries?.length) {
+        d.carries = res.champions
+          .slice()
+          .sort((a, b) => (Number(b.cost) || 1) - (Number(a.cost) || 1))
+          .slice(0, 2)
+          .map((c) => c.apiName);
+      }
+      const normalized = encodeTeamPlannerCode(res.champions.map((c) => c.apiName));
+      if (normalized) d.teamPlannerCode = normalized;
+      render();
+      showToast(`Đã nạp ${res.champions.length} tướng từ Mã Team Planner lên bàn cờ!`, 'good');
+    };
+
+    const edCodeEl = document.getElementById('edCode');
+    if (edCodeEl) {
+      edCodeEl.addEventListener('paste', () => {
+        setTimeout(() => {
+          d.teamPlannerCode = edCodeEl.value.trim();
+          if ((d.board || []).length === 0) {
+            importFromPlannerCode(false);
+          } else {
+            const check = decodeTeamPlannerCode(d.teamPlannerCode);
+            if (check.ok) {
+              showToast(`Đã dán mã (${check.champions.length} tướng) — bấm "📥 Nạp tướng từ mã" để xếp lên bàn cờ!`, 'info');
+            }
+          }
+        }, 0);
+      });
+    }
+
+    document.getElementById('edImportCode').addEventListener('click', () => importFromPlannerCode(false));
+
+    document.getElementById('edGenCode').addEventListener('click', () => {
+      const code = encodeTeamPlannerCode((d.board || []).map((u) => u.championApiName));
+      if (!code) {
+        showToast('Hãy kéo ít nhất 1 tướng lên bàn cờ trước khi tạo mã.', 'danger');
+        return;
+      }
+      d.teamPlannerCode = code;
+      if (edCodeEl) edCodeEl.value = code;
+      showToast('Đã tạo Mã Team Planner chuẩn từ bàn cờ!', 'good');
+    });
+
+    const doCopy = () => {
+      let code = (d.teamPlannerCode || '').trim();
+      if (!code && (d.board || []).length > 0) {
+        code = encodeTeamPlannerCode(d.board.map((u) => u.championApiName));
+        if (code) {
+          d.teamPlannerCode = code;
+          if (edCodeEl) edCodeEl.value = code;
+        }
+      }
+      if (!code) {
+        showToast('Hãy xếp tướng lên bàn cờ hoặc dán Mã Team Planner trước khi copy.', 'danger');
+        return;
+      }
+      copyText(code, 'Đã copy Mã Team Planner (dán thẳng vào game)!');
     };
     document.getElementById('edCopyCode').addEventListener('click', doCopy);
     document.getElementById('edCopyCodeInline').addEventListener('click', doCopy);
@@ -846,6 +923,9 @@
         if (!d.name.trim()) {
           showToast('Vui lòng nhập tên đội hình.', 'danger');
           return;
+        }
+        if (!d.teamPlannerCode?.trim() && (d.board || []).length > 0) {
+          d.teamPlannerCode = encodeTeamPlannerCode(d.board.map((u) => u.championApiName));
         }
         if (d.id) {
           const saved = await apiJson(`/api/comps/${encodeURIComponent(d.id)}`, {

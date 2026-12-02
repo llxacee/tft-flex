@@ -160,7 +160,7 @@
       bisItems: [],
       slamItems: [],
       positioningTips: 'Ưu tiên giữ nguyên các tướng kích hệ trên sân, linh hoạt đảo góc chủ lực theo lobby.',
-      teamPlannerCode: '',
+      teamPlannerCode: window.TFT_HUB.helpers.encodeTeamPlannerCode(allUnits.map((c) => c.apiName)),
     };
 
     try {
@@ -449,6 +449,7 @@
                             <span class="patch-pill" style="color:#fde047;">
                               🪙 Mua thêm: <strong>${sol.summary.addedGoldCost} vàng</strong> (${sol.summary.addedCount} tướng)
                             </span>
+                            <button class="btn-sm btn-cyan" data-gt-copy="${idx}">📋 Copy Mã</button>
                             <button class="btn-sm btn-primary" data-gt-save="${idx}">💾 Lưu thành Giáo án</button>
                           </div>
                         </div>
@@ -673,6 +674,21 @@
     );
 
     document.getElementById('gtRunSolver').addEventListener('click', runSolver);
+
+    root.querySelectorAll('[data-gt-copy]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const idx = Number(b.dataset.gtCopy);
+        const sol = solData?.results?.[idx];
+        if (!sol) return;
+        const unitApis = [...sol.lockedChampions, ...sol.addedChampions].map((c) => c.apiName);
+        const code = window.TFT_HUB.helpers.encodeTeamPlannerCode(unitApis);
+        if (!code) {
+          window.TFT_HUB.helpers.showToast('Không thể tạo Mã Team Planner cho phương án này.', 'danger');
+          return;
+        }
+        window.TFT_HUB.helpers.copyText(code, `Đã copy Mã Team Planner (Phương án #${idx + 1})!`);
+      })
+    );
 
     root.querySelectorAll('[data-gt-save]').forEach((b) =>
       b.addEventListener('click', () => {

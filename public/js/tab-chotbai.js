@@ -307,11 +307,14 @@
     root.querySelectorAll('[data-cb-copy]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const comp = window.TFT_HUB.state.comps.find((c) => c.id === btn.dataset.cbCopy);
-        if (!comp?.teamPlannerCode) {
-          window.TFT_HUB.helpers.showToast('Bài này chưa có Mã Team Planner.', 'danger');
+        const code =
+          (comp?.teamPlannerCode || '').trim() ||
+          window.TFT_HUB.helpers.encodeTeamPlannerCode((comp?.board || []).map((u) => u.championApiName));
+        if (!code) {
+          window.TFT_HUB.helpers.showToast('Bài này chưa có tướng hoặc Mã Team Planner.', 'danger');
           return;
         }
-        copyText(comp.teamPlannerCode, `Đã copy Mã Team Planner của "${comp.name}"!`);
+        copyText(code, `Đã copy Mã Team Planner của "${comp.name}"!`);
       });
     });
 

@@ -126,6 +126,125 @@ function getGameMaps() {
   return { champMap, compMap, completedMap, emblemMap, artifactMap, radiantMap, augMap, augByName, traitByName, allItemsMap };
 }
 
+function encodeTeamPlannerCode(champApiNames) {
+  const gd = window.TFT_HUB.state.gameData || {};
+  const { champMap } = getGameMaps();
+  const slots = [];
+  const seen = new Set();
+  for (const api of champApiNames || []) {
+    if (seen.has(api)) continue;
+    seen.add(api);
+    const ch = champMap.get(api);
+    const hex = String(ch?.plannerCode || '').trim().toLowerCase();
+    if (/^[0-9a-f]{3}$/.test(hex)) {
+      slots.push(hex);
+      if (slots.length >= 10) break;
+    }
+  }
+  if (!slots.length) return '';
+  while (slots.length < 10) slots.push('000');
+  return `02${slots.join('')}${gd.setMutator || 'TFTSet19'}`;
+}
+
+function decodeTeamPlannerCode(rawCode) {
+  const clean = String(rawCode || '').replace(/\s+/g, '');
+  if (!clean) {
+    return { ok: false, error: 'Vui lòng dán Mã Team Planner vào ô trước.' };
+  }
+  const m = clean.match(/^02([0-9a-f]{3,60})(TFTSet\d+)$/i);
+  if (!m) {
+    return {
+      ok: false,
+      error: 'Mã Team Planner chưa đúng định dạng Riot (phải bắt đầu bằng 02 và kết thúc bằng TFTSet19).',
+    };
+  }
+  const bodyHex = m[1].toLowerCase();
+  const codeSet = m[2];
+  const gd = window.TFT_HUB.state.gameData || {};
+  const currentSet = gd.setMutator || 'TFTSet19';
+  if (codeSet.toLowerCase() !== currentSet.toLowerCase()) {
+    return {
+      ok: false,
+      error: `Mã này thuộc mùa khác (${codeSet}), không dùng được cho ${gd.setName || currentSet}.`,
+    };
+  }
+  if (bodyHex.length % 3 !== 0) {
+    return { ok: false, error: 'Độ dài Mã Team Planner bị thiếu hoặc sai ký tự.' };
+  }
+
+  const byCode = new Map();
+  for (const ch of gd.champions || []) {
+    const code = String(ch.plannerCode || '').trim().toLowerCase();
+    if (/^[0-9a-f]{3}$/.test(code) && !byCode.has(code)) {
+      byCode.set(code, ch);
+    }
+  }
+
+  const champions = [];
+  const seenApi = new Set();
+  let unknownCount = 0;
+  for (let i = 0; i < bodyHex.length; i += 3) {
+    const chunk = bodyHex.slice(i, i + 3);
+    if (chunk === '000') continue;
+    const ch = byCode.get(chunk);
+    if (ch) {
+      if (!seenApi.has(ch.apiName)) {
+        seenApi.add(ch.apiName);
+        champions.push(ch);
+      }
+    } else {
+      unknownCount += 1;
+    }
+  }
+
+  if (!champions.length) {
+    return {
+      ok: false,
+      error: 'Không nhận diện được tướng nào từ mã này (có thể mã rỗng hoặc của mùa cũ).',
+    };
+  }
+
+  return { ok: true, champions, setMutator: codeSet, unknownCount };
+}
+
+function buildSmartBoardFromChampions(champions) {
+  const fCols = [2, 4, 1, 5, 3, 0, 6];
+  const bCols = [0, 6, 3, 1, 5, 2, 4];
+  const frontline = [];
+  const backline = [];
+  for (const c of champions || []) {
+    const range = Number(c?.stats?.range) || 1;
+    if (range <= 2 || /Tank/i.test(c?.role || '')) {
+      frontline.push(c);
+    } else {
+      backline.push(c);
+    }
+  }
+  const topCarry =
+    [...(champions || [])].sort((a, b) => (Number(b.cost) || 1) - (Number(a.cost) || 1))[0]?.apiName || '';
+
+  const board = [];
+  frontline.forEach((u, i) => {
+    board.push({
+      row: i < 7 ? (i < 4 ? 0 : 1) : 1,
+      col: fCols[i % fCols.length],
+      championApiName: u.apiName,
+      items: [],
+      isCarry: u.apiName === topCarry,
+    });
+  });
+  backline.forEach((u, i) => {
+    board.push({
+      row: i < 4 ? 3 : 2,
+      col: bCols[i % bCols.length],
+      championApiName: u.apiName,
+      items: [],
+      isCarry: u.apiName === topCarry,
+    });
+  });
+  return board;
+}
+
 function trimBrief(text, maxLen = 250) {
   const s = String(text || '').trim();
   if (s.length <= maxLen) return s;
@@ -698,6 +817,9 @@ window.TFT_HUB.helpers = {
   switchTab,
   triggerCooldownModal,
   openSettingsModal,
+  encodeTeamPlannerCode,
+  decodeTeamPlannerCode,
+  buildSmartBoardFromChampions,
 };
 
 document.addEventListener('DOMContentLoaded', bootstrap);
