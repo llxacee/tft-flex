@@ -251,6 +251,7 @@
     const {
       escapeHtml,
       iconUrl,
+      tipAttrs,
       showToast,
       apiJson,
       renderTuHuyetBar,
@@ -269,7 +270,9 @@
 
     const totalGames = matches.length;
     const top4Count = matches.filter((m) => Number(m.rank) <= 4).length;
-    const avgRank = totalGames ? (matches.reduce((acc, m) => acc + Number(m.rank), 0) / totalGames).toFixed(2) : '—';
+    const avgRankNum = totalGames ? matches.reduce((acc, m) => acc + Number(m.rank), 0) / totalGames : null;
+    const avgRank = avgRankNum !== null ? avgRankNum.toFixed(2) : '—';
+    const avpColor = avgRankNum === null ? '#f7d774' : avgRankNum <= 4.2 ? '#6ee7b7' : avgRankNum <= 4.7 ? '#f7d774' : '#fda4af';
     const bot4Matches = matches.filter((m) => Number(m.rank) >= 6);
 
     root.innerHTML = `
@@ -318,7 +321,7 @@
                       const val = local.augments[idx];
                       const augObj = augByName.get(val);
                       return `
-                        <button class="btn-sm" data-cn-aug="${idx}" style="flex:1;min-width:90px;display:flex;align-items:center;gap:5px;justify-content:center;">
+                        <button class="btn-sm" data-cn-aug="${idx}" ${augObj ? tipAttrs('augment', augObj.apiName) : ''} style="flex:1;min-width:90px;display:flex;align-items:center;gap:5px;justify-content:center;">
                           ${augObj ? `<img src="${iconUrl(augObj.iconPath, augObj.name)}" style="width:18px;height:18px;border-radius:4px;" />` : ''}
                           <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(val || `Lõi ${idx + 1}`)}</span>
                         </button>
@@ -463,8 +466,8 @@
                 <div class="kpi-value" style="color:#6ee7b7;">${totalGames ? Math.round((top4Count / totalGames) * 100) : 0}%</div>
               </div>
               <div class="kpi-card">
-                <div class="muted">Hạng trung bình</div>
-                <div class="kpi-value" style="color:#fde047;">${avgRank}</div>
+                <div class="muted">AVP (Hạng TB)</div>
+                <div class="kpi-value" style="color:${avpColor};">${avgRank}</div>
               </div>
             </div>
 

@@ -170,7 +170,8 @@
   function render() {
     const root = document.getElementById('tab-tier');
     if (!root) return;
-    const { escapeHtml, normalizeVi, iconUrl, costClass } = window.TFT_HUB.helpers;
+    const { escapeHtml, normalizeVi, iconUrl, costClass, tipAttrs } = window.TFT_HUB.helpers;
+    const tipType = local.category === 'champions' ? 'champion' : local.category === 'augments' ? 'augment' : 'item';
 
     const catalog = getCatalog(local.category);
     const catMap = window.TFT_HUB.state.tiers[local.category] || {};
@@ -218,8 +219,8 @@
                     ? grouped[tier]
                         .map(
                           ({ item, note }) => `
-                      <div class="tier-card-item ${item.cost ? costClass(item.cost) : ''}" draggable="true" data-tr-item="${escapeHtml(item.apiName)}" title="Bấm để đổi hạng hoặc thêm ghi chú">
-                        <img src="${iconUrl(item.iconPath, item.name)}" />
+                      <div class="tier-card-item ${item.cost ? costClass(item.cost) : ''}" draggable="true" data-tr-item="${escapeHtml(item.apiName)}" ${tipAttrs(tipType, item.apiName)}>
+                        <img class="${item.cost ? costClass(item.cost) : ''}" src="${iconUrl(item.iconPath, item.name)}" />
                         <div>
                           <div style="font-size:12.5px;font-weight:700;">${escapeHtml(item.name)}</div>
                           ${note ? `<div class="tier-card-note">${escapeHtml(note)}</div>` : ''}
@@ -262,8 +263,8 @@
               .slice(0, 180)
               .map(
                 (it) => `
-              <div class="icon-tile ${it.cost ? costClass(it.cost) : ''}" draggable="true" data-tr-item="${escapeHtml(it.apiName)}" title="${escapeHtml(it.desc || it.name)}">
-                <img src="${iconUrl(it.iconPath, it.name)}" loading="lazy" />
+              <div class="icon-tile ${it.cost ? costClass(it.cost) : ''}" draggable="true" data-tr-item="${escapeHtml(it.apiName)}" ${tipAttrs(tipType, it.apiName)}>
+                <img class="${it.cost ? costClass(it.cost) : ''}" src="${iconUrl(it.iconPath, it.name)}" loading="lazy" />
                 <span>${escapeHtml(it.name)}</span>
               </div>
             `

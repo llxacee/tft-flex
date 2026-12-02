@@ -84,7 +84,7 @@
   function render() {
     const root = document.getElementById('tab-chotbai');
     if (!root) return;
-    const { escapeHtml, normalizeVi, iconUrl, costClass, getGameMaps, copyText, switchTab } = window.TFT_HUB.helpers;
+    const { escapeHtml, normalizeVi, iconUrl, costClass, tipAttrs, getGameMaps, copyText, switchTab } = window.TFT_HUB.helpers;
     const { champMap, emblemMap, artifactMap, augMap, compMap, completedMap } = getGameMaps();
 
     const categories = [
@@ -140,7 +140,7 @@
                   ${selectedChips
                     .map(
                       (s) => `
-                    <button class="btn-sm" data-cb-remove="${s.cat}:${escapeHtml(s.id)}" style="display:inline-flex;align-items:center;gap:5px;border-color:var(--accent-gold);">
+                    <button class="btn-sm" data-cb-remove="${s.cat}:${escapeHtml(s.id)}" ${tipAttrs(s.cat === 'augments' ? 'augment' : 'item', s.id)} style="display:inline-flex;align-items:center;gap:5px;border-color:var(--accent-gold);">
                       <img src="${iconUrl(s.obj.iconPath, s.obj.name)}" style="width:18px;height:18px;border-radius:4px;" />
                       <span>${escapeHtml(s.obj.name)} ×</span>
                     </button>
@@ -158,8 +158,9 @@
                     .slice(0, 140)
                     .map((it) => {
                       const isSel = local.selected[local.category].has(it.apiName);
+                      const tipType = local.category === 'augments' ? 'augment' : 'item';
                       return `
-                        <div class="icon-tile ${isSel ? 'selected' : ''}" data-cb-pick="${escapeHtml(it.apiName)}" title="${escapeHtml(it.desc || it.name)}">
+                        <div class="icon-tile ${isSel ? 'selected' : ''}" data-cb-pick="${escapeHtml(it.apiName)}" ${tipAttrs(tipType, it.apiName)}>
                           <img src="${iconUrl(it.iconPath, it.name)}" loading="lazy" alt="${escapeHtml(it.name)}" />
                           <span>${escapeHtml(it.name)}</span>
                         </div>
@@ -191,7 +192,7 @@
                         .filter(Boolean)
                         .map(
                           (c) => `
-                          <div style="display:inline-flex;align-items:center;gap:6px;background:var(--bg-root);padding:3px 8px 3px 3px;border-radius:8px;border:1px solid var(--border-subtle);">
+                          <div ${tipAttrs('champion', c.apiName)} style="display:inline-flex;align-items:center;gap:6px;background:var(--bg-root);padding:3px 8px 3px 3px;border-radius:8px;border:1px solid var(--border-subtle);">
                             <img class="champ-avatar ${costClass(c.cost)}" style="width:30px;height:30px;" src="${iconUrl(c.iconPath, c.name)}" />
                             <span style="font-size:12px;font-weight:700;">${escapeHtml(c.name)}</span>
                           </div>
@@ -203,7 +204,7 @@
                         .map((id) => completedMap.get(id))
                         .filter(Boolean)
                         .map(
-                          (it) => `<img class="item-icon-sm" src="${iconUrl(it.iconPath, it.name)}" title="${escapeHtml(it.name)}" />`
+                          (it) => `<img class="item-icon-sm" ${tipAttrs('item', it.apiName)} src="${iconUrl(it.iconPath, it.name)}" />`
                         )
                         .join('');
 

@@ -180,7 +180,7 @@
   function render() {
     const root = document.getElementById('tab-giaitoche');
     if (!root) return;
-    const { escapeHtml, normalizeVi, iconUrl, costClass, getGameMaps } = window.TFT_HUB.helpers;
+    const { escapeHtml, normalizeVi, iconUrl, costClass, tipAttrs, getGameMaps } = window.TFT_HUB.helpers;
     const gd = window.TFT_HUB.state.gameData || {};
     const { champMap } = getGameMaps();
 
@@ -213,11 +213,11 @@
     root.innerHTML = `
       <div class="stack-md">
         <!-- Khung nhắc luật Thứ Hạng Tộc Hệ -->
-        <div class="card" style="background: linear-gradient(90deg, rgba(234,179,8,0.12), rgba(6,182,212,0.08)); border-color: rgba(234,179,8,0.4); padding:12px 16px;">
+        <div class="card" style="background: linear-gradient(90deg, rgba(226,180,75,0.12), rgba(6,182,212,0.08)); border-color: rgba(226,180,75,0.42); padding:12px 16px;">
           <div class="flex-row" style="align-items:flex-start;">
             ${
               thuHangAug
-                ? `<img src="${iconUrl(thuHangAug.iconPath, thuHangAug.name)}" style="width:42px;height:42px;border-radius:8px;border:1px solid var(--accent-gold);flex-shrink:0;" />`
+                ? `<img ${tipAttrs('augment', thuHangAug.apiName)} src="${iconUrl(thuHangAug.iconPath, thuHangAug.name)}" style="width:44px;height:44px;border-radius:9px;border:1px solid var(--accent-gold);flex-shrink:0;" />`
                 : ''
             }
             <div>
@@ -277,8 +277,8 @@
                         .filter(Boolean)
                         .map(
                           (c) => `
-                          <button class="btn-sm" data-gt-unlock="${escapeHtml(c.apiName)}" style="display:inline-flex;align-items:center;gap:5px;border-color:var(--accent-gold);">
-                            <img src="${iconUrl(c.iconPath, c.name)}" style="width:18px;height:18px;border-radius:4px;" />
+                          <button class="btn-sm" data-gt-unlock="${escapeHtml(c.apiName)}" ${tipAttrs('champion', c.apiName)} style="display:inline-flex;align-items:center;gap:5px;border-color:var(--accent-gold);">
+                            <img class="${costClass(c.cost)}" src="${iconUrl(c.iconPath, c.name)}" style="width:20px;height:20px;border-radius:4px;border:2px solid transparent;" />
                             <span>${escapeHtml(c.name)} ×</span>
                           </button>
                         `
@@ -303,8 +303,8 @@
                   .map((c) => {
                     const isLocked = local.lockedIds.has(c.apiName);
                     return `
-                      <div class="icon-tile ${costClass(c.cost)} ${isLocked ? 'selected' : ''}" data-gt-lock="${escapeHtml(c.apiName)}" title="${escapeHtml(c.name)} (${c.cost}v • ${c.traits.join(', ')})">
-                        <img src="${iconUrl(c.iconPath, c.name)}" loading="lazy" />
+                      <div class="icon-tile ${costClass(c.cost)} ${isLocked ? 'selected' : ''}" data-gt-lock="${escapeHtml(c.apiName)}" ${tipAttrs('champion', c.apiName)}>
+                        <img class="${costClass(c.cost)}" src="${iconUrl(c.iconPath, c.name)}" loading="lazy" />
                         <span>${escapeHtml(c.name)} (${c.cost}v)</span>
                       </div>
                     `;
@@ -353,7 +353,7 @@
                     const cnt = local.bonusTraits[tr.name] || 0;
                     const ic = findEmblemIconForTrait(tr, emblems);
                     return `
-                      <div class="icon-tile ${cnt > 0 ? 'selected' : ''}" data-gt-add-trait="${escapeHtml(tr.name)}" title="Bấm để +1 ${escapeHtml(tr.name)} (chuột phải để -1)">
+                      <div class="icon-tile ${cnt > 0 ? 'selected' : ''}" data-gt-add-trait="${escapeHtml(tr.name)}" ${tipAttrs('trait', tr.name)}>
                         <img src="${iconUrl(ic, tr.name)}" loading="lazy" />
                         <span>${escapeHtml(tr.name)}${cnt > 0 ? ` (+${cnt})` : ''}</span>
                       </div>
@@ -420,7 +420,7 @@
           </div>
 
           <!-- CỘT PHẢI: TOP 3 PHƯƠNG ÁN -->
-          <div class="card stack-md">
+          <div class="card stack-md solver-results-sticky">
             <div class="card-title">
               <span>🏆 Top 3 phương án tốt nhất</span>
               ${
@@ -458,7 +458,7 @@
                           ${sol.activeTraits
                             .map(
                               (t) => `
-                            <span class="trait-badge trait-tier-${t.tier}" title="${TIER_LABEL_VI[t.tier] || ''}">
+                            <span class="trait-badge trait-tier-${t.tier}" ${tipAttrs('trait', t.name)}>
                               <img src="${iconUrl(t.iconPath, t.name)}" />
                               <span>${escapeHtml(t.name)} ${t.count}/${t.minUnits}</span>
                               <span style="opacity:0.85;font-size:11px;">(${TIER_LABEL_VI[t.tier] || ''})</span>
@@ -477,10 +477,10 @@
                                   ${sol.lockedChampions
                                     .map(
                                       (c) => `
-                                    <div class="solver-champ-card">
+                                    <div class="solver-champ-card" ${tipAttrs('champion', c.apiName)}>
                                       <span class="solver-champ-cost">${c.cost}v</span>
                                       <img class="${costClass(c.cost)}" src="${iconUrl(c.iconPath, c.name)}" />
-                                      <div class="solver-champ-name" title="${escapeHtml(c.name)}">${escapeHtml(c.name)}</div>
+                                      <div class="solver-champ-name">${escapeHtml(c.name)}</div>
                                       <div class="solver-champ-traits">${escapeHtml(c.traits.join(' • '))}</div>
                                     </div>
                                   `
@@ -502,10 +502,10 @@
                                   ${sol.addedChampions
                                     .map(
                                       (c) => `
-                                    <div class="solver-champ-card">
+                                    <div class="solver-champ-card" ${tipAttrs('champion', c.apiName)}>
                                       <span class="solver-champ-cost">${c.cost}v</span>
                                       <img class="${costClass(c.cost)}" src="${iconUrl(c.iconPath, c.name)}" />
-                                      <div class="solver-champ-name" title="${escapeHtml(c.name)}">${escapeHtml(c.name)}</div>
+                                      <div class="solver-champ-name">${escapeHtml(c.name)}</div>
                                       <div class="solver-champ-traits">${escapeHtml(c.traits.join(' • '))}</div>
                                     </div>
                                   `

@@ -44,11 +44,17 @@ function showToast(message, type = 'info') {
   const container = document.getElementById('toastContainer');
   const el = document.createElement('div');
   el.className = `toast ${type}`;
-  el.textContent = message;
+  const prefix = type === 'good' ? '✓ ' : type === 'danger' ? '⚠ ' : '✦ ';
+  el.textContent = prefix + message;
   container.appendChild(el);
   setTimeout(() => {
     el.remove();
   }, 3200);
+}
+
+function tipAttrs(type, id) {
+  if (!type || !id) return '';
+  return `data-tip-type="${escapeHtml(type)}" data-tip-id="${escapeHtml(id)}"`;
 }
 
 async function copyText(text, successMsg = 'Đã sao chép vào bộ nhớ tạm!') {
@@ -101,8 +107,164 @@ function getGameMaps() {
   const emblemMap = new Map((gd.emblems || []).map((i) => [i.apiName, i]));
   const artifactMap = new Map((gd.artifacts || []).map((i) => [i.apiName, i]));
   const augMap = new Map((gd.augments || []).map((a) => [a.apiName, a]));
+  const augByName = new Map((gd.augments || []).map((a) => [a.name, a]));
+  const traitByName = new Map((gd.traits || []).map((t) => [t.name, t]));
   const allItemsMap = new Map([...compMap, ...completedMap, ...emblemMap, ...artifactMap]);
-  return { champMap, compMap, completedMap, emblemMap, artifactMap, augMap, allItemsMap };
+  return { champMap, compMap, completedMap, emblemMap, artifactMap, augMap, augByName, traitByName, allItemsMap };
+}
+
+function buildTooltipHtml(type, id) {
+  const { champMap, augMap, augByName, traitByName, allItemsMap } = getGameMaps();
+  const tierNames = { bronze: 'Đồng', silver: 'Bạc', gold: 'Vàng', prismatic: 'Kim Cương', unique: 'Độc nhất' };
+
+  if (type === 'champion') {
+    const c = champMap.get(id);
+    if (!c) return '';
+    const traitPills = (c.traits || []).map((t) => `<span class="tft-tip-pill">${escapeHtml(t)}</span>`).join('');
+    return `
+      <div class="tft-tip-head">
+        <img class="tft-tip-icon ${costClass(c.cost)}" src="${iconUrl(c.iconPath, c.name)}" />
+        <div>
+          <div class="tft-tip-title">${escapeHtml(c.name)}</div>
+          <div class="tft-tip-sub">
+            <span class="tft-tip-pill" style="color:#fde047;">${c.cost} Vàng</span>
+            ${traitPills}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  if (type === 'item') {
+    const it = allItemsMap.get(id);
+    if (!it) return '';
+    let recipeHtml = '';
+    if (Array.isArray(it.composition) && it.composition.length === 2) {
+      const comps = it.composition.map((cid) => allItemsMap.get(cid)).filter(Boolean);
+      if (comps.length === 2) {
+        recipeHtml = `
+          <div class="tft-tip-recipe">
+            <span>Ghép từ:</span>
+            <img src="${iconUrl(comps[0].iconPath, comps[0].name)}" />
+            <span>+</span>
+            <img src="${iconUrl(comps[1].iconPath, comps[1].name)}" />
+            <span>(${escapeHtml(comps[0].name)} + ${escapeHtml(comps[1].name)})</span>
+          </div>
+        `;
+      }
+    }
+    return `
+      <div class="tft-tip-head">
+        <img class="tft-tip-icon" src="${iconUrl(it.iconPath, it.name)}" />
+        <div>
+          <div class="tft-tip-title">${escapeHtml(it.name)}</div>
+        </div>
+      </div>
+      ${it.desc ? `<div class="tft-tip-desc">${escapeHtml(it.desc)}</div>` : ''}
+      ${recipeHtml}
+    `;
+  }
+
+  if (type === 'augment') {
+    const aug = augMap.get(id) || augByName.get(id);
+    if (!aug) return '';
+    return `
+      <div class="tft-tip-head">
+        <img class="tft-tip-icon" src="${iconUrl(aug.iconPath, aug.name)}" />
+        <div>
+          <div class="tft-tip-title">${escapeHtml(aug.name)}</div>
+          <div class="tft-tip-sub"><span class="tft-tip-pill">Lõi nâng cấp</span></div>
+        </div>
+      </div>
+      ${aug.desc ? `<div class="tft-tip-desc">${escapeHtml(aug.desc)}</div>` : ''}
+    `;
+  }
+
+  if (type === 'trait') {
+    const tr = traitByName.get(id);
+    if (!tr) return '';
+    const bpText = (tr.effects || [])
+      .map((e) => `${e.minUnits} (${tierNames[e.tier] || ''})`)
+      .join(' • ');
+    const cleanTraitDesc = String(tr.desc || '')
+      .replace(/%i:[^%]+%/g, '')
+      .replace(/\(\?\)/g, '•')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return `
+      <div class="tft-tip-head">
+        <img class="tft-tip-icon" src="${iconUrl(tr.iconPath, tr.name)}" />
+        <div>
+          <div class="tft-tip-title">${escapeHtml(tr.name)}</div>
+          ${bpText ? `<div class="tft-tip-sub"><span class="tft-tip-pill">${escapeHtml(bpText)}</span></div>` : ''}
+        </div>
+      </div>
+      ${cleanTraitDesc ? `<div class="tft-tip-desc">${escapeHtml(cleanTraitDesc)}</div>` : ''}
+    `;
+  }
+
+  return '';
+}
+
+function initHoverTooltip() {
+  const tipEl = document.getElementById('tftTooltip');
+  if (!tipEl) return;
+  let activeKey = '';
+
+  const hideTip = () => {
+    activeKey = '';
+    tipEl.classList.add('hidden');
+  };
+
+  const positionTip = (x, y) => {
+    const pad = 12;
+    const rect = tipEl.getBoundingClientRect();
+    let left = x + 14;
+    let top = y + 14;
+    if (left + rect.width + pad > window.innerWidth) {
+      left = Math.max(pad, x - rect.width - 14);
+    }
+    if (top + rect.height + pad > window.innerHeight) {
+      top = Math.max(pad, y - rect.height - 14);
+    }
+    tipEl.style.left = `${left}px`;
+    tipEl.style.top = `${top}px`;
+  };
+
+  document.addEventListener('mouseover', (e) => {
+    const target = e.target.closest('[data-tip-type][data-tip-id]');
+    if (!target) {
+      if (activeKey) hideTip();
+      return;
+    }
+    const key = `${target.dataset.tipType}:${target.dataset.tipId}`;
+    if (key !== activeKey) {
+      const html = buildTooltipHtml(target.dataset.tipType, target.dataset.tipId);
+      if (!html) {
+        hideTip();
+        return;
+      }
+      activeKey = key;
+      tipEl.innerHTML = html;
+      tipEl.classList.remove('hidden');
+    }
+    positionTip(e.clientX, e.clientY);
+  });
+
+  document.addEventListener('mousemove', (e) => {
+    if (!activeKey || tipEl.classList.contains('hidden')) return;
+    positionTip(e.clientX, e.clientY);
+  });
+
+  document.addEventListener('mouseout', (e) => {
+    if (!activeKey) return;
+    const related = e.relatedTarget?.closest?.('[data-tip-type][data-tip-id]');
+    if (!related) hideTip();
+  });
+
+  window.addEventListener('scroll', hideTip, true);
+  document.addEventListener('mousedown', hideTip);
+  document.addEventListener('dragstart', hideTip);
 }
 
 function renderHeaderPatch() {
@@ -264,6 +426,7 @@ async function syncGameDataWithUi(silent = false) {
 }
 
 async function bootstrap() {
+  initHoverTooltip();
   // Bind navigation & top bar
   document.getElementById('mainNavTabs').addEventListener('click', (e) => {
     const btn = e.target.closest('.nav-tab');
@@ -380,6 +543,7 @@ window.TFT_HUB.helpers = {
   escapeHtml,
   iconUrl,
   costClass,
+  tipAttrs,
   showToast,
   copyText,
   apiJson,

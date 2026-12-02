@@ -248,7 +248,7 @@
     ensureSelection();
 
     const { comps, gameData } = window.TFT_HUB.state;
-    const { escapeHtml, normalizeVi, iconUrl, costClass, getGameMaps, copyText, showToast, apiJson } =
+    const { escapeHtml, normalizeVi, iconUrl, costClass, tipAttrs, getGameMaps, copyText, showToast, apiJson } =
       window.TFT_HUB.helpers;
     const { champMap, allItemsMap, emblemMap, artifactMap, augMap, compMap } = getGameMaps();
 
@@ -267,15 +267,15 @@
       ? champs.filter((c) => normalizeVi(c.name).includes(cq) || c.traits.some((t) => normalizeVi(t).includes(cq)))
       : champs;
 
-    const renderItemChipList = (ids, map) => {
+    const renderItemChipList = (ids, map, tipType = 'item') => {
       if (!ids || !ids.length) return `<span class="muted">Chưa chọn</span>`;
       return ids
         .map((id) => map.get(id))
         .filter(Boolean)
         .map(
           (it) => `
-          <span style="display:inline-flex;align-items:center;gap:5px;background:var(--bg-root);border:1px solid var(--border-subtle);padding:3px 8px;border-radius:7px;font-size:12px;">
-            <img src="${iconUrl(it.iconPath, it.name)}" style="width:20px;height:20px;border-radius:4px;" />
+          <span ${tipAttrs(tipType, it.apiName)} style="display:inline-flex;align-items:center;gap:5px;background:var(--bg-root);border:1px solid var(--border-subtle);padding:3px 8px;border-radius:7px;font-size:12px;">
+            <img class="${it.cost ? costClass(it.cost) : ''}" src="${iconUrl(it.iconPath, it.name)}" style="width:20px;height:20px;border-radius:4px;${it.cost ? 'border:2px solid transparent;' : ''}" />
             ${escapeHtml(it.name)}
           </span>
         `
@@ -299,12 +299,12 @@
                   .map((id) => allItemsMap.get(id))
                   .filter(Boolean)
                   .slice(0, 3)
-                  .map((it) => `<img src="${iconUrl(it.iconPath, it.name)}" title="${escapeHtml(it.name)}" />`)
+                  .map((it) => `<img ${tipAttrs('item', it.apiName)} src="${iconUrl(it.iconPath, it.name)}" />`)
                   .join('');
                 return `
-                  <div class="hex-cell occupied ${costClass(champ.cost)}" draggable="true" data-hex-row="${r}" data-hex-col="${c}" data-hex-champ="${escapeHtml(champ.apiName)}" title="Bấm để gắn đồ / đổi Carry, hoặc kéo sang ô khác">
+                  <div class="hex-cell occupied ${costClass(champ.cost)}" draggable="true" data-hex-row="${r}" data-hex-col="${c}" data-hex-champ="${escapeHtml(champ.apiName)}" ${tipAttrs('champion', champ.apiName)}>
                     ${unit.isCarry ? `<span class="hex-carry-star">★</span>` : ''}
-                    <img class="unit-img" src="${iconUrl(champ.iconPath, champ.name)}" />
+                    <img class="unit-img ${costClass(champ.cost)}" style="border:2px solid transparent;" src="${iconUrl(champ.iconPath, champ.name)}" />
                     <div class="hex-unit-name">${escapeHtml(champ.name)}</div>
                     ${itemsHtml ? `<div class="hex-items-strip">${itemsHtml}</div>` : ''}
                   </div>
@@ -372,10 +372,10 @@
           ${
             d
               ? `
-            <div class="flex-between" style="flex-wrap:wrap;">
-              <div class="flex-row" style="flex:1; min-width:220px;">
-                <input id="edName" type="text" value="${escapeHtml(d.name)}" style="font-size:16px; font-weight:800; flex:1;" />
-                <select id="edTag" style="width:140px;">
+            <div class="meta-editor-header">
+              <div class="meta-title-group">
+                <input id="edName" type="text" value="${escapeHtml(d.name)}" style="font-size:15.5px; font-weight:800;" />
+                <select id="edTag" style="width:132px;flex-shrink:0;">
                   <option value="Hot Meta" ${d.tag === 'Hot Meta' ? 'selected' : ''}>Hot Meta</option>
                   <option value="Anti-Meta" ${d.tag === 'Anti-Meta' ? 'selected' : ''}>Anti-Meta</option>
                 </select>
@@ -417,8 +417,8 @@
                 ${filteredChamps
                   .map(
                     (c) => `
-                  <div class="icon-tile ${costClass(c.cost)}" draggable="true" data-drag-champ="${escapeHtml(c.apiName)}" title="${escapeHtml(c.name)} (${c.cost} vàng • ${c.traits.join(', ')})">
-                    <img src="${iconUrl(c.iconPath, c.name)}" loading="lazy" />
+                  <div class="icon-tile ${costClass(c.cost)}" draggable="true" data-drag-champ="${escapeHtml(c.apiName)}" ${tipAttrs('champion', c.apiName)}>
+                    <img class="${costClass(c.cost)}" src="${iconUrl(c.iconPath, c.name)}" loading="lazy" />
                     <span>${escapeHtml(c.name)} (${c.cost}v)</span>
                   </div>
                 `
@@ -434,19 +434,19 @@
                   <strong>⭐ Tướng chính (Carry / Tank)</strong>
                   <button id="pickCarries" class="btn-sm">Chọn tướng</button>
                 </div>
-                <div class="flex-row">${renderItemChipList(d.carries, champMap)}</div>
+                <div class="flex-row">${renderItemChipList(d.carries, champMap, 'champion')}</div>
 
                 <div class="flex-between" style="margin:12px 0 8px;">
                   <strong>🔥 Đồ chuẩn (BIS)</strong>
                   <button id="pickBis" class="btn-sm">Chọn đồ</button>
                 </div>
-                <div class="flex-row">${renderItemChipList(d.bisItems, allItemsMap)}</div>
+                <div class="flex-row">${renderItemChipList(d.bisItems, allItemsMap, 'item')}</div>
 
                 <div class="flex-between" style="margin:12px 0 8px;">
                   <strong>🛡️ Đồ lắp tạm giữ máu (Slam sớm)</strong>
                   <button id="pickSlam" class="btn-sm">Chọn đồ</button>
                 </div>
-                <div class="flex-row">${renderItemChipList(d.slamItems, allItemsMap)}</div>
+                <div class="flex-row">${renderItemChipList(d.slamItems, allItemsMap, 'item')}</div>
               </div>
 
               <div class="card" style="background:var(--bg-elevated); padding:12px;">
@@ -456,25 +456,25 @@
                     <span class="muted">Ấn:</span>
                     <button id="pickTrigEmblems" class="btn-sm">Chọn Ấn (${(d.angleTriggers?.emblems || []).length})</button>
                   </div>
-                  <div class="flex-row">${renderItemChipList(d.angleTriggers?.emblems, emblemMap)}</div>
+                  <div class="flex-row">${renderItemChipList(d.angleTriggers?.emblems, emblemMap, 'item')}</div>
 
                   <div class="flex-between">
                     <span class="muted">Tạo tác:</span>
                     <button id="pickTrigArtifacts" class="btn-sm">Chọn Tạo tác (${(d.angleTriggers?.artifacts || []).length})</button>
                   </div>
-                  <div class="flex-row">${renderItemChipList(d.angleTriggers?.artifacts, artifactMap)}</div>
+                  <div class="flex-row">${renderItemChipList(d.angleTriggers?.artifacts, artifactMap, 'item')}</div>
 
                   <div class="flex-between">
                     <span class="muted">Lõi nâng cấp:</span>
                     <button id="pickTrigAugments" class="btn-sm">Chọn Lõi (${(d.angleTriggers?.augments || []).length})</button>
                   </div>
-                  <div class="flex-row">${renderItemChipList(d.angleTriggers?.augments, augMap)}</div>
+                  <div class="flex-row">${renderItemChipList(d.angleTriggers?.augments, augMap, 'augment')}</div>
 
                   <div class="flex-between">
                     <span class="muted">Mảnh trang bị ưu tiên:</span>
                     <button id="pickTrigComponents" class="btn-sm">Chọn Mảnh (${(d.angleTriggers?.components || []).length})</button>
                   </div>
-                  <div class="flex-row">${renderItemChipList(d.angleTriggers?.components, compMap)}</div>
+                  <div class="flex-row">${renderItemChipList(d.angleTriggers?.components, compMap, 'item')}</div>
                 </div>
               </div>
             </div>
