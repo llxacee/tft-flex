@@ -7,6 +7,7 @@ const cdragon = require('./lib/cdragon');
 const { buildSampleComps } = require('./lib/sampleData');
 const gemini = require('./lib/gemini');
 const traitSolver = require('./lib/traitSolver');
+const metaSync = require('./lib/metaSync');
 
 const PORT = Number(process.env.PORT) || 3847;
 const HOST = '127.0.0.1';
@@ -60,30 +61,32 @@ function readBody(req, maxBytes = 15 * 1024 * 1024) {
   });
 }
 
-function ensureSamplesIfNeeded(gameData) {
+async function ensureSamplesIfNeeded(gameData) {
   const settings = storage.getSettings();
   const comps = storage.getComps();
   if (settings.samplesDismissed || !gameData?.champions?.length) {
     return comps;
   }
   const validChampIds = new Set(gameData.champions.map((c) => c.apiName));
-  if (comps.length === 0) {
-    const samples = buildSampleComps(gameData);
-    storage.saveComps(samples);
-    return samples;
+  const needsLiveUpgrade =
+    comps.length === 0 ||
+    comps.every((c) => c.isSample && !c.isMetaSynced) ||
+    comps.some((c) => c.isSample && (c.board || []).some((u) => !validChampIds.has(u.championApiName)));
+
+  if (!needsLiveUpgrade) {
+    return comps;
   }
-  // If user still has old-set sample comps whose carries/units don't exist in the newly synced set, refresh ONLY isSample comps
-  const hasOutdatedSample = comps.some(
-    (c) => c.isSample && (c.board || []).some((u) => !validChampIds.has(u.championApiName))
-  );
-  if (hasOutdatedSample) {
-    const userComps = comps.filter((c) => !c.isSample);
-    const freshSamples = buildSampleComps(gameData);
-    const merged = [...userComps, ...freshSamples];
-    storage.saveComps(merged);
-    return merged;
+
+  const userComps = comps.filter((c) => !c.isSample && !c.isMetaSynced);
+  let freshMeta = [];
+  try {
+    freshMeta = await metaSync.fetchLiveMetaComps(gameData);
+  } catch {
+    freshMeta = buildSampleComps(gameData);
   }
-  return comps;
+  const merged = [...userComps, ...freshMeta];
+  storage.saveComps(merged);
+  return merged;
 }
 
 function serveStatic(reqPath, res) {
@@ -124,13 +127,13 @@ async function handleApi(req, res, parsedUrl) {
     if (!data || !data.synced) {
       return sendJson(res, 200, { synced: false });
     }
-    ensureSamplesIfNeeded(data);
+    await ensureSamplesIfNeeded(data);
     return sendJson(res, 200, data);
   }
 
   if (pathname === '/api/game-data/sync' && method === 'POST') {
     const data = await cdragon.syncGameData();
-    ensureSamplesIfNeeded(data);
+    await ensureSamplesIfNeeded(data);
     return sendJson(res, 200, data);
   }
 
@@ -185,6 +188,19 @@ async function handleApi(req, res, parsedUrl) {
     storage.saveComps(remaining);
     storage.saveSettings({ samplesDismissed: true });
     return sendJson(res, 200, { ok: true, comps: remaining });
+  }
+
+  if (pathname === '/api/comps/sync-meta' && method === 'POST') {
+    const gameData = storage.getGameData();
+    if (!gameData || !gameData.synced) {
+      return sendJson(res, 400, { error: 'Chưa có dữ liệu game để cập nhật Meta.' });
+    }
+    const freshMeta = await metaSync.fetchLiveMetaComps(gameData);
+    const userComps = storage.getComps().filter((c) => !c.isSample && !c.isMetaSynced);
+    const merged = [...userComps, ...freshMeta];
+    storage.saveComps(merged);
+    storage.saveSettings({ samplesDismissed: false });
+    return sendJson(res, 200, { ok: true, count: freshMeta.length, comps: merged });
   }
 
   const compMatch = pathname.match(/^\/api\/comps\/([^/]+)$/);

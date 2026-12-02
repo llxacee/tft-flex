@@ -208,13 +208,21 @@
                         )
                         .join('');
 
+                      const ms = comp.metaStats;
+                      const avpClr = ms ? (ms.avp <= 4.0 ? '#6ee7b7' : ms.avp <= 4.35 ? '#fde047' : '#fda4af') : '';
+                      const metaPills = ms
+                        ? `<span class="badge-sample" style="color:${avpClr};">AVP ${ms.avp}</span>
+                           <span class="badge-sample" style="color:#6ee7b7;">Top4 ${ms.top4}%</span>
+                           <span class="badge-sample">${escapeHtml(ms.levelling || '')}</span>`
+                        : '';
+
                       return `
                         <div class="card" style="background:var(--bg-elevated); padding:13px;">
                           <div class="flex-between" style="margin-bottom:8px;">
                             <div class="flex-row">
                               <strong style="font-size:15px;">${escapeHtml(comp.name)}</strong>
                               ${tagBadge}
-                              ${comp.isSample ? `<span class="badge-sample">Mẫu</span>` : ''}
+                              ${metaPills}
                             </div>
                             ${
                               matched.length

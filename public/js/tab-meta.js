@@ -333,11 +333,14 @@
 
           <input id="metaSearchInput" type="text" placeholder="Tìm tên bài..." value="${escapeHtml(local.search)}" />
 
-          ${
-            hasSamples
-              ? `<button id="metaDeleteSamples" class="btn-sm btn-danger" style="width:100%;">🗑️ Xóa toàn bộ dữ liệu mẫu</button>`
-              : ''
-          }
+          <div class="flex-row">
+            <button id="metaSyncLive" class="btn-sm btn-cyan" style="flex:1;">🔄 Cập nhật Meta mới nhất</button>
+            ${
+              hasSamples
+                ? `<button id="metaDeleteSamples" class="btn-sm btn-danger">🗑️ Xóa mẫu</button>`
+                : ''
+            }
+          </div>
 
           <div class="stack-sm" style="max-height: 520px; overflow-y: auto;">
             ${
@@ -349,15 +352,17 @@
                         c.tag === 'Anti-Meta'
                           ? `<span class="badge-anti">Anti-Meta</span>`
                           : `<span class="badge-hot">Hot Meta</span>`;
+                      const ms = c.metaStats;
+                      const avpClr = ms ? (ms.avp <= 4.0 ? '#6ee7b7' : ms.avp <= 4.35 ? '#fde047' : '#fda4af') : '';
                       return `
                         <div class="card" data-meta-select="${escapeHtml(c.id)}" style="cursor:pointer; padding:10px; background:${active ? 'var(--bg-hover)' : 'var(--bg-elevated)'}; border-color:${active ? 'var(--accent-gold)' : 'var(--border-subtle)'};">
                           <div class="flex-between">
                             <strong style="font-size:13.5px;">${escapeHtml(c.name)}</strong>
-                            ${c.isSample ? `<span class="badge-sample">Mẫu</span>` : ''}
+                            ${ms ? `<span class="badge-sample" style="color:${avpClr};">AVP ${ms.avp}</span>` : c.isSample ? `<span class="badge-sample">Mẫu</span>` : ''}
                           </div>
                           <div class="flex-row" style="margin-top:6px;">
                             ${badge}
-                            <span class="muted">${(c.board || []).length} tướng</span>
+                            ${ms ? `<span class="muted">Top4 ${ms.top4}% • ${escapeHtml(ms.levelling || '')}</span>` : `<span class="muted">${(c.board || []).length} tướng</span>`}
                           </div>
                         </div>
                       `;
@@ -408,6 +413,39 @@
                 </div>
               </div>
               <div class="hex-board">${boardHtml}</div>
+
+              ${
+                d.metaStats?.unitBuilds?.length
+                  ? `<div class="card" style="background:var(--bg-elevated); padding:10px 12px;">
+                      <div class="flex-between" style="margin-bottom:8px;">
+                        <strong style="font-size:13px; color:#67e8f9;">🎯 Đồ chuẩn từng tướng (Thống kê thực tế ${d.metaStats.count ? `• ${Number(d.metaStats.count).toLocaleString('vi-VN')} trận` : ''})</strong>
+                        <span class="badge-sample" style="color:#6ee7b7;">AVP ${d.metaStats.avp} • Top4 ${d.metaStats.top4}% • Win ${d.metaStats.winrate}%</span>
+                      </div>
+                      <div class="flex-row" style="gap:12px;">
+                        ${d.metaStats.unitBuilds
+                          .map((ub) => {
+                            const ch = champMap.get(ub.championApiName);
+                            if (!ch) return '';
+                            const itImgs = (ub.items || [])
+                              .map((id) => allItemsMap.get(id))
+                              .filter(Boolean)
+                              .map((it) => `<img class="item-icon-sm" ${tipAttrs('item', it.apiName)} src="${iconUrl(it.iconPath, it.name)}" />`)
+                              .join('');
+                            return `
+                              <div style="display:flex;align-items:center;gap:7px;background:var(--bg-root);padding:5px 9px;border-radius:9px;border:1px solid var(--border-subtle);">
+                                <img class="champ-avatar ${costClass(ch.cost)}" ${tipAttrs('champion', ch.apiName)} style="width:34px;height:34px;" src="${iconUrl(ch.iconPath, ch.name)}" />
+                                <div>
+                                  <div style="font-size:12px;font-weight:700;">${escapeHtml(ch.name)}</div>
+                                  <div class="flex-row" style="gap:3px;margin-top:2px;">${itImgs}</div>
+                                </div>
+                              </div>
+                            `;
+                          })
+                          .join('')}
+                      </div>
+                    </div>`
+                  : ''
+              }
 
               <div class="flex-between" style="margin-top:4px;">
                 <input id="edChampSearch" type="text" placeholder="Tìm nhanh tướng để kéo lên bàn cờ (tên hoặc tộc/hệ)..." value="${escapeHtml(local.champSearch)}" style="max-width:360px;" />
@@ -524,6 +562,27 @@
         next.setSelectionRange(pos, pos);
       }
     });
+
+    const syncLiveBtn = document.getElementById('metaSyncLive');
+    if (syncLiveBtn) {
+      syncLiveBtn.addEventListener('click', async () => {
+        syncLiveBtn.disabled = true;
+        syncLiveBtn.textContent = '⏳ Đang tải Meta...';
+        try {
+          const res = await apiJson('/api/comps/sync-meta', { method: 'POST', body: '{}' });
+          window.TFT_HUB.state.comps = res.comps;
+          window.TFT_HUB.state.settings.samplesDismissed = false;
+          local.selectedId = null;
+          local.draft = null;
+          showToast(`Đã cập nhật ${res.count} đội hình Meta & đồ chuẩn Mùa mới nhất!`, 'good');
+          render();
+        } catch (err) {
+          showToast(err.message || 'Không thể tải dữ liệu Meta mới.', 'danger');
+          syncLiveBtn.disabled = false;
+          syncLiveBtn.textContent = '🔄 Cập nhật Meta mới nhất';
+        }
+      });
+    }
 
     const delSamplesBtn = document.getElementById('metaDeleteSamples');
     if (delSamplesBtn) {
@@ -737,7 +796,7 @@
         if (d.id) {
           const saved = await apiJson(`/api/comps/${encodeURIComponent(d.id)}`, {
             method: 'PUT',
-            body: JSON.stringify({ ...d, isSample: false }),
+            body: JSON.stringify({ ...d, isSample: false, isMetaSynced: false }),
           });
           const idx = window.TFT_HUB.state.comps.findIndex((c) => c.id === d.id);
           if (idx !== -1) window.TFT_HUB.state.comps[idx] = saved;
@@ -745,7 +804,7 @@
         } else {
           const created = await apiJson('/api/comps', {
             method: 'POST',
-            body: JSON.stringify({ ...d, isSample: false }),
+            body: JSON.stringify({ ...d, isSample: false, isMetaSynced: false }),
           });
           window.TFT_HUB.state.comps.unshift(created);
           local.selectedId = created.id;
