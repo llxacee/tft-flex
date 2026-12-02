@@ -1,6 +1,7 @@
 import cdragon from '../../lib/cdragon.js';
 import metaSync from '../../lib/metaSync.js';
 import itemStatsLib from '../../lib/itemStats.js';
+import unitStatsLib from '../../lib/unitStats.js';
 import patchAnalysis from '../../lib/patchAnalysis.js';
 import traitSolver from '../../lib/traitSolver.js';
 import gemini from '../../lib/gemini.js';
@@ -18,6 +19,9 @@ const memCache = {
   metaCompsAt: 0,
   itemStats: null,
   itemStatsAt: 0,
+  unitStats: null,
+  unitStatsAt: 0,
+  unitDetails: new Map(),
   patchReport: null,
   patchReportAt: 0,
 };
@@ -126,6 +130,53 @@ async function ensureItemStats(force = false) {
   }
 }
 
+async function ensureUnitStats(force = false) {
+  const gameData = await ensureGameData(false);
+  const expectedSet = gameData?.setMutator || `TFTSet${gameData?.setNumber || 19}`;
+  if (!force && memCache.unitStats?.synced && memCache.unitStats.setMutator === expectedSet && isFresh(memCache.unitStatsAt)) {
+    return memCache.unitStats;
+  }
+  if (!force) {
+    try {
+      const disk = storage.getUnitStats();
+      if (disk?.synced && disk.setMutator === expectedSet && disk.fetchedAt) {
+        const diskAt = new Date(disk.fetchedAt).getTime();
+        if (isFresh(diskAt)) {
+          memCache.unitStats = disk;
+          memCache.unitStatsAt = diskAt;
+          return disk;
+        }
+      }
+    } catch {}
+  }
+  try {
+    const fresh = await unitStatsLib.fetchLiveUnitStats(gameData);
+    memCache.unitStats = fresh;
+    memCache.unitStatsAt = Date.now();
+    try {
+      storage.saveUnitStats(fresh);
+    } catch {}
+    return fresh;
+  } catch (err) {
+    if (!force && memCache.unitStats?.synced) return memCache.unitStats;
+    if (force) throw err;
+    return { synced: false, units: [] };
+  }
+}
+
+async function ensureUnitDetail(unitApiName, force = false) {
+  const gameData = await ensureGameData(false);
+  const expectedSet = gameData?.setMutator || `TFTSet${gameData?.setNumber || 19}`;
+  const key = `${expectedSet}|${unitApiName}`;
+  const cached = memCache.unitDetails.get(key);
+  if (!force && cached && isFresh(cached.at)) {
+    return cached.data;
+  }
+  const detail = await unitStatsLib.fetchLiveUnitDetail(gameData, unitApiName);
+  memCache.unitDetails.set(key, { at: Date.now(), data: detail });
+  return detail;
+}
+
 async function ensurePatchReport(force = false) {
   const gameData = await ensureGameData(false);
   const expectedSet = gameData?.setMutator || `TFTSet${gameData?.setNumber || 19}`;
@@ -182,6 +233,9 @@ export default async (req, context) => {
       memCache.metaCompsAt = 0;
       memCache.itemStats = null;
       memCache.itemStatsAt = 0;
+      memCache.unitStats = null;
+      memCache.unitStatsAt = 0;
+      memCache.unitDetails.clear();
       memCache.patchReport = null;
       memCache.patchReportAt = 0;
       return jsonResponse(data, 200, 0);
@@ -205,6 +259,26 @@ export default async (req, context) => {
     if (pathname === '/api/item-stats/sync' && method === 'POST') {
       const stats = await ensureItemStats(true);
       return jsonResponse(stats, 200, 0);
+    }
+
+    if (pathname === '/api/unit-stats' && method === 'GET') {
+      const stats = await ensureUnitStats(false);
+      return jsonResponse(stats, 200, 3600);
+    }
+
+    if (pathname === '/api/unit-stats/sync' && method === 'POST') {
+      memCache.unitDetails.clear();
+      const stats = await ensureUnitStats(true);
+      return jsonResponse(stats, 200, 0);
+    }
+
+    if (pathname === '/api/unit-stats/detail' && method === 'GET') {
+      const unitApiName = url.searchParams.get('unit') || '';
+      if (!unitApiName) {
+        return jsonResponse({ error: 'Thiếu mã tướng cần tra cứu.' }, 400, 0);
+      }
+      const detail = await ensureUnitDetail(unitApiName, false);
+      return jsonResponse(detail, 200, 3600);
     }
 
     if (pathname === '/api/patch-analysis' && method === 'GET') {

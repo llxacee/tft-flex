@@ -44,6 +44,11 @@ try {
     Copy-Item -LiteralPath $itemStats -Destination (Join-Path $stageRoot 'data\cdragon\item_stats.json') -Force
   }
 
+  $unitStats = Join-Path $projectDir 'data\cdragon\unit_stats.json'
+  if (Test-Path -LiteralPath $unitStats) {
+    Copy-Item -LiteralPath $unitStats -Destination (Join-Path $stageRoot 'data\cdragon\unit_stats.json') -Force
+  }
+
   $patchRep = Join-Path $projectDir 'data\cdragon\patch_report.json'
   if (Test-Path -LiteralPath $patchRep) {
     $prObj = Get-Content -LiteralPath $patchRep -Raw -Encoding UTF8 | ConvertFrom-Json

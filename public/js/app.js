@@ -3,6 +3,8 @@ window.TFT_HUB = {
     activeTab: 'chotbai',
     gameData: null,
     itemStats: null,
+    unitStats: null,
+    unitDetails: {},
     patchReport: null,
     comps: [],
     tiers: { champions: {}, items: {}, augments: {}, emblems: {}, artifacts: {} },
@@ -675,14 +677,17 @@ async function syncGameDataWithUi(silent = false) {
   btn.textContent = '⟳ Đang đồng bộ...';
   try {
     const gd = await apiJson('/api/game-data/sync', { method: 'POST' });
-    const [comps, itemStats, patchReport] = await Promise.all([
+    const [comps, itemStats, unitStats, patchReport] = await Promise.all([
       apiJson('/api/comps'),
       apiJson('/api/item-stats').catch(() => null),
+      apiJson('/api/unit-stats').catch(() => null),
       apiJson('/api/patch-analysis').catch(() => null),
     ]);
     window.TFT_HUB.state.gameData = gd;
     window.TFT_HUB.state.comps = comps;
     window.TFT_HUB.state.itemStats = itemStats;
+    window.TFT_HUB.state.unitStats = unitStats;
+    window.TFT_HUB.state.unitDetails = {};
     window.TFT_HUB.state.patchReport = patchReport;
     renderAllTabs();
     if (!silent) {
@@ -1090,7 +1095,7 @@ async function bootstrap() {
 
   // Load initial data
   try {
-    const [gd, comps, tiers, matches, mistakes, settings, itemStats, patchReport] = await Promise.all([
+    const [gd, comps, tiers, matches, mistakes, settings, itemStats, unitStats, patchReport] = await Promise.all([
       apiJson('/api/game-data'),
       apiJson('/api/comps'),
       apiJson('/api/tiers'),
@@ -1098,6 +1103,7 @@ async function bootstrap() {
       apiJson('/api/mistakes'),
       apiJson('/api/settings'),
       apiJson('/api/item-stats').catch(() => null),
+      apiJson('/api/unit-stats').catch(() => null),
       apiJson('/api/patch-analysis').catch(() => null),
     ]);
     window.TFT_HUB.state.gameData = gd;
@@ -1107,6 +1113,8 @@ async function bootstrap() {
     window.TFT_HUB.state.mistakes = mistakes;
     window.TFT_HUB.state.settings = settings;
     window.TFT_HUB.state.itemStats = itemStats;
+    window.TFT_HUB.state.unitStats = unitStats;
+    window.TFT_HUB.state.unitDetails = {};
     window.TFT_HUB.state.patchReport = patchReport;
 
     renderAllTabs();

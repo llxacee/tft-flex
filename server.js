@@ -12,6 +12,7 @@ const traitSolver = require('./lib/traitSolver');
 const metaSync = require('./lib/metaSync');
 const riotApi = require('./lib/riotApi');
 const itemStats = require('./lib/itemStats');
+const unitStats = require('./lib/unitStats');
 const qrSvg = require('./lib/qrSvg');
 const patchAnalysis = require('./lib/patchAnalysis');
 
@@ -272,6 +273,54 @@ async function ensureItemStats(gameData, force = false) {
   }
 }
 
+const unitDetailCache = new Map();
+
+async function ensureUnitStats(gameData, force = false) {
+  if (!gameData || !gameData.synced) {
+    return { synced: false, units: [] };
+  }
+  const cached = storage.getUnitStats();
+  const expectedSet = gameData.setMutator || `TFTSet${gameData.setNumber || 19}`;
+  const isFresh =
+    cached?.synced &&
+    Array.isArray(cached.units) &&
+    cached.units.length > 0 &&
+    cached.setMutator === expectedSet &&
+    cached.fetchedAt &&
+    Date.now() - new Date(cached.fetchedAt).getTime() < 6 * 3600 * 1000;
+
+  if (!force && isFresh) {
+    return cached;
+  }
+
+  try {
+    const fresh = await unitStats.fetchLiveUnitStats(gameData);
+    storage.saveUnitStats(fresh);
+    return fresh;
+  } catch (err) {
+    if (!force && cached?.synced) {
+      return cached;
+    }
+    if (force) throw err;
+    return { synced: false, units: [] };
+  }
+}
+
+async function getUnitDetailCached(gameData, unitApiName, force = false) {
+  if (!gameData || !gameData.synced) {
+    throw new Error('Chưa có dữ liệu game. Vui lòng cập nhật phiên bản mới trước.');
+  }
+  const expectedSet = gameData.setMutator || `TFTSet${gameData.setNumber || 19}`;
+  const key = `${expectedSet}|${unitApiName}`;
+  const entry = unitDetailCache.get(key);
+  if (!force && entry && Date.now() - entry.at < 6 * 3600 * 1000) {
+    return entry.data;
+  }
+  const detail = await unitStats.fetchLiveUnitDetail(gameData, unitApiName);
+  unitDetailCache.set(key, { at: Date.now(), data: detail });
+  return detail;
+}
+
 async function ensurePatchReport(gameData, force = false) {
   if (!gameData || !gameData.synced) {
     return { synced: false };
@@ -424,6 +473,8 @@ async function handleApi(req, res, parsedUrl) {
     const data = await cdragon.syncGameData();
     await ensureSamplesIfNeeded(data);
     ensureItemStats(data, true).catch(() => {});
+    ensureUnitStats(data, true).catch(() => {});
+    unitDetailCache.clear();
     return sendJson(res, 200, data);
   }
 
@@ -442,6 +493,38 @@ async function handleApi(req, res, parsedUrl) {
       return sendJson(res, 200, stats);
     } catch (err) {
       return sendJson(res, 502, { error: err.message || 'Không thể tải chỉ số mới nhất.' });
+    }
+  }
+
+  if (pathname === '/api/unit-stats' && method === 'GET') {
+    const stats = await ensureUnitStats(storage.getGameData(), false);
+    return sendJson(res, 200, stats);
+  }
+
+  if (pathname === '/api/unit-stats/sync' && method === 'POST') {
+    const gameData = storage.getGameData();
+    if (!gameData || !gameData.synced) {
+      return sendJson(res, 400, { error: 'Chưa có dữ liệu game. Vui lòng cập nhật phiên bản mới trước.' });
+    }
+    try {
+      unitDetailCache.clear();
+      const stats = await ensureUnitStats(gameData, true);
+      return sendJson(res, 200, stats);
+    } catch (err) {
+      return sendJson(res, 502, { error: err.message || 'Không thể tải chỉ số tướng mới nhất.' });
+    }
+  }
+
+  if (pathname === '/api/unit-stats/detail' && method === 'GET') {
+    const unitApiName = parsedUrl.searchParams.get('unit') || '';
+    if (!unitApiName) {
+      return sendJson(res, 400, { error: 'Thiếu mã tướng cần tra cứu.' });
+    }
+    try {
+      const detail = await getUnitDetailCached(storage.getGameData(), unitApiName, false);
+      return sendJson(res, 200, detail);
+    } catch (err) {
+      return sendJson(res, 502, { error: err.message || 'Không thể tải chi tiết đồ của tướng.' });
     }
   }
 
