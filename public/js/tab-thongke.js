@@ -297,7 +297,10 @@
                   `<button class="pill-btn ${local.category === c.id ? 'active' : ''}" data-tk-cat="${c.id}">${c.label} (${countsByCat[c.id] || 0})</button>`
               ).join('')}
             </div>
-            <input id="tkSearch" type="text" value="${escapeHtml(local.search)}" placeholder="Tìm tên Ấn, Trang bị, Tạo tác, Ánh Sáng..." style="max-width:320px;flex:1;min-width:200px;" />
+            <div class="search-bar-row" style="max-width:360px;flex:1;min-width:220px;">
+              <input id="tkSearch" type="text" value="${escapeHtml(local.search)}" placeholder="Tìm tên Ấn, Trang bị, Tạo tác, Ánh Sáng..." />
+              <button id="tkQuickReset" type="button" class="btn-sm btn-danger btn-quick-clear" title="Xóa tìm kiếm và bộ lọc">✕ Xóa lọc</button>
+            </div>
           </div>
 
           <div class="flex-between" style="flex-wrap:wrap;gap:8px;">
@@ -336,6 +339,20 @@
       local.search = e.target.value;
       updateDynamicContent(allItems);
     });
+
+    const tkQuickReset = document.getElementById('tkQuickReset');
+    if (tkQuickReset) {
+      tkQuickReset.addEventListener('click', () => {
+        local.search = '';
+        local.category = 'all';
+        const tkEl = document.getElementById('tkSearch');
+        if (tkEl) tkEl.value = '';
+        root.querySelectorAll('[data-tk-cat]').forEach((b) =>
+          b.classList.toggle('active', b.dataset.tkCat === 'all')
+        );
+        updateDynamicContent(allItems);
+      });
+    }
 
     document.getElementById('tkRefreshBtn').addEventListener('click', async () => {
       local.autoFetchAttempted = true;

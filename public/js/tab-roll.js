@@ -98,6 +98,7 @@
         <div class="card stack-md">
           <div class="card-title">
             <span>🎲 Nhập thông số thủ công (Không can thiệp game)</span>
+            <button id="rlResetBtn" type="button" class="btn-sm btn-danger" title="Đặt lại về mặc định">↻ Làm mới nhanh</button>
           </div>
 
           <!-- Cấp độ -->
@@ -141,7 +142,7 @@
               </div>
               <div class="flex-row">
                 <button class="btn-sm" data-rl-target="-1">−</button>
-                <strong style="min-width:34px; text-align:center; font-size:17px;">${local.targetTaken}</strong>
+                <strong style="min-width:36px; text-align:center; font-size:20px; color:#fde047;">${local.targetTaken}</strong>
                 <button class="btn-sm" data-rl-target="1">+</button>
               </div>
             </div>
@@ -248,9 +249,9 @@
                         <tr style="border-bottom:1px solid rgba(38,49,71,0.5);">
                           <td style="padding:8px;font-weight:700;">${g} vàng</td>
                           <td style="padding:8px;">${Math.floor(g / 2)} lần</td>
-                          <td style="padding:8px;font-weight:700;color:${barColor(row.p1)};">${fmtPct(row.p1)}</td>
-                          <td style="padding:8px;font-weight:700;color:${barColor(row.p2)};">${fmtPct(row.p2)}</td>
-                          <td style="padding:8px;font-weight:700;color:${barColor(row.p3)};">${fmtPct(row.p3)}</td>
+                          <td style="padding:8px;font-weight:800;font-size:15px;color:${barColor(row.p1)};">${fmtPct(row.p1)}</td>
+                          <td style="padding:8px;font-weight:800;font-size:15px;color:${barColor(row.p2)};">${fmtPct(row.p2)}</td>
+                          <td style="padding:8px;font-weight:800;font-size:15px;color:${barColor(row.p3)};">${fmtPct(row.p3)}</td>
                         </tr>
                       `;
                     })
@@ -262,6 +263,19 @@
         </div>
       </div>
     `;
+
+    const resetBtn = document.getElementById('rlResetBtn');
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        local.level = 8;
+        local.cost = 4;
+        local.targetTaken = 0;
+        local.othersTaken = 0;
+        local.gold = 50;
+        local.customPoolUnits = null;
+        render();
+      });
+    }
 
     root.querySelectorAll('[data-rl-level]').forEach((b) =>
       b.addEventListener('click', () => {

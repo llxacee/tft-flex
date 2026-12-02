@@ -944,7 +944,10 @@
             </div>
 
             <div class="tuong-filter-row">
-              <input id="tuSearchInput" type="text" placeholder="Tìm tên tướng hoặc vai trò..." value="${escapeHtml(local.search)}" />
+              <div class="search-bar-row">
+                <input id="tuSearchInput" type="text" placeholder="Tìm tên tướng hoặc vai trò..." value="${escapeHtml(local.search)}" />
+                <button id="tuQuickReset" type="button" class="btn-sm btn-danger btn-quick-clear" title="Xóa tìm kiếm và bộ lọc">✕ Xóa lọc</button>
+              </div>
               <select id="tuTraitFilter">
                 <option value="ALL">Tất cả Tộc / Hệ</option>
                 ${allTraits
@@ -1020,6 +1023,21 @@
     if (traitSel) {
       traitSel.addEventListener('change', (e) => {
         local.traitFilter = e.target.value;
+        updateListAndKpis();
+      });
+    }
+
+    const tuQuickReset = document.getElementById('tuQuickReset');
+    if (tuQuickReset) {
+      tuQuickReset.addEventListener('click', () => {
+        local.search = '';
+        local.traitFilter = 'ALL';
+        local.costFilter = 'all';
+        if (searchInput) searchInput.value = '';
+        if (traitSel) traitSel.value = 'ALL';
+        root.querySelectorAll('[data-tu-cost]').forEach((b) =>
+          b.classList.toggle('active', b.dataset.tuCost === 'all')
+        );
         updateListAndKpis();
       });
     }

@@ -387,7 +387,10 @@
             <button class="pill-btn ${local.filterTag === 'Anti-Meta' ? 'active' : ''}" data-meta-filter="Anti-Meta">Anti-Meta</button>
           </div>
 
-          <input id="metaSearchInput" type="text" placeholder="Tìm tên bài..." value="${escapeHtml(local.search)}" />
+          <div class="search-bar-row">
+            <input id="metaSearchInput" type="text" placeholder="Tìm tên bài..." value="${escapeHtml(local.search)}" />
+            <button id="metaQuickReset" type="button" class="btn-sm btn-danger btn-quick-clear" title="Xóa tìm kiếm và bộ lọc">✕ Xóa lọc</button>
+          </div>
 
           <div class="flex-row">
             <button id="metaSyncLive" class="btn-sm btn-cyan" style="flex:1;">🔄 Cập nhật Meta mới nhất</button>
@@ -600,8 +603,11 @@
                   : ''
               }
 
-              <div class="flex-between" style="margin-top:4px;">
-                <input id="edChampSearch" type="text" placeholder="Tìm nhanh tướng để kéo lên bàn cờ (tên hoặc tộc/hệ)..." value="${escapeHtml(local.champSearch)}" style="max-width:360px;" />
+              <div class="flex-between" style="margin-top:4px;flex-wrap:wrap;gap:8px;">
+                <div class="search-bar-row" style="max-width:400px;flex:1 1 240px;">
+                  <input id="edChampSearch" type="text" placeholder="Tìm nhanh tướng để kéo lên bàn cờ (tên hoặc tộc/hệ)..." value="${escapeHtml(local.champSearch)}" />
+                  <button id="edChampSearchClear" type="button" class="btn-sm btn-danger btn-quick-clear" title="Xóa tìm kiếm tướng">✕ Xóa</button>
+                </div>
                 <span class="muted">Kéo tướng từ danh sách này thả vào ô cờ phía trên</span>
               </div>
               <div class="icon-grid" style="max-height:175px;">
@@ -724,6 +730,14 @@
       applyMetaSearch(e.target);
     });
     ms.addEventListener('compositionend', (e) => applyMetaSearch(e.target));
+    const metaQuickReset = document.getElementById('metaQuickReset');
+    if (metaQuickReset) {
+      metaQuickReset.addEventListener('click', () => {
+        local.search = '';
+        local.filterTag = 'ALL';
+        render();
+      });
+    }
 
     const syncLiveBtn = document.getElementById('metaSyncLive');
     if (syncLiveBtn) {
@@ -813,6 +827,13 @@
       applyChampSearch(e.target);
     });
     cs.addEventListener('compositionend', (e) => applyChampSearch(e.target));
+    const edChampClear = document.getElementById('edChampSearchClear');
+    if (edChampClear) {
+      edChampClear.addEventListener('click', () => {
+        local.champSearch = '';
+        render();
+      });
+    }
 
     document.getElementById('edClearBoard').addEventListener('click', () => {
       d.board = [];
@@ -1032,7 +1053,7 @@
       showToast('Đã tạo Mã Team Planner chuẩn từ bàn cờ!', 'good');
     });
 
-    const doCopy = () => {
+    const doCopy = (e) => {
       let code = (d.teamPlannerCode || '').trim();
       if (!code && (d.board || []).length > 0) {
         code = encodeTeamPlannerCode(d.board.map((u) => u.championApiName));
@@ -1045,7 +1066,7 @@
         showToast('Hãy xếp tướng lên bàn cờ hoặc dán Mã Team Planner trước khi copy.', 'danger');
         return;
       }
-      copyText(code, 'Đã copy Mã Team Planner (dán thẳng vào game)!');
+      copyText(code, 'Đã copy Mã Team Planner (dán thẳng vào game)!', e?.currentTarget || null);
     };
     document.getElementById('edCopyCode').addEventListener('click', doCopy);
     document.getElementById('edCopyCodeInline').addEventListener('click', doCopy);

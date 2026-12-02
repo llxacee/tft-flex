@@ -239,7 +239,7 @@
           <div class="card stack-md">
             <div class="card-title">
               <span>⚙️ Trạng thái bàn cờ hiện tại</span>
-              <button id="gtResetAll" class="btn-sm btn-danger">Đặt lại</button>
+              <button id="gtResetAll" class="btn-sm btn-danger">↻ Làm mới nhanh</button>
             </div>
 
             <!-- 1. Cấp độ -->
@@ -289,8 +289,11 @@
               }
 
               <div class="flex-row">
-                <input id="gtChampSearch" type="text" placeholder="Tìm tên tướng hoặc tộc/hệ..." value="${escapeHtml(local.champSearch)}" style="flex:1;" />
-                <select id="gtCostFilter" style="width:92px;">
+                <div class="search-bar-row" style="flex:1;min-width:190px;">
+                  <input id="gtChampSearch" type="text" placeholder="Tìm tên tướng hoặc tộc/hệ..." value="${escapeHtml(local.champSearch)}" />
+                  <button id="gtChampSearchClear" type="button" class="btn-sm btn-danger btn-quick-clear" title="Xóa tìm kiếm tướng">✕</button>
+                </div>
+                <select id="gtCostFilter" style="width:98px;">
                   <option value="ALL" ${local.champCostFilter === 'ALL' ? 'selected' : ''}>Mọi giá</option>
                   ${[1, 2, 3, 4, 5, ...(champions.some((c) => Number(c.cost) === 7) ? [7] : [])]
                     .map((c) => `<option value="${c}" ${String(local.champCostFilter) === String(c) ? 'selected' : ''}>${c} vàng</option>`)
@@ -345,7 +348,10 @@
                   : `<div class="muted">Chọn ấn hoặc bấm + để cộng dồn nhiều ấn / tộc hệ từ Hình nộm.</div>`
               }
 
-              <input id="gtTraitSearch" type="text" placeholder="Tìm nhanh tên tộc/hệ hoặc ấn..." value="${escapeHtml(local.traitSearch)}" />
+              <div class="search-bar-row">
+                <input id="gtTraitSearch" type="text" placeholder="Tìm nhanh tên tộc/hệ hoặc ấn..." value="${escapeHtml(local.traitSearch)}" />
+                <button id="gtTraitSearchClear" type="button" class="btn-sm btn-danger btn-quick-clear" title="Xóa tìm kiếm tộc/hệ">✕</button>
+              </div>
 
               <div class="icon-grid" style="max-height:155px;">
                 ${selectableTraits
@@ -450,7 +456,7 @@
                               🪙 Mua thêm: <strong>${sol.summary.addedGoldCost} vàng</strong> (${sol.summary.addedCount} tướng)
                             </span>
                             <button class="btn-sm btn-cyan" data-gt-copy="${idx}">📋 Copy Mã</button>
-                            <button class="btn-sm btn-primary" data-gt-save="${idx}">💾 Lưu thành Giáo án</button>
+                            <button class="btn-sm btn-emerald" data-gt-save="${idx}">💾 Lưu thành Giáo án</button>
                           </div>
                         </div>
 
@@ -592,6 +598,14 @@
       applyGtChampSearch(e.target);
     });
     cs.addEventListener('compositionend', (e) => applyGtChampSearch(e.target));
+    const csClear = document.getElementById('gtChampSearchClear');
+    if (csClear) {
+      csClear.addEventListener('click', () => {
+        local.champSearch = '';
+        local.champCostFilter = 'ALL';
+        render();
+      });
+    }
 
     document.getElementById('gtCostFilter').addEventListener('change', (e) => {
       local.champCostFilter = e.target.value;
@@ -650,6 +664,13 @@
       applyGtTraitSearch(e.target);
     });
     ts.addEventListener('compositionend', (e) => applyGtTraitSearch(e.target));
+    const tsClear = document.getElementById('gtTraitSearchClear');
+    if (tsClear) {
+      tsClear.addEventListener('click', () => {
+        local.traitSearch = '';
+        render();
+      });
+    }
 
     root.querySelectorAll('[data-gt-add-trait]').forEach((tile) => {
       tile.addEventListener('click', () => {
@@ -703,7 +724,7 @@
           window.TFT_HUB.helpers.showToast('Không thể tạo Mã Team Planner cho phương án này.', 'danger');
           return;
         }
-        window.TFT_HUB.helpers.copyText(code, `Đã copy Mã Team Planner (Phương án #${idx + 1})!`);
+        window.TFT_HUB.helpers.copyText(code, `Đã copy Mã Team Planner (Phương án #${idx + 1})!`, b);
       })
     );
 

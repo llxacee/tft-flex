@@ -261,7 +261,10 @@
                     </div>`
                   : ''
               }
-              <input id="trSearch" type="text" placeholder="Tìm tên tiếng Việt..." value="${escapeHtml(local.search)}" style="width:240px;" />
+              <div class="search-bar-row" style="width:auto;min-width:260px;flex:1;max-width:340px;">
+                <input id="trSearch" type="text" placeholder="Tìm tên tiếng Việt..." value="${escapeHtml(local.search)}" />
+                <button id="trQuickReset" type="button" class="btn-sm btn-danger btn-quick-clear" title="Xóa tìm kiếm và bộ lọc giá">✕ Xóa lọc</button>
+              </div>
             </div>
           </div>
 
@@ -314,6 +317,15 @@
       applyTrSearch(e.target);
     });
     trSearch.addEventListener('compositionend', (e) => applyTrSearch(e.target));
+
+    const trQuickReset = document.getElementById('trQuickReset');
+    if (trQuickReset) {
+      trQuickReset.addEventListener('click', () => {
+        local.search = '';
+        local.costFilter = 'ALL';
+        render();
+      });
+    }
 
     document.getElementById('trQuickImport').addEventListener('click', openQuickImportModal);
 

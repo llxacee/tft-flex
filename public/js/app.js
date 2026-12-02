@@ -75,10 +75,30 @@ function tipAttrs(type, id) {
   return `data-tip-type="${escapeHtml(type)}" data-tip-id="${escapeHtml(id)}"`;
 }
 
-async function copyText(text, successMsg = 'Đã sao chép vào bộ nhớ tạm!') {
+function flashButtonSuccess(btn, doneText = '✓ Đã copy!', durationMs = 1800) {
+  if (!btn || !btn.isConnected) return;
+  if (!btn.dataset.origLabel) {
+    btn.dataset.origLabel = btn.textContent;
+  }
+  const orig = btn.dataset.origLabel;
+  if (btn._flashTimer) clearTimeout(btn._flashTimer);
+  btn.classList.add('btn-copied');
+  btn.textContent = doneText;
+  btn._flashTimer = setTimeout(() => {
+    if (btn.isConnected) {
+      btn.classList.remove('btn-copied');
+      btn.textContent = orig;
+    }
+    delete btn.dataset.origLabel;
+    btn._flashTimer = null;
+  }, durationMs);
+}
+
+async function copyText(text, successMsg = 'Đã sao chép vào bộ nhớ tạm!', triggerBtn = null) {
   try {
     await navigator.clipboard.writeText(text);
     showToast(successMsg, 'good');
+    if (triggerBtn) flashButtonSuccess(triggerBtn, '✓ Đã copy!');
   } catch {
     const ta = document.createElement('textarea');
     ta.value = text;
@@ -89,6 +109,7 @@ async function copyText(text, successMsg = 'Đã sao chép vào bộ nhớ tạm
     document.execCommand('copy');
     ta.remove();
     showToast(successMsg, 'good');
+    if (triggerBtn) flashButtonSuccess(triggerBtn, '✓ Đã copy!');
   }
 }
 
@@ -406,25 +427,48 @@ function initHoverTooltip() {
   const tipEl = document.getElementById('tftTooltip');
   if (!tipEl) return;
   let activeKey = '';
+  let activeTarget = null;
 
   const hideTip = () => {
     activeKey = '';
+    activeTarget = null;
     tipEl.classList.add('hidden');
   };
 
-  const positionTip = (x, y) => {
+  const positionTip = (x, y, targetEl) => {
     const pad = 12;
-    const rect = tipEl.getBoundingClientRect();
-    let left = x + 14;
-    let top = y + 14;
-    if (left + rect.width + pad > window.innerWidth) {
-      left = Math.max(pad, x - rect.width - 14);
+    const tipRect = tipEl.getBoundingClientRect();
+    let left;
+    let top;
+
+    if (targetEl && targetEl.getBoundingClientRect) {
+      const tr = targetEl.getBoundingClientRect();
+      // Place cleanly beside the hovered tile so adjacent icons in grid/row remain clear
+      left = tr.right + 12;
+      if (left + tipRect.width + pad > window.innerWidth) {
+        left = tr.left - tipRect.width - 12;
+      }
+      if (left < pad) {
+        left = Math.max(pad, Math.min(window.innerWidth - tipRect.width - pad, x + 16));
+      }
+      top = tr.top;
+      if (top + tipRect.height + pad > window.innerHeight) {
+        top = Math.max(pad, window.innerHeight - tipRect.height - pad);
+      }
+      if (top < pad) top = pad;
+    } else {
+      left = x + 16;
+      top = y + 16;
+      if (left + tipRect.width + pad > window.innerWidth) {
+        left = Math.max(pad, x - tipRect.width - 16);
+      }
+      if (top + tipRect.height + pad > window.innerHeight) {
+        top = Math.max(pad, y - tipRect.height - 16);
+      }
     }
-    if (top + rect.height + pad > window.innerHeight) {
-      top = Math.max(pad, y - rect.height - 14);
-    }
-    tipEl.style.left = `${left}px`;
-    tipEl.style.top = `${top}px`;
+
+    tipEl.style.left = `${Math.round(left)}px`;
+    tipEl.style.top = `${Math.round(top)}px`;
   };
 
   document.addEventListener('mouseover', (e) => {
@@ -434,6 +478,7 @@ function initHoverTooltip() {
       return;
     }
     const key = `${target.dataset.tipType}:${target.dataset.tipId}`;
+    activeTarget = target;
     if (key !== activeKey) {
       const html = buildTooltipHtml(target.dataset.tipType, target.dataset.tipId);
       if (!html) {
@@ -444,12 +489,16 @@ function initHoverTooltip() {
       tipEl.innerHTML = html;
       tipEl.classList.remove('hidden');
     }
-    positionTip(e.clientX, e.clientY);
+    positionTip(e.clientX, e.clientY, target);
   });
 
   document.addEventListener('mousemove', (e) => {
     if (!activeKey || tipEl.classList.contains('hidden')) return;
-    positionTip(e.clientX, e.clientY);
+    if (!activeTarget || !activeTarget.isConnected) {
+      hideTip();
+      return;
+    }
+    positionTip(e.clientX, e.clientY, activeTarget);
   });
 
   document.addEventListener('mouseout', (e) => {
@@ -814,7 +863,7 @@ async function initInGameFeature() {
         showToast('Chưa có địa chỉ Wi-Fi để copy.', 'danger');
         return;
       }
-      copyText(lanInput.value, 'Đã copy địa chỉ mở trên điện thoại!');
+      copyText(lanInput.value, 'Đã copy địa chỉ mở trên điện thoại!', copyLanBtn);
     });
   }
   if (launchHudBtn) {
@@ -1183,6 +1232,7 @@ window.TFT_HUB.helpers = {
   costClass,
   tipAttrs,
   showToast,
+  flashButtonSuccess,
   copyText,
   apiJson,
   openModal,

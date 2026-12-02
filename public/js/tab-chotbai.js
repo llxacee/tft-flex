@@ -142,7 +142,10 @@
               .join('')}
           </div>
 
-          <input id="cbSearchInput" type="text" placeholder="Tìm nhanh bằng tiếng Việt (ví dụ: Ấn, Kiếm, Cuồng Đao...)" value="${escapeHtml(local.search)}" />
+          <div class="search-bar-row">
+            <input id="cbSearchInput" type="text" placeholder="Tìm nhanh bằng tiếng Việt (ví dụ: Ấn, Kiếm, Cuồng Đao...)" value="${escapeHtml(local.search)}" />
+            <button id="cbQuickReset" type="button" class="btn-sm btn-danger btn-quick-clear" title="Xóa ô tìm kiếm và bỏ chọn tất cả">✕ Xóa lọc</button>
+          </div>
 
           ${
             selectedChips.length
@@ -203,9 +206,9 @@
                         .filter(Boolean)
                         .map(
                           (c) => `
-                          <div ${tipAttrs('champion', c.apiName)} style="display:inline-flex;align-items:center;gap:6px;background:var(--bg-root);padding:3px 8px 3px 3px;border-radius:8px;border:1px solid var(--border-subtle);">
-                            <img class="champ-avatar ${costClass(c.cost)}" style="width:30px;height:30px;" src="${iconUrl(c.iconPath, c.name)}" />
-                            <span style="font-size:12px;font-weight:700;">${escapeHtml(c.name)}</span>
+                          <div ${tipAttrs('champion', c.apiName)} style="display:inline-flex;align-items:center;gap:7px;background:var(--bg-root);padding:4px 10px 4px 4px;border-radius:11px;border:1px solid var(--border-subtle);">
+                            <img class="champ-avatar ${costClass(c.cost)}" style="width:36px;height:36px;border-radius:9px;" src="${iconUrl(c.iconPath, c.name)}" />
+                            <span style="font-size:12.5px;font-weight:700;">${escapeHtml(c.name)}</span>
                           </div>
                         `
                         )
@@ -287,7 +290,7 @@
                           <div class="flex-between">
                             <div class="flex-row">${carryHtml}${bisHtml}</div>
                             <div class="flex-row">
-                              <button class="btn-sm" data-cb-copy="${escapeHtml(comp.id)}">📋 Copy Mã Team Planner</button>
+                              <button class="btn-sm btn-cyan" data-cb-copy="${escapeHtml(comp.id)}">📋 Copy Mã Team Planner</button>
                               <button class="btn-sm btn-primary" data-cb-open="${escapeHtml(comp.id)}">Mở giáo án</button>
                             </div>
                           </div>
@@ -331,6 +334,15 @@
       searchInput.addEventListener('compositionend', (e) => applySearch(e.target));
     }
 
+    const quickResetBtn = document.getElementById('cbQuickReset');
+    if (quickResetBtn) {
+      quickResetBtn.addEventListener('click', () => {
+        local.search = '';
+        Object.values(local.selected).forEach((s) => s.clear());
+        render();
+      });
+    }
+
     const clearBtn = document.getElementById('cbClearAll');
     if (clearBtn) {
       clearBtn.addEventListener('click', () => {
@@ -367,7 +379,7 @@
           window.TFT_HUB.helpers.showToast('Bài này chưa có tướng hoặc Mã Team Planner.', 'danger');
           return;
         }
-        copyText(code, `Đã copy Mã Team Planner của "${comp.name}"!`);
+        copyText(code, `Đã copy Mã Team Planner của "${comp.name}"!`, btn);
       });
     });
 
