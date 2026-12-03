@@ -2,42 +2,12 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
-using System.Runtime.InteropServices;
-using System.Runtime.InteropServices.ComTypes;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
+using Microsoft.Win32;
 
 namespace TftGameWatcher {
-    [ComImport]
-    [Guid("00021401-0000-0000-C000-000000000046")]
-    internal class ShellLink {
-    }
-
-    [ComImport]
-    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    [Guid("000214F9-0000-0000-C000-000000000046")]
-    internal interface IShellLinkW {
-        void GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszFile, int cchMaxPath, IntPtr pfd, int fFlags);
-        void GetIDList(out IntPtr ppidl);
-        void SetIDList(IntPtr pidl);
-        void GetDescription([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszName, int cchMaxName);
-        void SetDescription([MarshalAs(UnmanagedType.LPWStr)] string pszName);
-        void GetWorkingDirectory([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszDir, int cchMaxPath);
-        void SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)] string pszDir);
-        void GetArguments([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszArgs, int cchMaxPath);
-        void SetArguments([MarshalAs(UnmanagedType.LPWStr)] string pszArgs);
-        void GetHotkey(out short pwHotkey);
-        void SetHotkey(short wHotkey);
-        void GetShowCmd(out int piShowCmd);
-        void SetShowCmd(int iShowCmd);
-        void GetIconLocation([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszIconPath, int cchIconPath, out int piIcon);
-        void SetIconLocation([MarshalAs(UnmanagedType.LPWStr)] string pszIconPath, int iIcon);
-        void SetRelativePath([MarshalAs(UnmanagedType.LPWStr)] string pszPathRel, int dwReserved);
-        void Resolve(IntPtr hwnd, int fFlags);
-        void SetPath([MarshalAs(UnmanagedType.LPWStr)] string pszFile);
-    }
-
     internal sealed class WatcherConfig {
         public bool Enabled = false;
         public string Trigger = "client";
@@ -47,8 +17,23 @@ namespace TftGameWatcher {
     internal static class Program {
         private const string MutexName = "Local\\TFT_FLEX_GAME_WATCHER_MUTEX";
         private const string StopEventName = "Local\\TFT_FLEX_GAME_WATCHER_STOP";
+        private const string RunRegPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        private const string RunRegName = "TFT FLEX Auto-Launch";
         private const string HealthUrl = "http://127.0.0.1:3847/api/health";
         private const string HudLaunchUrl = "http://127.0.0.1:3847/api/hud/launch";
+
+        private static readonly string[] ClientProcessNames = new[] {
+            "TFTClient",
+            "TFTClient-Win64-Shipping",
+            "LeagueClientUx",
+            "LeagueClient",
+            "League of Legends"
+        };
+
+        private static readonly string[] MatchProcessNames = new[] {
+            "League of Legends",
+            "TFTGame"
+        };
 
         private static string _appDir = "";
         private static string _settingsFile = "";
@@ -112,7 +97,8 @@ namespace TftGameWatcher {
 
                 Log(string.Format("START enabled={0} trigger={1} target={2}", cfg.Enabled, cfg.Trigger, cfg.Target));
 
-                bool wasRunning = IsTargetGameRunning(cfg.Trigger);
+                string detectedProc;
+                bool wasRunning = IsTargetGameRunning(cfg.Trigger, out detectedProc);
                 DateTime lastTriggerUtc = DateTime.MinValue;
 
                 while (true) {
@@ -127,11 +113,12 @@ namespace TftGameWatcher {
                         break;
                     }
 
-                    bool isRunning = IsTargetGameRunning(cfg.Trigger);
+                    string currentProc;
+                    bool isRunning = IsTargetGameRunning(cfg.Trigger, out currentProc);
                     if (isRunning && !wasRunning) {
                         if ((DateTime.UtcNow - lastTriggerUtc).TotalSeconds >= 15) {
                             lastTriggerUtc = DateTime.UtcNow;
-                            Log(string.Format("GAME_DETECTED trigger={0} target={1}", cfg.Trigger, cfg.Target));
+                            Log(string.Format("GAME_DETECTED proc={0} trigger={1} target={2}", currentProc, cfg.Trigger, cfg.Target));
                             TriggerAppLaunch(cfg.Target);
                         }
                     }
@@ -161,29 +148,23 @@ namespace TftGameWatcher {
 
         private static bool InstallStartupShortcut(string exePath) {
             try {
-                string lnkPath = GetStartupShortcutPath();
-                string startupDir = Path.GetDirectoryName(lnkPath);
-                if (!string.IsNullOrEmpty(startupDir)) {
-                    Directory.CreateDirectory(startupDir);
+                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(RunRegPath, true)) {
+                    if (key == null) {
+                        Log("STARTUP_INSTALL_ERR=Run key not found");
+                        return false;
+                    }
+                    key.SetValue(RunRegName, "\"" + exePath + "\"", RegistryValueKind.String);
                 }
-                string localIcon = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "TFT_FLEX",
-                    "tft-flex-v2.ico"
-                );
-                string fallbackIcon = Path.Combine(_appDir, "public", "tft-flex.ico");
-                string iconPath = File.Exists(localIcon) ? localIcon : (File.Exists(fallbackIcon) ? fallbackIcon : exePath);
-
-                IShellLinkW link = (IShellLinkW)new ShellLink();
-                link.SetPath(exePath);
-                link.SetWorkingDirectory(Path.GetDirectoryName(exePath));
-                link.SetDescription("Tu dong mo TFT FLEX khi khoi dong DTCL");
-                link.SetIconLocation(iconPath, 0);
-
-                IPersistFile file = (IPersistFile)link;
-                file.Save(lnkPath, false);
-                Log("STARTUP_INSTALLED path=" + lnkPath);
-                return File.Exists(lnkPath);
+                // Remove any legacy .lnk shortcut that may have corrupted Unicode paths
+                try {
+                    string lnkPath = GetStartupShortcutPath();
+                    if (File.Exists(lnkPath)) {
+                        File.Delete(lnkPath);
+                    }
+                } catch {
+                }
+                Log("STARTUP_INSTALLED reg=" + RunRegName + " path=" + exePath);
+                return true;
             } catch (Exception ex) {
                 Log("STARTUP_INSTALL_ERR=" + ex.Message);
                 return false;
@@ -191,6 +172,16 @@ namespace TftGameWatcher {
         }
 
         private static void RemoveStartupShortcut() {
+            try {
+                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(RunRegPath, true)) {
+                    if (key != null && key.GetValue(RunRegName) != null) {
+                        key.DeleteValue(RunRegName, false);
+                        Log("STARTUP_REG_REMOVED");
+                    }
+                }
+            } catch (Exception ex) {
+                Log("STARTUP_REG_REMOVE_ERR=" + ex.Message);
+            }
             try {
                 string lnkPath = GetStartupShortcutPath();
                 if (File.Exists(lnkPath)) {
@@ -259,11 +250,16 @@ namespace TftGameWatcher {
             }
         }
 
-        private static bool IsTargetGameRunning(string trigger) {
-            if (trigger == "match") {
-                return HasAnyProcess("League of Legends");
+        private static bool IsTargetGameRunning(string trigger, out string matchedProcess) {
+            string[] names = (trigger == "match") ? MatchProcessNames : ClientProcessNames;
+            for (int i = 0; i < names.Length; i++) {
+                if (HasAnyProcess(names[i])) {
+                    matchedProcess = names[i];
+                    return true;
+                }
             }
-            return HasAnyProcess("LeagueClientUx") || HasAnyProcess("League of Legends");
+            matchedProcess = null;
+            return false;
         }
 
         private static bool EnsureServerRunning() {
