@@ -45,9 +45,9 @@ if exist "%APP_DIR%\lib\TftHudHelper.exe" (
 
 if "%REUSED_HUD%"=="0" (
   if exist "%EDGE_EXE%" (
-    start "" "%EDGE_EXE%" --app=%HUD_URL% --user-data-dir="%HUD_PROFILE%" --window-size=472,840
+    start "" "%EDGE_EXE%" --app=%HUD_URL% --user-data-dir="%HUD_PROFILE%" --window-size=1080,640
   ) else if exist "%CHROME_EXE%" (
-    start "" "%CHROME_EXE%" --app=%HUD_URL% --user-data-dir="%HUD_PROFILE%" --window-size=472,840
+    start "" "%CHROME_EXE%" --app=%HUD_URL% --user-data-dir="%HUD_PROFILE%" --window-size=1080,640
   ) else (
     start "" "%HUD_URL%"
   )

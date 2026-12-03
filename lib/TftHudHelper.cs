@@ -315,16 +315,27 @@ namespace TftHudHelper {
         private static void DockHudWindow(IntPtr hWnd) {
             double scale = GetDpiScale();
             Rectangle wa = Screen.PrimaryScreen.WorkingArea;
-            int minW = (int)Math.Round(390 * scale);
-            int maxW = (int)Math.Round(472 * scale);
-            int minH = (int)Math.Round(540 * scale);
-            int maxH = (int)Math.Round(860 * scale);
-            int pad = (int)Math.Round(12 * scale);
+            int pad = (int)Math.Round(16 * scale);
+            int maxAvailW = Math.Max(480, wa.Width - (pad * 2));
+            int maxAvailH = Math.Max(320, wa.Height - (pad * 2));
 
-            int hudWidth = Math.Min(maxW, Math.Max(minW, (int)(wa.Width * 0.32)));
-            int hudHeight = Math.Min(maxH, Math.Max(minH, wa.Height - (pad * 2)));
-            int hudX = wa.Right - hudWidth - pad;
-            int hudY = wa.Top + pad;
+            int minW = (int)Math.Round(860 * scale);
+            int maxW = (int)Math.Round(1140 * scale);
+            int targetW = (int)Math.Round(wa.Width * 0.62);
+            int hudWidth = Math.Min(maxAvailW, Math.Min(maxW, Math.Max(minW, targetW)));
+
+            // Landscape aspect ratio (~16:10)
+            int minH = (int)Math.Round(480 * scale);
+            int maxH = (int)Math.Round(680 * scale);
+            int targetH = (int)Math.Round(hudWidth * 0.60);
+            int hudHeight = Math.Min(maxAvailH, Math.Min(maxH, Math.Max(minH, targetH)));
+
+            if (hudHeight >= hudWidth) {
+                hudHeight = Math.Max(320, (int)Math.Round(hudWidth * 0.62));
+            }
+
+            int hudX = wa.Left + Math.Max(pad, (wa.Width - hudWidth) / 2);
+            int hudY = wa.Top + Math.Max(pad, (wa.Height - hudHeight) / 2);
 
             Native.SetWindowPos(
                 hWnd,

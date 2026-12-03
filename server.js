@@ -119,7 +119,7 @@ function launchMiniHudWindow() {
   if (!reusedExisting) {
     const browserProc = spawn(
       browserExe,
-      [`--app=${hudUrl}`, `--user-data-dir=${hudProfile}`, '--window-size=472,840'],
+      [`--app=${hudUrl}`, `--user-data-dir=${hudProfile}`, '--window-size=1080,640'],
       { detached: true, stdio: 'ignore' }
     );
     browserProc.unref();
