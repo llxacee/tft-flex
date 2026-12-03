@@ -6,6 +6,9 @@
   <title>TFT FLEX</title>
   <script>if (location.search.indexOf('hud=1') !== -1) document.title = 'TFT FLEX — Mini HUD';</script>
   <link rel="icon" type="image/png" href="/tft-flex.png?v=2" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -14,10 +17,7 @@
       <div class="header-main">
         <div class="brand">
           <div class="brand-logo"><img src="/tft-flex.png?v=2" alt="TFT FLEX" /></div>
-          <div>
-            <div class="brand-title">TFT FLEX</div>
-            <div class="brand-sub">Sổ tay chiến thuật &amp; mổ băng bán chuyên</div>
-          </div>
+          <div class="brand-title">TFT FLEX</div>
         </div>
         <div class="header-actions">
           <div id="patchPill" class="patch-pill">
@@ -40,7 +40,7 @@
           <label class="flex-row" style="gap:5px;font-size:11.5px;color:#cbd5e1;">
             <span>Độ rõ:</span>
             <input id="hudOpacityRange" type="range" min="55" max="100" value="96" style="width:76px;padding:0;" />
-            <strong id="hudOpacityVal" style="min-width:34px;color:#fde047;">96%</strong>
+            <strong id="hudOpacityVal" style="min-width:34px;color:#22D3EE;">96%</strong>
           </label>
           <label class="flex-row" style="gap:4px;font-size:11.5px;cursor:pointer;color:#cbd5e1;">
             <input id="hudPinToggle" type="checkbox" checked style="width:auto;" />
@@ -49,16 +49,16 @@
         </div>
       </div>
 
-      <!-- Thanh Ghim Tử Huyệt -->
+      <!-- Thanh Ghim Tử Huyệt & Checklist Chống Ngu -->
       <div class="tuhuyet-bar">
         <div class="tuhuyet-inner">
-          <div class="tuhuyet-section" id="topErrorsBar">
+          <div class="tuhuyet-section tuhuyet-alert-panel" id="topErrorsBar">
             <span class="tuhuyet-title">🔥 Top 3 tử huyệt gần đây:</span>
             <span class="muted">Chưa có trận out top nào</span>
           </div>
-          <div class="tuhuyet-section">
+          <div class="tuhuyet-section tuhuyet-checklist-panel">
             <span class="tuhuyet-title tuhuyet-rules-title">📌 Luật Chống Ngu:</span>
-            <div id="pinnedRulesBar" class="flex-row"></div>
+            <div id="pinnedRulesBar" class="flex-row checklist-rules-list"></div>
             <form id="quickPinForm" class="quick-pin-form">
               <input id="quickPinInput" type="text" placeholder="Thêm nhanh câu nhắc..." maxlength="100" />
               <button type="submit" class="btn-sm btn-primary">+ Ghim</button>
@@ -67,18 +67,26 @@
         </div>
       </div>
 
-      <!-- 6 Tab điều hướng -->
-      <nav class="nav-tabs" id="mainNavTabs">
-        <button class="nav-tab active" data-tab="chotbai">🎯 Chốt Bài</button>
-        <button class="nav-tab" data-tab="meta">📋 Meta &amp; Giáo Án</button>
-        <button class="nav-tab" data-tab="tier">🏆 Bảng Tier</button>
-        <button class="nav-tab" data-tab="roll">🎲 Tính Bể Tướng &amp; Roll</button>
-        <button class="nav-tab" data-tab="chongngu">🛡️ Chống Ngu</button>
-        <button class="nav-tab" data-tab="giaitoche">🧩 Giải Tộc Hệ</button>
-        <button class="nav-tab" data-tab="tuong">🦸 Tướng &amp; Đồ</button>
-        <button class="nav-tab" data-tab="thongke">📊 Chỉ số Đồ &amp; Ấn</button>
-        <button class="nav-tab" data-tab="phienban">📰 Bản Vá</button>
-      </nav>
+      <!-- Điều hướng 4 nhóm chính + 9 tab con -->
+      <div class="nav-shell">
+        <div class="nav-groups" id="mainNavGroups" role="tablist" aria-label="Nhóm chức năng chính">
+          <button type="button" class="nav-group-btn active" data-group="trongtran">⚔️ Trong Trận</button>
+          <button type="button" class="nav-group-btn" data-group="giaoan">📋 Giáo Án &amp; Meta</button>
+          <button type="button" class="nav-group-btn" data-group="tracuu">🔍 Tra Cứu</button>
+          <button type="button" class="nav-group-btn" data-group="mobang">🎬 Mổ Băng</button>
+        </div>
+        <nav class="nav-tabs" id="mainNavTabs">
+          <button class="nav-tab active" data-tab="chotbai" data-group="trongtran">🎯 Chốt Bài</button>
+          <button class="nav-tab" data-tab="roll" data-group="trongtran">🎲 Tính Bể Tướng &amp; Roll</button>
+          <button class="nav-tab" data-tab="giaitoche" data-group="trongtran">🧩 Giải Tộc Hệ</button>
+          <button class="nav-tab nav-tab-hidden" data-tab="meta" data-group="giaoan">📋 Meta &amp; Giáo Án</button>
+          <button class="nav-tab nav-tab-hidden" data-tab="tier" data-group="giaoan">🏆 Bảng Tier</button>
+          <button class="nav-tab nav-tab-hidden" data-tab="phienban" data-group="giaoan">📰 Bản Vá</button>
+          <button class="nav-tab nav-tab-hidden" data-tab="tuong" data-group="tracuu">🦸 Tướng &amp; Đồ</button>
+          <button class="nav-tab nav-tab-hidden" data-tab="thongke" data-group="tracuu">📊 Chỉ số Đồ &amp; Ấn</button>
+          <button class="nav-tab nav-tab-hidden" data-tab="chongngu" data-group="mobang">🛡️ Chống Ngu · Lịch sử &amp; AI Coach</button>
+        </nav>
+      </div>
     </header>
 
     <main class="main-content">
@@ -188,6 +196,16 @@
           <button id="btnTestAutoLaunch" type="button" class="btn-cyan">▶ Mở thử ngay</button>
         </div>
       </div>
+      <div id="webDesktopPromoCard" class="card stack-sm hidden" style="background: var(--bg-elevated); border-color: rgba(34, 211, 238, 0.35);">
+        <div style="font-weight:800; color:#67e8f9;">💻 Muốn có Mini HUD phím F8 &amp; tự mở kèm game?</div>
+        <div class="muted" style="font-size:13px; line-height:1.5;">
+          Bạn đang dùng <strong>bản Web online</strong> (mọi giáo án và lịch sử trận được lưu riêng trên trình duyệt này).
+          Để dùng thêm <strong>Cửa Sổ Nổi Mini HUD đè lên game (phím F8)</strong>, <strong>tự động mở cùng ĐTCL</strong> và <strong>quét mã QR mạng LAN</strong>, hãy mở bản ứng dụng <strong>Desktop Windows</strong> trên máy tính!
+        </div>
+        <div class="flex-row" style="margin-top:4px;">
+          <button id="btnOpenDesktopGuideFromSettings" type="button" class="btn-cyan btn-sm">📥 Xem hướng dẫn bản Desktop Windows</button>
+        </div>
+      </div>
       <div class="card" style="background: var(--bg-elevated);">
         <div style="font-weight:700; margin-bottom:4px;">Sao lưu dữ liệu cá nhân</div>
         <div id="backupCardDesc" class="muted">
@@ -202,17 +220,17 @@
     </div>
   </div>
 
-  <!-- Modal Dùng Trong Game (2 cách) -->
+  <!-- Modal Dùng Trong Game (2 cách trên Desktop / Gợi ý bản Desktop trên Web) -->
   <div id="inGameModal" class="modal-backdrop hidden">
     <div class="modal-box stack-md" style="max-width:740px;">
       <div class="flex-between">
-        <h3 style="margin:0;">🎮 Vừa chơi TFT vừa tra cứu — Không cần Tab ra ngoài</h3>
+        <h3 id="inGameModalTitle" style="margin:0;">🎮 Vừa chơi TFT vừa tra cứu — Không cần Tab ra ngoài</h3>
         <button id="btnCloseInGame" class="btn-sm">Đóng</button>
       </div>
-      <div class="muted">
+      <div id="inGameWindowsDesc" class="muted">
         Cả 2 cách đều hoàn toàn độc lập với game (chỉ chạy như khung ghi chú bên ngoài), dùng chung dữ liệu giáo án &amp; tủ đồ của bạn.
       </div>
-      <div class="ingame-grid">
+      <div id="inGameWindowsGrid" class="ingame-grid">
         <div id="inGameHudCard" class="card stack-sm" style="background:var(--bg-elevated);">
           <div style="font-weight:800;font-size:15px;color:#fde047;">Cách 1: Cửa sổ nổi ngay trên màn hình game</div>
           <div id="inGameHudDesc" class="muted" style="font-size:12.5px;">Phù hợp nhất khi chơi 1 màn hình máy tính.</div>
@@ -239,19 +257,47 @@
           </ol>
         </div>
       </div>
+
+      <!-- Khung gợi ý bản Desktop Windows (chỉ hiện ở chế độ Web) -->
+      <div id="inGameWebDesktopBox" class="stack-md hidden">
+        <div class="card stack-sm" style="background:var(--bg-elevated); border-color: rgba(34, 211, 238, 0.35);">
+          <div style="font-weight:800;font-size:15px;color:#fde047;">💻 Tải &amp; Dùng Bản Desktop Windows cho trải nghiệm trọn vẹn nhất</div>
+          <div class="muted" style="font-size:13px;line-height:1.55;">
+            Các tính năng tương tác trực tiếp với hệ thống Windows (như cửa sổ nổi đè lên game, phím tắt F8, tự mở khi bật game, tạo mã QR mạng LAN) chỉ hoạt động trên <strong>bản ứng dụng Desktop Windows</strong>.
+          </div>
+          <ul class="riot-guide-steps" style="margin-top:4px;">
+            <li><strong>Cửa Sổ Nổi Mini HUD (phím F8):</strong> Bấm F8 để bật/tắt bảng tra đồ, chốt bài ngay trên màn hình game mà không cần Alt+Tab.</li>
+            <li><strong>Tự chạy ngầm kèm game:</strong> Tự động bật sẵn khi bạn mở Liên Minh / ĐTCL, cực nhẹ và 100% độc lập với game.</li>
+            <li><strong>Quét mã QR mạng LAN:</strong> Xem giáo án đồng bộ tức thì trên điện thoại / iPad chung Wi-Fi.</li>
+            <li><strong>Lưu dữ liệu vĩnh viễn trên máy tính:</strong> Không lo mất giáo án hay lịch sử trận khi xóa bộ nhớ trình duyệt.</li>
+          </ul>
+          <div class="muted" style="font-size:12.5px;margin-top:4px;">
+            Nếu bạn đã có bộ cài <strong>TFT FLEX Desktop</strong> trên máy Windows, chỉ cần mở trực tiếp biểu tượng <strong>TFT FLEX</strong> trên máy tính để dùng toàn bộ tính năng trên.
+          </div>
+        </div>
+        <div class="card stack-sm" style="background:var(--bg-elevated);">
+          <div style="font-weight:700;font-size:14px;color:#67e8f9;">📱 Mẹo dùng nhanh bản Web trên điện thoại / màn hình phụ</div>
+          <div class="muted" style="font-size:12.5px;">Bạn có thể sao chép đường link trang web này để mở trên điện thoại, iPad hoặc kéo sang màn hình thứ 2:</div>
+          <div class="flex-row">
+            <input id="webShareUrlInput" type="text" readonly value="" style="flex:1;font-weight:700;color:#67e8f9;" />
+            <button id="btnCopyWebShareUrl" type="button" class="btn-sm btn-cyan">📋 Copy link</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
   <!-- Cảnh báo Hạ nhiệt cưỡng chế -->
   <div id="cooldownModal" class="modal-backdrop hidden">
     <div class="modal-box cooldown-box">
-      <div style="font-size:38px;">🚨</div>
-      <h2 style="margin:6px 0; color:#fda4af;">CẢNH BÁO TILT — HẠ NHIỆT CƯỠNG CHẾ</h2>
-      <p style="color:#fecdd3;">
+      <div class="cooldown-hud-tag">ALERT // TILT PROTOCOL</div>
+      <div style="font-size:34px;line-height:1;margin-top:6px;">🚨</div>
+      <h2 class="cooldown-heading">CẢNH BÁO TILT — HẠ NHIỆT CƯỠNG CHẾ</h2>
+      <p class="cooldown-desc">
         Bạn vừa có <strong>2 trận Top 7–8 liên tiếp</strong>. Đứng dậy uống nước, hít thở sâu và xem lại lỗi vừa mắc trước khi bấm tìm trận tiếp theo!
       </p>
       <div id="cooldownTimer" class="cooldown-timer">10:00</div>
-      <div class="flex-row" style="justify-content:center; margin-top:12px;">
+      <div class="flex-row" style="justify-content:center; margin-top:14px;">
         <button id="btnDismissCooldown" class="btn-danger">Tôi đã bình tĩnh, đóng nhắc nhở</button>
       </div>
     </div>

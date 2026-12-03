@@ -215,7 +215,10 @@ async function ensurePatchReport(force = false) {
 export default async (req, context) => {
   try {
     const url = new URL(req.url);
-    const pathname = url.pathname.replace(/\/+$/, '') || '/';
+    let pathname = url.pathname.replace(/\/+$/, '') || '/';
+    if (pathname.startsWith('/.netlify/functions/api')) {
+      pathname = '/api' + pathname.slice('/.netlify/functions/api'.length);
+    }
     const method = req.method.toUpperCase();
 
     if (pathname === '/api/health' && method === 'GET') {

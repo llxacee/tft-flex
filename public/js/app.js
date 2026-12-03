@@ -44,11 +44,20 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+function makeSvgPlaceholder(label = '?') {
+  const ch = String(label || '?').trim().slice(0, 2).toUpperCase() || '?';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" rx="10" fill="#1e293b"/><text x="32" y="39" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="700" fill="#94a3b8">${ch.replace(/[<>&"']/g, '')}</text></svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
 function iconUrl(iconPath, label = '?') {
-  if (window.TFT_WEB_ADAPTER?.isWebMode && /^https?:\/\//i.test(String(iconPath || '').trim())) {
-    return String(iconPath).trim();
+  const clean = String(iconPath || '').trim();
+  if (window.TFT_WEB_ADAPTER?.isWebMode) {
+    if (/^https?:\/\//i.test(clean)) return clean;
+    if (!clean) return makeSvgPlaceholder(label);
+    return `https://raw.communitydragon.org/latest/game/${clean.replace(/^\/+/, '').toLowerCase().replace(/\.tex$|\.dds$/i, '.png')}`;
   }
-  return `/api/icon?path=${encodeURIComponent(iconPath || '')}&label=${encodeURIComponent(label || '?')}`;
+  return `/api/icon?path=${encodeURIComponent(clean)}&label=${encodeURIComponent(label || '?')}`;
 }
 
 function costClass(cost) {
@@ -114,18 +123,42 @@ async function copyText(text, successMsg = 'Đã sao chép vào bộ nhớ tạm
 }
 
 async function networkApiJson(url, options = {}) {
+  const { timeoutMs, ...fetchOptions } = options || {};
+  const controller = Number(timeoutMs) > 0 && typeof AbortController !== 'undefined' ? new AbortController() : null;
+  let timer = null;
+  if (controller) {
+    timer = setTimeout(() => controller.abort(), Number(timeoutMs));
+  }
   let res;
   try {
     res = await fetch(url, {
-      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-      ...options,
+      headers: { 'Content-Type': 'application/json', ...(fetchOptions.headers || {}) },
+      ...fetchOptions,
+      ...(controller ? { signal: controller.signal } : {}),
     });
-  } catch {
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      throw new Error('Máy chủ phản hồi quá chậm.');
+    }
     throw new Error(
       'Không kết nối được với ứng dụng nền (có thể ứng dụng vừa tắt tạm hoặc mất mạng). Hãy thử đóng bảng này và bấm lại, hoặc mở lại biểu tượng TFT FLEX nhé!'
     );
+  } finally {
+    if (timer) clearTimeout(timer);
   }
-  const data = await res.json().catch(() => ({}));
+  const contentType = String(res.headers.get('content-type') || '').toLowerCase();
+  if (contentType.includes('text/html')) {
+    throw new Error('Không tìm thấy máy chủ dữ liệu (nhận nhầm trang HTML).');
+  }
+  const rawText = await res.text().catch(() => '');
+  let data = {};
+  if (rawText) {
+    try {
+      data = JSON.parse(rawText);
+    } catch {
+      throw new Error('Dữ liệu máy chủ trả về không đúng định dạng.');
+    }
+  }
   if (!res.ok) {
     throw new Error(data.error || data.message || `Lỗi máy chủ (${res.status})`);
   }
@@ -601,11 +634,47 @@ async function unpinRule(idx) {
   }
 }
 
-function switchTab(tabName) {
-  window.TFT_HUB.state.activeTab = tabName;
+const NAV_TAB_GROUPS = {
+  trongtran: ['chotbai', 'roll', 'giaitoche'],
+  giaoan: ['meta', 'tier', 'phienban'],
+  tracuu: ['tuong', 'thongke'],
+  mobang: ['chongngu'],
+};
+
+const NAV_TAB_TO_GROUP = {};
+Object.entries(NAV_TAB_GROUPS).forEach(([group, tabs]) => {
+  tabs.forEach((tab) => {
+    NAV_TAB_TO_GROUP[tab] = group;
+  });
+});
+
+const navLastTabByGroup = {
+  trongtran: 'chotbai',
+  giaoan: 'meta',
+  tracuu: 'tuong',
+  mobang: 'chongngu',
+};
+
+function syncNavGroupUi(tabName) {
+  const group = NAV_TAB_TO_GROUP[tabName] || 'trongtran';
+  navLastTabByGroup[group] = tabName;
+
+  document.querySelectorAll('#mainNavGroups .nav-group-btn').forEach((btn) => {
+    const isActive = btn.dataset.group === group;
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+  });
+
   document.querySelectorAll('#mainNavTabs .nav-tab').forEach((btn) => {
+    const btnGroup = btn.dataset.group || NAV_TAB_TO_GROUP[btn.dataset.tab] || 'trongtran';
+    btn.classList.toggle('nav-tab-hidden', btnGroup !== group);
     btn.classList.toggle('active', btn.dataset.tab === tabName);
   });
+}
+
+function switchTab(tabName) {
+  window.TFT_HUB.state.activeTab = tabName;
+  syncNavGroupUi(tabName);
   document.querySelectorAll('.tab-panel').forEach((panel) => {
     panel.classList.toggle('hidden', panel.id !== `tab-${tabName}`);
   });
@@ -672,11 +741,14 @@ function updateSettingsUi() {
   }
 
   const autoCard = document.getElementById('autoLaunchCard');
+  const webDesktopPromoCard = document.getElementById('webDesktopPromoCard');
   if (autoCard) {
     if (window.TFT_WEB_ADAPTER?.isWebMode) {
       autoCard.classList.add('hidden');
+      if (webDesktopPromoCard) webDesktopPromoCard.classList.remove('hidden');
     } else {
       autoCard.classList.remove('hidden');
+      if (webDesktopPromoCard) webDesktopPromoCard.classList.add('hidden');
       const enEl = document.getElementById('autoLaunchEnabled');
       const trEl = document.getElementById('autoLaunchTrigger');
       const tgEl = document.getElementById('autoLaunchTarget');
@@ -835,42 +907,54 @@ async function initInGameFeature() {
   const openBtn = document.getElementById('btnOpenInGame');
   const closeBtn = document.getElementById('btnCloseInGame');
   const modal = document.getElementById('inGameModal');
+  const modalTitle = document.getElementById('inGameModalTitle');
+  const winDesc = document.getElementById('inGameWindowsDesc');
+  const winGrid = document.getElementById('inGameWindowsGrid');
+  const webDesktopBox = document.getElementById('inGameWebDesktopBox');
+  const webShareInput = document.getElementById('webShareUrlInput');
+  const copyWebShareBtn = document.getElementById('btnCopyWebShareUrl');
+  const openDesktopFromSettings = document.getElementById('btnOpenDesktopGuideFromSettings');
   const qrBox = document.getElementById('inGameQrBox');
   const lanInput = document.getElementById('inGameLanUrl');
   const copyLanBtn = document.getElementById('btnCopyLanUrl');
   const launchHudBtn = document.getElementById('btnLaunchHud');
 
   if (isWeb) {
-    const hudDesc = document.getElementById('inGameHudDesc');
-    const hudSteps = document.getElementById('inGameHudSteps');
-    const qrSub = document.getElementById('inGameQrSubtitle');
-    const qrSteps = document.getElementById('inGameQrSteps');
-    if (launchHudBtn) launchHudBtn.classList.add('hidden');
-    if (hudDesc) {
-      hudDesc.textContent = 'Trên bản web online, bạn có thể thu gọn trình duyệt thành cửa sổ nhỏ bên cạnh game (còn phím F8 tự ẩn/hiện chỉ có ở bản app Windows tải về máy).';
+    if (openBtn) {
+      openBtn.textContent = '💻 Bản Desktop';
+      openBtn.title = 'Xem gợi ý tải bản Desktop Windows (Mini HUD phím F8, tự mở kèm game, mã QR LAN)';
     }
-    if (hudSteps) {
-      hudSteps.innerHTML = `
-        <li>Trong game TFT, đặt chế độ hiển thị là <strong>Không Viền (Borderless)</strong>.</li>
-        <li>Mở trang web ở cửa sổ thu gọn và kéo sang góc màn hình hoặc màn hình phụ (hoặc thêm <code>?hud=1</code> vào cuối đường link).</li>
-        <li>Nếu muốn dùng phím <strong>F8</strong> ẩn/hiện đè trực tiếp lên game, hãy dùng bản app Windows đã đóng gói sẵn.</li>
-      `;
+    if (modalTitle) {
+      modalTitle.textContent = '💻 Bản Desktop Windows — Đầy đủ tính năng chơi game';
     }
-    if (qrSub) {
-      qrSub.textContent = 'Quét mã để mở ngay trên Điện thoại / iPad qua Wi-Fi hoặc 4G/5G — không cần chung mạng.';
-    }
-    if (qrSteps) {
-      qrSteps.innerHTML = `
-        <li>Mở camera điện thoại hoặc Zalo quét thẳng <strong>mã QR</strong> ở trên để mở trang web này.</li>
-        <li>Bạn cũng có thể bấm <strong>Copy</strong> đường link ở trên để gửi cho bạn bè cùng dùng — mỗi người dùng trên máy nào sẽ lưu riêng dữ liệu trên máy đó.</li>
-        <li>Trên iPhone/Android có thể chọn <em>Thêm vào màn hình chính</em> để mở nhanh như một app điện thoại.</li>
-      `;
-    }
+    if (winDesc) winDesc.classList.add('hidden');
+    if (winGrid) winGrid.classList.add('hidden');
+    if (webDesktopBox) webDesktopBox.classList.remove('hidden');
+    if (webShareInput) webShareInput.value = window.location.origin;
+  }
+
+  if (copyWebShareBtn && webShareInput) {
+    copyWebShareBtn.addEventListener('click', () => {
+      const link = webShareInput.value || window.location.origin;
+      copyText(link, 'Đã copy đường link trang web!', copyWebShareBtn);
+    });
+  }
+
+  if (openDesktopFromSettings && modal) {
+    openDesktopFromSettings.addEventListener('click', () => {
+      document.getElementById('settingsModal')?.classList.add('hidden');
+      if (webShareInput) webShareInput.value = window.location.origin;
+      modal.classList.remove('hidden');
+    });
   }
 
   if (openBtn && modal) {
     openBtn.addEventListener('click', async () => {
       modal.classList.remove('hidden');
+      if (isWeb) {
+        if (webShareInput) webShareInput.value = window.location.origin;
+        return;
+      }
       try {
         const info = await apiJson('/api/ingame-info');
         if (qrBox) {
@@ -930,7 +1014,9 @@ async function bootstrap() {
         /^https?:\/\//i.test(el.src || '')
       ) {
         el.dataset.fallbackApplied = '1';
-        el.src = `/api/icon?path=&label=${encodeURIComponent(el.alt || '?')}`;
+        el.src = window.TFT_WEB_ADAPTER?.isWebMode
+          ? makeSvgPlaceholder(el.alt || '?')
+          : `/api/icon?path=&label=${encodeURIComponent(el.alt || '?')}`;
       }
     },
     true
@@ -938,10 +1024,23 @@ async function bootstrap() {
   initHoverTooltip();
   initInGameFeature();
   // Bind navigation & top bar
+  const navGroupsEl = document.getElementById('mainNavGroups');
+  if (navGroupsEl) {
+    navGroupsEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('.nav-group-btn');
+      if (!btn) return;
+      const group = btn.dataset.group;
+      const targetTab = navLastTabByGroup[group] || NAV_TAB_GROUPS[group]?.[0];
+      if (targetTab) switchTab(targetTab);
+    });
+  }
+
   document.getElementById('mainNavTabs').addEventListener('click', (e) => {
     const btn = e.target.closest('.nav-tab');
     if (btn) switchTab(btn.dataset.tab);
   });
+
+  syncNavGroupUi(window.TFT_HUB.state.activeTab);
 
   document.getElementById('btnSyncGame').addEventListener('click', () => syncGameDataWithUi(false));
 
@@ -1201,6 +1300,7 @@ async function bootstrap() {
     window.TFT_HUB.state.unitDetails = {};
     window.TFT_HUB.state.patchReport = patchReport;
 
+    updateSettingsUi();
     renderAllTabs();
 
     if (!gd || !gd.synced) {
@@ -1210,6 +1310,8 @@ async function bootstrap() {
     }
     setInterval(() => runSilentAutoUpdate(), 60 * 60 * 1000);
   } catch (err) {
+    updateSettingsUi();
+    renderAllTabs();
     showToast(`Lỗi tải dữ liệu ban đầu: ${err.message}`, 'danger');
   }
 }

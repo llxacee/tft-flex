@@ -242,6 +242,38 @@
   }
 
   const META_REFRESH_TTL_MS = 6 * 3600 * 1000;
+  const WEB_API_TIMEOUT_MS = 2000;
+  const fallbackMemCache = new Map();
+
+  async function fetchStaticFallback(filename) {
+    if (fallbackMemCache.has(filename)) {
+      return fallbackMemCache.get(filename);
+    }
+    const res = await fetch(`/fallback-data/${filename}`, { cache: 'no-cache' });
+    if (!res.ok) {
+      throw new Error(`Không nạp được dữ liệu dự phòng (${filename}).`);
+    }
+    const ct = String(res.headers.get('content-type') || '').toLowerCase();
+    if (ct.includes('text/html')) {
+      throw new Error(`Dữ liệu dự phòng (${filename}) không hợp lệ.`);
+    }
+    const data = await res.json();
+    fallbackMemCache.set(filename, data);
+    return data;
+  }
+
+  async function fetchApiWithFallback(networkFetchJson, apiUrl, fallbackFile, options = {}, validator = null) {
+    const timeoutMs = Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : WEB_API_TIMEOUT_MS;
+    try {
+      const data = await networkFetchJson(apiUrl, { ...options, timeoutMs });
+      if (!validator || validator(data)) {
+        return data;
+      }
+    } catch {
+      // Fallback gracefully to bundled static data
+    }
+    return fetchStaticFallback(fallbackFile);
+  }
 
   async function ensureMetaComps(networkFetchJson, force = false) {
     const settings = getSettingsRaw();
@@ -260,7 +292,13 @@
       return cached;
     }
     try {
-      const fresh = await networkFetchJson('/api/comps/meta');
+      const fresh = await fetchApiWithFallback(
+        networkFetchJson,
+        '/api/comps/meta',
+        'meta-comps.json',
+        { timeoutMs: force ? 4000 : WEB_API_TIMEOUT_MS },
+        (d) => Array.isArray(d) && d.length > 0
+      );
       if (Array.isArray(fresh) && fresh.length) {
         writeStore(KEYS.metaCache, fresh);
         writeStore(KEYS.metaMeta, {
@@ -342,7 +380,15 @@
 
     // 0. Auto-update check: keep Meta cache fresh every 6h or immediately on patch change
     if (pathname === '/api/auto-update/check' && method === 'GET') {
-      const remote = await networkFetchJson('/api/auto-update/check');
+      let remote = null;
+      try {
+        remote = await networkFetchJson('/api/auto-update/check', { timeoutMs: WEB_API_TIMEOUT_MS });
+      } catch {
+        return { ok: true, updated: false, patchChanged: false, offlineFallback: true };
+      }
+      if (!remote || typeof remote !== 'object' || !remote.ok) {
+        return { ok: true, updated: false, patchChanged: false, offlineFallback: true };
+      }
       const settings = getSettingsRaw();
       const prevMeta = readStore(KEYS.metaMeta, null);
       const patchChanged = Boolean(
@@ -374,11 +420,34 @@
       };
     }
 
-    // 1. Game Data sync: also refresh meta comps in browser when game data updates
+    // 1. Game Data (live API with fast 2s static fallback)
+    if (pathname === '/api/game-data' && method === 'GET') {
+      return fetchApiWithFallback(
+        networkFetchJson,
+        '/api/game-data',
+        'game-data.json',
+        { timeoutMs: WEB_API_TIMEOUT_MS },
+        (d) => Boolean(d && d.synced && Array.isArray(d.champions) && d.champions.length > 0)
+      );
+    }
+
+    // 1b. Game Data sync: also refresh meta comps in browser when game data updates
     if (pathname === '/api/game-data/sync' && method === 'POST') {
-      const gd = await networkFetchJson(url, options);
+      const gd = await fetchApiWithFallback(
+        networkFetchJson,
+        url,
+        'game-data.json',
+        { ...options, timeoutMs: 4000 },
+        (d) => Boolean(d && d.synced && Array.isArray(d.champions) && d.champions.length > 0)
+      );
       try {
-        const freshMeta = await networkFetchJson('/api/comps/meta');
+        const freshMeta = await fetchApiWithFallback(
+          networkFetchJson,
+          '/api/comps/meta',
+          'meta-comps.json',
+          { timeoutMs: 4000 },
+          (d) => Array.isArray(d) && d.length > 0
+        );
         if (Array.isArray(freshMeta) && freshMeta.length) {
           writeStore(KEYS.metaCache, freshMeta);
           writeStore(KEYS.metaMeta, {
@@ -390,6 +459,44 @@
         }
       } catch {}
       return gd;
+    }
+
+    // 1c. Item Stats & Unit Stats (live API with fast 2s static fallback)
+    if (pathname === '/api/item-stats' && method === 'GET') {
+      return fetchApiWithFallback(
+        networkFetchJson,
+        '/api/item-stats',
+        'item-stats.json',
+        { timeoutMs: WEB_API_TIMEOUT_MS },
+        (d) => Boolean(d && d.synced && Array.isArray(d.items))
+      );
+    }
+    if (pathname === '/api/item-stats/sync' && method === 'POST') {
+      return fetchApiWithFallback(
+        networkFetchJson,
+        '/api/item-stats/sync',
+        'item-stats.json',
+        { method: 'POST', body: '{}', timeoutMs: 4000 },
+        (d) => Boolean(d && d.synced && Array.isArray(d.items))
+      );
+    }
+    if (pathname === '/api/unit-stats' && method === 'GET') {
+      return fetchApiWithFallback(
+        networkFetchJson,
+        '/api/unit-stats',
+        'unit-stats.json',
+        { timeoutMs: WEB_API_TIMEOUT_MS },
+        (d) => Boolean(d && d.synced && Array.isArray(d.units))
+      );
+    }
+    if (pathname === '/api/unit-stats/sync' && method === 'POST') {
+      return fetchApiWithFallback(
+        networkFetchJson,
+        '/api/unit-stats/sync',
+        'unit-stats.json',
+        { method: 'POST', body: '{}', timeoutMs: 4000 },
+        (d) => Boolean(d && d.synced && Array.isArray(d.units))
+      );
     }
 
     // 2. Comps (Personal + Live Meta merged cleanly)
@@ -451,11 +558,18 @@
     if (pathname === '/api/comps/sync-meta' && method === 'POST') {
       saveSettingsRaw({ samplesDismissed: false });
       writeStore(KEYS.deletedMetaIds, []);
-      const res = await networkFetchJson('/api/comps/sync-meta', {
-        method: 'POST',
-        body: JSON.stringify({ webStateless: true }),
-      });
-      const freshMeta = Array.isArray(res?.comps) ? res.comps : [];
+      let freshMeta = [];
+      try {
+        const res = await networkFetchJson('/api/comps/sync-meta', {
+          method: 'POST',
+          body: JSON.stringify({ webStateless: true }),
+          timeoutMs: 4000,
+        });
+        freshMeta = Array.isArray(res?.comps) ? res.comps : [];
+      } catch {}
+      if (!freshMeta.length) {
+        freshMeta = await fetchStaticFallback('meta-comps.json').catch(() => []);
+      }
       writeStore(KEYS.metaCache, freshMeta);
       const pureUser = (readStore(KEYS.userComps, []) || []).filter((c) => !c.isSample && !c.isMetaSynced);
       writeStore(KEYS.userComps, pureUser);
@@ -778,9 +892,15 @@
       });
     }
 
-    // 10. Patch Analysis AI + local cached AI summary merge
+    // 10. Patch Analysis AI + local cached AI summary merge (with 2s static fallback)
     if (pathname === '/api/patch-analysis' && method === 'GET') {
-      const report = await networkFetchJson('/api/patch-analysis');
+      const report = await fetchApiWithFallback(
+        networkFetchJson,
+        '/api/patch-analysis',
+        'patch-analysis.json',
+        { timeoutMs: WEB_API_TIMEOUT_MS },
+        (d) => Boolean(d && d.synced)
+      );
       const cachedAi = readStore(KEYS.patchAi, null);
       if (report && cachedAi?.aiSummary && (cachedAi.title || '') === (report.patchNotes?.title || '')) {
         return {
@@ -793,7 +913,13 @@
     }
 
     if (pathname === '/api/patch-analysis/sync' && method === 'POST') {
-      const report = await networkFetchJson('/api/patch-analysis/sync', { method: 'POST', body: '{}' });
+      const report = await fetchApiWithFallback(
+        networkFetchJson,
+        '/api/patch-analysis/sync',
+        'patch-analysis.json',
+        { method: 'POST', body: '{}', timeoutMs: 4000 },
+        (d) => Boolean(d && d.synced)
+      );
       const cachedAi = readStore(KEYS.patchAi, null);
       if (report && cachedAi?.aiSummary && (cachedAi.title || '') === (report.patchNotes?.title || '')) {
         return {
@@ -827,9 +953,16 @@
       return res;
     }
 
-    // 11. In-game QR using live web URL
+    // 11. In-game info: Windows-only features (HUD / LAN QR) are hidden in Web mode
     if (pathname === '/api/ingame-info' && method === 'GET') {
-      return networkFetchJson(`/api/ingame-info?url=${encodeURIComponent(window.location.origin)}`);
+      return {
+        ok: true,
+        mode: 'web',
+        localUrl: window.location.origin,
+        lanUrl: window.location.origin,
+        allLanUrls: [window.location.origin],
+        qrSvg: '',
+      };
     }
 
     // 12. All remaining stateless endpoints go directly to the server
