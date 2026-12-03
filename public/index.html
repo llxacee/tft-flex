@@ -24,10 +24,17 @@
             <span class="patch-dot"></span>
             <span id="patchText">Đang tải dữ liệu...</span>
           </div>
+          <button id="btnAppUpdateNow" class="btn-update-now hidden" title="Có phiên bản TFT FLEX mới — bấm để tự tải gói cập nhật nhẹ và khởi động lại">⬆️ Cập nhật ngay</button>
+          <a id="btnWebDownloadDesktop" class="btn-download-desktop hidden" href="https://github.com/llxacee/tft-flex/releases/latest" target="_blank" rel="noopener noreferrer" title="Lần đầu mở app trên Windows, nếu hiện bảng xanh bảo vệ hãy bấm More info → Run anyway.">⬇️ Tải bản Desktop (Có Mini HUD F8)</a>
           <button id="btnOpenInGame" class="btn-cyan" title="Mở cửa sổ nổi trong game hoặc xem trên điện thoại">🎮 Dùng trong game</button>
           <button id="btnSyncGame" class="btn-primary" title="Hệ thống đã bật tự động cập nhật khi có bản vá mới — bấm nút này nếu bạn muốn kiểm tra ngay lập tức">⟳ Cập nhật phiên bản mới</button>
           <button id="btnOpenSettings" title="Cài đặt">⚙️ Cài đặt</button>
         </div>
+      </div>
+
+      <!-- Dòng nhắc SmartScreen cho bản Web (chỉ hiện ở chế độ Web) -->
+      <div id="webDesktopNoticeBar" class="web-desktop-notice hidden">
+        <span>🛡️ <strong>Mẹo mở bản Desktop lần đầu:</strong> Lần đầu mở app trên Windows, nếu hiện bảng xanh bảo vệ hãy bấm <strong>More info → Run anyway</strong>.</span>
       </div>
 
       <!-- Thanh điều khiển Mini HUD (chỉ hiện ở chế độ cửa sổ nổi trong game) -->
@@ -196,20 +203,37 @@
           <button id="btnTestAutoLaunch" type="button" class="btn-cyan">▶ Mở thử ngay</button>
         </div>
       </div>
+      <div id="appVersionCard" class="card stack-sm" style="background: var(--bg-elevated);">
+        <div class="flex-between">
+          <div style="font-weight:700;">🔄 Phiên bản ứng dụng Desktop</div>
+          <span id="appVersionBadge" class="riot-badge">v1.0.0</span>
+        </div>
+        <div id="appUpdateStatusText" class="muted" style="font-size:13px;">
+          Ứng dụng tự động kiểm tra bản cập nhật gói nhẹ (dưới 2 MB) và giữ nguyên 100% dữ liệu cá nhân.
+        </div>
+        <div class="flex-row" style="margin-top:4px;">
+          <button id="btnCheckAppUpdateSettings" type="button" class="btn-cyan btn-sm">🔍 Kiểm tra bản mới</button>
+          <button id="btnApplyAppUpdateSettings" type="button" class="btn-update-now btn-sm hidden">⬆️ Cập nhật ngay</button>
+        </div>
+      </div>
       <div id="webDesktopPromoCard" class="card stack-sm hidden" style="background: var(--bg-elevated); border-color: rgba(34, 211, 238, 0.35);">
         <div style="font-weight:800; color:#67e8f9;">💻 Muốn có Mini HUD phím F8 &amp; tự mở kèm game?</div>
         <div class="muted" style="font-size:13px; line-height:1.5;">
           Bạn đang dùng <strong>bản Web online</strong> (mọi giáo án và lịch sử trận được lưu riêng trên trình duyệt này).
-          Để dùng thêm <strong>Cửa Sổ Nổi Mini HUD đè lên game (phím F8)</strong>, <strong>tự động mở cùng ĐTCL</strong> và <strong>quét mã QR mạng LAN</strong>, hãy mở bản ứng dụng <strong>Desktop Windows</strong> trên máy tính!
+          Để dùng thêm <strong>Cửa Sổ Nổi Mini HUD đè lên game (phím F8)</strong>, <strong>tự động mở cùng ĐTCL</strong> và <strong>quét mã QR mạng LAN</strong>, hãy tải bản <strong>Desktop Windows</strong>!
+        </div>
+        <div class="muted" style="font-size:12px; color:#fde047;">
+          🛡️ <em>Lần đầu mở app trên Windows, nếu hiện bảng xanh bảo vệ hãy bấm <strong>More info → Run anyway</strong>.</em>
         </div>
         <div class="flex-row" style="margin-top:4px;">
-          <button id="btnOpenDesktopGuideFromSettings" type="button" class="btn-cyan btn-sm">📥 Xem hướng dẫn bản Desktop Windows</button>
+          <a href="https://github.com/llxacee/tft-flex/releases/latest" target="_blank" rel="noopener noreferrer" class="btn-download-desktop btn-sm">⬇️ Tải bản Desktop (Có Mini HUD F8)</a>
+          <button id="btnOpenDesktopGuideFromSettings" type="button" class="btn-cyan btn-sm">📖 Xem chi tiết</button>
         </div>
       </div>
       <div class="card" style="background: var(--bg-elevated);">
         <div style="font-weight:700; margin-bottom:4px;">Sao lưu dữ liệu cá nhân</div>
         <div id="backupCardDesc" class="muted">
-          Toàn bộ giáo án, bảng Tier, lịch sử trận, ảnh chụp và cài đặt của bạn được lưu gọn trong thư mục <code>data/</code> của dự án để dễ sao chép hoặc khôi phục khi cần.
+          Toàn bộ giáo án, Luật Chống Ngu, bảng Tier, lịch sử trận, ảnh chụp và cài đặt của bạn được lưu tách riêng tại vùng an toàn của Windows (<code>%APPDATA%\TFT-FLEX\data</code>), không bao giờ bị mất khi cập nhật ứng dụng.
         </div>
         <div id="webBackupActions" class="flex-row hidden" style="margin-top:10px;">
           <button id="btnWebExportBackup" type="button" class="btn-cyan">📤 Tải file sao lưu</button>
@@ -271,8 +295,11 @@
             <li><strong>Quét mã QR mạng LAN:</strong> Xem giáo án đồng bộ tức thì trên điện thoại / iPad chung Wi-Fi.</li>
             <li><strong>Lưu dữ liệu vĩnh viễn trên máy tính:</strong> Không lo mất giáo án hay lịch sử trận khi xóa bộ nhớ trình duyệt.</li>
           </ul>
-          <div class="muted" style="font-size:12.5px;margin-top:4px;">
-            Nếu bạn đã có bộ cài <strong>TFT FLEX Desktop</strong> trên máy Windows, chỉ cần mở trực tiếp biểu tượng <strong>TFT FLEX</strong> trên máy tính để dùng toàn bộ tính năng trên.
+          <div class="flex-row" style="margin-top:8px;">
+            <a href="https://github.com/llxacee/tft-flex/releases/latest" target="_blank" rel="noopener noreferrer" class="btn-download-desktop" style="width:100%;justify-content:center;padding:10px 14px;">⬇️ Tải bản Desktop (Có Mini HUD F8)</a>
+          </div>
+          <div class="muted" style="font-size:12.5px;margin-top:6px;color:#fde047;">
+            🛡️ <em>Lần đầu mở app trên Windows, nếu hiện bảng xanh bảo vệ hãy bấm <strong>More info → Run anyway</strong>.</em>
           </div>
         </div>
         <div class="card stack-sm" style="background:var(--bg-elevated);">

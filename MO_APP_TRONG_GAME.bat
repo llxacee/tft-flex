@@ -56,6 +56,6 @@ if "%REUSED_HUD%"=="0" (
 if exist "%APP_DIR%\lib\TftHudHelper.exe" (
   start "" "%APP_DIR%\lib\TftHudHelper.exe"
 ) else (
-  start "" /min powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%APP_DIR%\lib\overlayHelper.ps1" -StateFile "%APP_DIR%\data\hud_state.json"
+  start "" /min powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%APP_DIR%\lib\overlayHelper.ps1" -StateFile "%APPDATA%\TFT-FLEX\data\hud_state.json"
 )
 exit /b 0

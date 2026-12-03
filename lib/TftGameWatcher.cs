@@ -59,7 +59,8 @@ namespace TftGameWatcher {
             string exePath = System.Reflection.Assembly.GetExecutingAssembly().Location;
             string exeDir = Path.GetDirectoryName(exePath);
             _appDir = Path.GetFullPath(Path.Combine(exeDir, ".."));
-            string dataDir = Path.Combine(_appDir, "data");
+            string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            string dataDir = Path.Combine(appData, "TFT-FLEX", "data");
             try { Directory.CreateDirectory(dataDir); } catch { }
             _settingsFile = Path.Combine(dataDir, "user_settings.json");
             _logFile = Path.Combine(dataDir, "game_watcher.log");

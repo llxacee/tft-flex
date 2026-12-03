@@ -87,7 +87,12 @@ namespace TftFlexLauncher {
 
         private static void EnsureGameWatcher(string appDir) {
             try {
-                string settingsPath = Path.Combine(appDir, "data", "user_settings.json");
+                string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+                string settingsPath = Path.Combine(appData, "TFT-FLEX", "data", "user_settings.json");
+                if (!File.Exists(settingsPath)) {
+                    string legacyPath = Path.Combine(appDir, "data", "user_settings.json");
+                    if (File.Exists(legacyPath)) settingsPath = legacyPath;
+                }
                 if (!File.Exists(settingsPath)) return;
                 string raw = File.ReadAllText(settingsPath, Encoding.UTF8);
                 if (!Regex.IsMatch(raw, "\"autoLaunchEnabled\"\\s*:\\s*true", RegexOptions.IgnoreCase)) {

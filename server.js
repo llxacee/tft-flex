@@ -15,6 +15,7 @@ const itemStats = require('./lib/itemStats');
 const unitStats = require('./lib/unitStats');
 const qrSvg = require('./lib/qrSvg');
 const patchAnalysis = require('./lib/patchAnalysis');
+const appUpdater = require('./lib/appUpdater');
 
 const PORT = Number(process.env.PORT) || 3847;
 const HOST = '0.0.0.0';
@@ -499,7 +500,46 @@ async function handleApi(req, res, parsedUrl) {
   const method = req.method.toUpperCase();
 
   if (pathname === '/api/health' && method === 'GET') {
-    return sendJson(res, 200, { ok: true, mode: 'local', startedAtMs: SERVER_STARTED_AT_MS, pid: process.pid });
+    return sendJson(res, 200, {
+      ok: true,
+      mode: 'local',
+      version: appUpdater.getCurrentVersion(),
+      dataDir: storage.DATA_DIR,
+      startedAtMs: SERVER_STARTED_AT_MS,
+      pid: process.pid,
+    });
+  }
+
+  if (pathname === '/api/app-update/check' && method === 'GET') {
+    const force = parsedUrl.searchParams.get('force') === '1';
+    const result = await appUpdater.checkForAppUpdate({ force });
+    return sendJson(res, 200, result);
+  }
+
+  if (pathname === '/api/app-update/apply' && method === 'POST') {
+    const addr = String(req.socket?.remoteAddress || '');
+    const isLoopback = addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1';
+    if (!isLoopback) {
+      return sendJson(res, 403, { error: 'Chỉ cho phép cập nhật trực tiếp từ máy tính đang chạy ứng dụng.' });
+    }
+    try {
+      const result = await appUpdater.prepareAndLaunchPatchUpdate({
+        appDir: __dirname,
+        serverPid: process.pid,
+      });
+      sendJson(res, 200, result);
+      setTimeout(() => {
+        try {
+          server.close(() => process.exit(0));
+        } catch {
+          process.exit(0);
+        }
+        setTimeout(() => process.exit(0), 250).unref();
+      }, 150).unref();
+      return;
+    } catch (err) {
+      return sendJson(res, 400, { ok: false, error: err?.message || 'Không thể cập nhật ứng dụng.' });
+    }
   }
 
   if (pathname === '/api/internal/shutdown' && method === 'POST') {

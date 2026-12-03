@@ -953,7 +953,21 @@
       return res;
     }
 
-    // 11. In-game info: Windows-only features (HUD / LAN QR) are hidden in Web mode
+    // 11. In-game info & desktop-only app updater in Web mode
+    if (pathname === '/api/app-update/check' && method === 'GET') {
+      return {
+        ok: true,
+        webMode: true,
+        hasUpdate: false,
+        currentVersion: 'web',
+        latestVersion: 'web',
+      };
+    }
+
+    if (pathname === '/api/app-update/apply' && method === 'POST') {
+      throw new Error('Tính năng tự cập nhật gói nhẹ chỉ dành cho bản Desktop Windows.');
+    }
+
     if (pathname === '/api/ingame-info' && method === 'GET') {
       return {
         ok: true,

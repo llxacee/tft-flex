@@ -741,13 +741,16 @@ function updateSettingsUi() {
   }
 
   const autoCard = document.getElementById('autoLaunchCard');
+  const appVersionCard = document.getElementById('appVersionCard');
   const webDesktopPromoCard = document.getElementById('webDesktopPromoCard');
   if (autoCard) {
     if (window.TFT_WEB_ADAPTER?.isWebMode) {
       autoCard.classList.add('hidden');
+      if (appVersionCard) appVersionCard.classList.add('hidden');
       if (webDesktopPromoCard) webDesktopPromoCard.classList.remove('hidden');
     } else {
       autoCard.classList.remove('hidden');
+      if (appVersionCard) appVersionCard.classList.remove('hidden');
       if (webDesktopPromoCard) webDesktopPromoCard.classList.add('hidden');
       const enEl = document.getElementById('autoLaunchEnabled');
       const trEl = document.getElementById('autoLaunchTrigger');
@@ -793,6 +796,156 @@ function openSettingsModal() {
 }
 
 let isSyncingData = false;
+let latestAppUpdateInfo = null;
+
+function formatBytesShort(bytes) {
+  const n = Number(bytes) || 0;
+  if (n <= 0) return 'dưới 2 MB';
+  if (n < 1024 * 1024) return `${Math.max(1, Math.round(n / 1024))} KB`;
+  return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function updateAppVersionUi(info) {
+  if (!info || info.webMode) return;
+  latestAppUpdateInfo = info;
+  const headerBtn = document.getElementById('btnAppUpdateNow');
+  const badge = document.getElementById('appVersionBadge');
+  const statusEl = document.getElementById('appUpdateStatusText');
+  const applySettingsBtn = document.getElementById('btnApplyAppUpdateSettings');
+
+  if (badge && info.currentVersion) {
+    badge.textContent = `v${info.currentVersion}`;
+  }
+
+  if (info.hasUpdate) {
+    const label = `⬆️ Cập nhật ngay (v${info.latestVersion})`;
+    if (headerBtn) {
+      headerBtn.textContent = label;
+      headerBtn.classList.remove('hidden');
+    }
+    if (applySettingsBtn) {
+      applySettingsBtn.textContent = label;
+      applySettingsBtn.classList.remove('hidden');
+    }
+    if (statusEl) {
+      const sizeTxt = formatBytesShort(info.patchAsset?.size);
+      statusEl.innerHTML = `<span style="color:#6ee7b7;font-weight:700;">✨ Đã có bản mới v${escapeHtml(info.latestVersion)}</span> (gói cập nhật siêu nhẹ ${escapeHtml(sizeTxt)}, giữ nguyên toàn bộ giáo án và lịch sử trận).`;
+    }
+  } else {
+    if (headerBtn) headerBtn.classList.add('hidden');
+    if (applySettingsBtn) applySettingsBtn.classList.add('hidden');
+    if (statusEl && info.ok) {
+      statusEl.innerHTML = `<span style="color:#6ee7b7;font-weight:600;">✓ Đang dùng phiên bản mới nhất (v${escapeHtml(info.currentVersion || '1.0.0')}).</span>`;
+    }
+  }
+}
+
+async function checkForAppUpdateUi({ force = false, silent = true } = {}) {
+  if (window.TFT_WEB_ADAPTER?.isWebMode) return null;
+  try {
+    const info = await apiJson(`/api/app-update/check${force ? '?force=1' : ''}`, { timeoutMs: 12000 });
+    updateAppVersionUi(info);
+    if (info.hasUpdate) {
+      showToast(`✨ Có bản TFT FLEX mới v${info.latestVersion}! Bấm nút "Cập nhật ngay" trên thanh đầu trang.`, 'good');
+    } else if (!silent) {
+      if (info.ok) {
+        showToast(`Ứng dụng TFT FLEX đang ở bản mới nhất (v${info.currentVersion || '1.0.0'}).`, 'info');
+      } else {
+        showToast(info.error || 'Chưa kiểm tra được bản cập nhật ứng dụng.', 'danger');
+      }
+    }
+    return info;
+  } catch (err) {
+    if (!silent) {
+      showToast(err.message || 'Không kiểm tra được bản cập nhật ứng dụng.', 'danger');
+    }
+    return null;
+  }
+}
+
+function openAppUpdateModal() {
+  const info = latestAppUpdateInfo;
+  if (!info || !info.hasUpdate) {
+    checkForAppUpdateUi({ force: true, silent: false });
+    return;
+  }
+  const sizeTxt = formatBytesShort(info.patchAsset?.size);
+  const notesHtml = info.releaseNotes
+    ? `<div class="card" style="background:rgba(15,23,42,0.7);max-height:180px;overflow:auto;white-space:pre-wrap;font-size:12.5px;line-height:1.5;">${escapeHtml(info.releaseNotes)}</div>`
+    : '';
+  const box = openModal(`
+    <div class="stack-md">
+      <div class="flex-between">
+        <h3 style="margin:0;">⬆️ Cập nhật TFT FLEX lên v${escapeHtml(info.latestVersion)}</h3>
+        <button id="btnCloseAppUpdateModal" class="btn-sm">Đóng</button>
+      </div>
+      <div class="muted" style="font-size:13.5px;line-height:1.55;">
+        Phiên bản hiện tại: <strong>v${escapeHtml(info.currentVersion)}</strong> → Bản mới: <strong style="color:#6ee7b7;">v${escapeHtml(info.latestVersion)}</strong><br/>
+        Gói cập nhật siêu nhẹ: <strong>${escapeHtml(sizeTxt)}</strong> (không cần tải lại bộ chạy, giữ nguyên 100% giáo án, Luật Chống Ngu và lịch sử trận).
+      </div>
+      ${notesHtml}
+      <div id="appUpdateProgress" class="muted hidden" style="font-weight:700;color:#67e8f9;"></div>
+      <div class="flex-row" style="justify-content:flex-end;gap:8px;">
+        <button id="btnCancelAppUpdate" type="button">Để sau</button>
+        <button id="btnConfirmAppUpdate" type="button" class="btn-update-now">⬆️ Tải gói nhẹ &amp; Cập nhật ngay</button>
+      </div>
+    </div>
+  `);
+
+  const closeBtn = box.querySelector('#btnCloseAppUpdateModal');
+  const cancelBtn = box.querySelector('#btnCancelAppUpdate');
+  const confirmBtn = box.querySelector('#btnConfirmAppUpdate');
+  const progressEl = box.querySelector('#appUpdateProgress');
+
+  if (closeBtn) closeBtn.addEventListener('click', closeModal);
+  if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+  if (confirmBtn) {
+    confirmBtn.addEventListener('click', async () => {
+      confirmBtn.disabled = true;
+      if (cancelBtn) cancelBtn.disabled = true;
+      if (closeBtn) closeBtn.disabled = true;
+      if (progressEl) {
+        progressEl.classList.remove('hidden');
+        progressEl.textContent = '⏳ Đang tải gói cập nhật nhẹ và cài đặt... Ứng dụng sẽ tự khởi động lại sau vài giây.';
+      }
+      try {
+        await apiJson('/api/app-update/apply', { method: 'POST', body: '{}' });
+        if (progressEl) {
+          progressEl.textContent = '🔄 Đang khởi động lại ứng dụng với phiên bản mới...';
+        }
+        // Wait for server restart then reload
+        let tries = 0;
+        const waitRestart = async () => {
+          tries += 1;
+          try {
+            const res = await fetch('/api/health', { cache: 'no-store' });
+            if (res.ok) {
+              const h = await res.json();
+              if (h?.ok && (tries >= 3 || h.version === info.latestVersion)) {
+                window.location.reload();
+                return;
+              }
+            }
+          } catch {}
+          if (tries < 40) {
+            setTimeout(waitRestart, 600);
+          } else {
+            window.location.reload();
+          }
+        };
+        setTimeout(waitRestart, 1500);
+      } catch (err) {
+        confirmBtn.disabled = false;
+        if (cancelBtn) cancelBtn.disabled = false;
+        if (closeBtn) closeBtn.disabled = false;
+        if (progressEl) {
+          progressEl.style.color = '#fda4af';
+          progressEl.textContent = `⚠ ${err.message || 'Không thể cập nhật tự động.'}`;
+        }
+      }
+    });
+  }
+}
 
 async function syncGameDataWithUi(silent = false) {
   const btn = document.getElementById('btnSyncGame');
@@ -800,7 +953,10 @@ async function syncGameDataWithUi(silent = false) {
   btn.disabled = true;
   btn.textContent = '⟳ Đang đồng bộ...';
   try {
-    const gd = await apiJson('/api/game-data/sync', { method: 'POST' });
+    const [gd] = await Promise.all([
+      apiJson('/api/game-data/sync', { method: 'POST' }),
+      !window.TFT_WEB_ADAPTER?.isWebMode ? checkForAppUpdateUi({ force: true, silent: true }) : Promise.resolve(null),
+    ]);
     const [comps, itemStats, unitStats, patchReport] = await Promise.all([
       apiJson('/api/comps'),
       apiJson('/api/item-stats').catch(() => null),
@@ -920,6 +1076,10 @@ async function initInGameFeature() {
   const launchHudBtn = document.getElementById('btnLaunchHud');
 
   if (isWeb) {
+    const webDlBtn = document.getElementById('btnWebDownloadDesktop');
+    const webNoticeBar = document.getElementById('webDesktopNoticeBar');
+    if (webDlBtn) webDlBtn.classList.remove('hidden');
+    if (webNoticeBar && !isHudMode) webNoticeBar.classList.remove('hidden');
     if (openBtn) {
       openBtn.textContent = '💻 Bản Desktop';
       openBtn.title = 'Xem gợi ý tải bản Desktop Windows (Mini HUD phím F8, tự mở kèm game, mã QR LAN)';
@@ -1043,6 +1203,31 @@ async function bootstrap() {
   syncNavGroupUi(window.TFT_HUB.state.activeTab);
 
   document.getElementById('btnSyncGame').addEventListener('click', () => syncGameDataWithUi(false));
+
+  const btnAppUpdateNow = document.getElementById('btnAppUpdateNow');
+  if (btnAppUpdateNow) {
+    btnAppUpdateNow.addEventListener('click', openAppUpdateModal);
+  }
+  const btnApplyAppUpdateSettings = document.getElementById('btnApplyAppUpdateSettings');
+  if (btnApplyAppUpdateSettings) {
+    btnApplyAppUpdateSettings.addEventListener('click', () => {
+      document.getElementById('settingsModal')?.classList.add('hidden');
+      openAppUpdateModal();
+    });
+  }
+  const btnCheckAppUpdateSettings = document.getElementById('btnCheckAppUpdateSettings');
+  if (btnCheckAppUpdateSettings) {
+    btnCheckAppUpdateSettings.addEventListener('click', async () => {
+      btnCheckAppUpdateSettings.disabled = true;
+      btnCheckAppUpdateSettings.textContent = '⏳ Đang kiểm tra...';
+      try {
+        await checkForAppUpdateUi({ force: true, silent: false });
+      } finally {
+        btnCheckAppUpdateSettings.disabled = false;
+        btnCheckAppUpdateSettings.textContent = '🔍 Kiểm tra bản mới';
+      }
+    });
+  }
 
   document.getElementById('quickPinForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1307,6 +1492,9 @@ async function bootstrap() {
       await syncGameDataWithUi(true);
     } else {
       setTimeout(() => runSilentAutoUpdate(), 1200);
+    }
+    if (!window.TFT_WEB_ADAPTER?.isWebMode) {
+      setTimeout(() => checkForAppUpdateUi({ force: false, silent: true }), 1800);
     }
     setInterval(() => runSilentAutoUpdate(), 60 * 60 * 1000);
   } catch (err) {

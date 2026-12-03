@@ -151,8 +151,9 @@ namespace TftHudHelper {
                 }
             }
 
-            string exeDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
-            string fallbackDataDir = Path.GetFullPath(Path.Combine(exeDir, "..", "data"));
+            string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            string fallbackDataDir = Path.Combine(appData, "TFT-FLEX", "data");
+            try { Directory.CreateDirectory(fallbackDataDir); } catch { }
             string candDir = !string.IsNullOrEmpty(argPath) ? Path.GetDirectoryName(argPath) : "";
             if (!string.IsNullOrEmpty(argPath) && !string.IsNullOrEmpty(candDir) && Directory.Exists(candDir)) {
                 _stateFile = argPath;

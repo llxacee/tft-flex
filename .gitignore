@@ -56,6 +56,8 @@ data/screenshots/
 
 # Bản đóng gói chia sẻ & runtime đính kèm
 TFT_FLEX_ChiaSe.zip
+TFT_FLEX_Full.zip
+TFT_FLEX_Patch.zip
 runtime/
 
 # Netlify
