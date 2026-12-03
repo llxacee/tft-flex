@@ -164,6 +164,46 @@ function syncAutoLaunchWatcher(settings) {
   }
 }
 
+function resolveGeminiAuth(body, secrets) {
+  const hasBodyKeys =
+    (Array.isArray(body?.geminiApiKeys) && body.geminiApiKeys.length > 0) ||
+    (typeof body?.geminiApiKey === 'string' && body.geminiApiKey.trim().length > 0);
+  if (body?.webStateless) {
+    const keys = storage.parseApiKeyList(
+      Array.isArray(body.geminiApiKeys) && body.geminiApiKeys.length ? body.geminiApiKeys : body.geminiApiKey || ''
+    );
+    const activeKeyIndex = Number.isInteger(body.activeGeminiKeyIndex) ? body.activeGeminiKeyIndex : 0;
+    return { apiKeys: keys, activeKeyIndex, isCustomOverride: true };
+  }
+  if (hasBodyKeys) {
+    const keys = storage.parseApiKeyList(
+      Array.isArray(body.geminiApiKeys) && body.geminiApiKeys.length ? body.geminiApiKeys : body.geminiApiKey || ''
+    );
+    return { apiKeys: keys, activeKeyIndex: 0, isCustomOverride: true };
+  }
+  return {
+    apiKeys: secrets.geminiApiKeys || [],
+    activeKeyIndex: secrets.activeGeminiKeyIndex || 0,
+    isCustomOverride: false,
+  };
+}
+
+function persistRotatedKeyIndex(result, secrets, isCustomOverride, isWebStateless) {
+  if (isWebStateless || isCustomOverride) return;
+  if (Number.isInteger(result?.usedKeyIndex) && result.usedKeyIndex !== secrets.activeGeminiKeyIndex) {
+    storage.saveSecrets({ activeGeminiKeyIndex: result.usedKeyIndex });
+  }
+}
+
+function buildPublicSettingsResponse(settings, secrets) {
+  return {
+    ...settings,
+    ...storage.buildPublicGeminiKeyInfo(secrets),
+    hasRiotKey: Boolean(secrets.riotApiKey && secrets.riotApiKey.trim()),
+    maskedRiotKey: storage.maskApiKey(secrets.riotApiKey),
+  };
+}
+
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -744,14 +784,11 @@ async function handleApi(req, res, parsedUrl) {
     const customText = String(body.customPatchText || '').trim();
     const patchNotesText = customText || report.patchNotes?.fullText || '';
     const patchTitle = customText ? 'Ghi chú bản cập nhật người chơi dán vào' : report.patchNotes?.title || '';
-    const apiKeyToUse = body.webStateless
-      ? String(body.geminiApiKey || '').trim()
-      : typeof body.geminiApiKey === 'string' && body.geminiApiKey.trim()
-        ? body.geminiApiKey.trim()
-        : secrets.geminiApiKey;
+    const auth = resolveGeminiAuth(body, secrets);
 
     const aiSummary = await gemini.analyzePatchNotes({
-      apiKey: apiKeyToUse,
+      apiKeys: auth.apiKeys,
+      activeKeyIndex: auth.activeKeyIndex,
       preferredModel: body.preferredModel || settings.preferredModel,
       patchNotesText,
       patchTitle,
@@ -761,6 +798,7 @@ async function handleApi(req, res, parsedUrl) {
         patch: report.patch || gameData.patch || 'mới nhất',
       },
     });
+    persistRotatedKeyIndex(aiSummary, secrets, auth.isCustomOverride, body.webStateless);
     if (body.webStateless) {
       return sendJson(res, 200, {
         ok: true,
@@ -1012,19 +1050,25 @@ async function handleApi(req, res, parsedUrl) {
   if (pathname === '/api/settings' && method === 'GET') {
     const settings = storage.getSettings();
     const secrets = storage.getSecrets();
-    return sendJson(res, 200, {
-      ...settings,
-      hasGeminiKey: Boolean(secrets.geminiApiKey && secrets.geminiApiKey.trim()),
-      maskedGeminiKey: storage.maskApiKey(secrets.geminiApiKey),
-      hasRiotKey: Boolean(secrets.riotApiKey && secrets.riotApiKey.trim()),
-      maskedRiotKey: storage.maskApiKey(secrets.riotApiKey),
-    });
+    return sendJson(res, 200, buildPublicSettingsResponse(settings, secrets));
   }
 
   if (pathname === '/api/settings' && method === 'PUT') {
     const body = await readBody(req);
     const secretPatch = {};
-    if (typeof body.geminiApiKey === 'string') secretPatch.geminiApiKey = body.geminiApiKey.trim();
+    if (body.clearGeminiKeys === true) {
+      secretPatch.geminiApiKeys = [];
+      secretPatch.activeGeminiKeyIndex = 0;
+    } else if (Array.isArray(body.geminiApiKeys)) {
+      secretPatch.geminiApiKeys = body.geminiApiKeys;
+    } else if (typeof body.geminiApiKeys === 'string') {
+      secretPatch.geminiApiKeys = body.geminiApiKeys;
+    } else if (typeof body.geminiApiKey === 'string') {
+      secretPatch.geminiApiKeys = body.geminiApiKey;
+    }
+    if (Number.isInteger(body.activeGeminiKeyIndex)) {
+      secretPatch.activeGeminiKeyIndex = body.activeGeminiKeyIndex;
+    }
     if (typeof body.riotApiKey === 'string') secretPatch.riotApiKey = body.riotApiKey.trim();
     if (Object.keys(secretPatch).length) storage.saveSecrets(secretPatch);
 
@@ -1051,13 +1095,7 @@ async function handleApi(req, res, parsedUrl) {
       syncAutoLaunchWatcher(settings);
     }
     const secrets = storage.getSecrets();
-    return sendJson(res, 200, {
-      ...settings,
-      hasGeminiKey: Boolean(secrets.geminiApiKey && secrets.geminiApiKey.trim()),
-      maskedGeminiKey: storage.maskApiKey(secrets.geminiApiKey),
-      hasRiotKey: Boolean(secrets.riotApiKey && secrets.riotApiKey.trim()),
-      maskedRiotKey: storage.maskApiKey(secrets.riotApiKey),
-    });
+    return sendJson(res, 200, buildPublicSettingsResponse(settings, secrets));
   }
 
   // Riot ID Profile & Match History Sync
@@ -1176,17 +1214,104 @@ async function handleApi(req, res, parsedUrl) {
         profile: result.profile,
         matches: merged,
         cooldownTriggered,
-        settings: {
-          ...updatedSettings,
-          hasGeminiKey: Boolean(updatedSecrets.geminiApiKey && updatedSecrets.geminiApiKey.trim()),
-          maskedGeminiKey: storage.maskApiKey(updatedSecrets.geminiApiKey),
-          hasRiotKey: Boolean(updatedSecrets.riotApiKey && updatedSecrets.riotApiKey.trim()),
-          maskedRiotKey: storage.maskApiKey(updatedSecrets.riotApiKey),
-        },
+        settings: buildPublicSettingsResponse(updatedSettings, updatedSecrets),
       });
     } catch (err) {
       return sendJson(res, 400, { error: err.message });
     }
+  }
+
+  // Gemini AI Chat Coach (persistent independent history + key rotation)
+  if (pathname === '/api/chat/history' && method === 'GET') {
+    const history = storage.getChatHistory();
+    const secrets = storage.getSecrets();
+    return sendJson(res, 200, {
+      ...history,
+      ...storage.buildPublicGeminiKeyInfo(secrets),
+    });
+  }
+
+  if (pathname === '/api/chat/history' && method === 'DELETE') {
+    const cleared = storage.clearChatHistory();
+    return sendJson(res, 200, { ok: true, ...cleared });
+  }
+
+  if (pathname === '/api/chat/send' && method === 'POST') {
+    const body = await readBody(req);
+    const userText = String(body.message || '').trim();
+    if (!userText) {
+      return sendJson(res, 400, { error: 'Vui lòng nhập câu hỏi trước khi gửi.' });
+    }
+    const secrets = storage.getSecrets();
+    const settings = storage.getSettings();
+    const auth = resolveGeminiAuth(body, secrets);
+    if (!auth.apiKeys.length) {
+      return sendJson(res, 400, { error: 'Bạn chưa nhập Gemini API Key trong mục Cài đặt (⚙️).' });
+    }
+
+    const existingHistory = body.webStateless
+      ? { messages: Array.isArray(body.history) ? body.history : [] }
+      : storage.getChatHistory();
+
+    const seasonContext =
+      typeof body.seasonContext === 'string' && body.seasonContext.trim()
+        ? body.seasonContext.trim()
+        : gemini.buildSeasonContextSummary({
+            gameData: storage.getGameData(),
+            comps: storage.getComps(),
+            unitStats: storage.getUnitStats(),
+            itemStats: storage.getItemStats(),
+            patchReport: storage.getPatchReport(),
+            mistakes: storage.getMistakes(),
+          });
+
+    const aiRes = await gemini.chatWithCoach({
+      apiKeys: auth.apiKeys,
+      activeKeyIndex: auth.activeKeyIndex,
+      preferredModel: body.preferredModel || settings.preferredModel,
+      history: existingHistory.messages,
+      message: userText,
+      seasonContext,
+    });
+
+    persistRotatedKeyIndex(aiRes, secrets, auth.isCustomOverride, body.webStateless);
+
+    const now = new Date().toISOString();
+    const userMessage = {
+      id: `msg_u_${Date.now()}_${crypto.randomBytes(2).toString('hex')}`,
+      role: 'user',
+      text: userText,
+      createdAt: now,
+    };
+    const assistantMessage = {
+      id: `msg_a_${Date.now()}_${crypto.randomBytes(2).toString('hex')}`,
+      role: 'model',
+      text: aiRes.reply,
+      createdAt: new Date().toISOString(),
+      model: aiRes.model,
+      notice: aiRes.notice || '',
+    };
+
+    let savedHistory = { messages: [...existingHistory.messages, userMessage, assistantMessage], updatedAt: now };
+    if (!body.webStateless) {
+      savedHistory = storage.saveChatHistory({
+        messages: [...existingHistory.messages, userMessage, assistantMessage],
+      });
+    }
+
+    const refreshedSecrets = body.webStateless ? secrets : storage.getSecrets();
+    return sendJson(res, 200, {
+      ok: true,
+      reply: aiRes.reply,
+      model: aiRes.model,
+      usedKeyIndex: aiRes.usedKeyIndex,
+      totalKeys: aiRes.totalKeys,
+      notice: aiRes.notice || '',
+      userMessage,
+      assistantMessage,
+      history: savedHistory,
+      settings: body.webStateless ? undefined : buildPublicSettingsResponse(settings, refreshedSecrets),
+    });
   }
 
   // Gemini AI endpoints
@@ -1194,12 +1319,15 @@ async function handleApi(req, res, parsedUrl) {
     const body = await readBody(req);
     const secrets = storage.getSecrets();
     const settings = storage.getSettings();
-    const keyToTest = body.webStateless
-      ? String(body.geminiApiKey || '').trim()
-      : typeof body.geminiApiKey === 'string' && body.geminiApiKey.trim()
-        ? body.geminiApiKey.trim()
-        : secrets.geminiApiKey;
-    const result = await gemini.testConnection(keyToTest, body.preferredModel || settings.preferredModel);
+    const auth = resolveGeminiAuth(body, secrets);
+    const result = await gemini.testConnection(
+      auth.apiKeys,
+      body.preferredModel || settings.preferredModel,
+      auth.activeKeyIndex
+    );
+    if (result.ok) {
+      persistRotatedKeyIndex(result, secrets, auth.isCustomOverride, body.webStateless);
+    }
     return sendJson(res, result.ok ? 200 : 400, result);
   }
 
@@ -1225,14 +1353,11 @@ async function handleApi(req, res, parsedUrl) {
       }
     }
 
-    const apiKeyToUse = body.webStateless
-      ? String(body.geminiApiKey || '').trim()
-      : typeof body.geminiApiKey === 'string' && body.geminiApiKey.trim()
-        ? body.geminiApiKey.trim()
-        : secrets.geminiApiKey;
+    const auth = resolveGeminiAuth(body, secrets);
 
     const analysis = await gemini.analyzeBot4Match({
-      apiKey: apiKeyToUse,
+      apiKeys: auth.apiKeys,
+      activeKeyIndex: auth.activeKeyIndex,
       preferredModel: body.preferredModel || settings.preferredModel,
       match: {
         rank: body.rank,
@@ -1250,6 +1375,7 @@ async function handleApi(req, res, parsedUrl) {
         patch: gameData?.patch || 'mới nhất',
       },
     });
+    persistRotatedKeyIndex(analysis, secrets, auth.isCustomOverride, body.webStateless);
 
     return sendJson(res, 200, analysis);
   }
@@ -1264,14 +1390,11 @@ async function handleApi(req, res, parsedUrl) {
       ? body.matches.filter((m) => Number(m.rank) >= 6)
       : storage.getMatches().filter((m) => Number(m.rank) >= 6);
     const allErrorTags = Array.isArray(body.allErrorTags) ? body.allErrorTags : mistakes.errorTags;
-    const apiKeyToUse = body.webStateless
-      ? String(body.geminiApiKey || '').trim()
-      : typeof body.geminiApiKey === 'string' && body.geminiApiKey.trim()
-        ? body.geminiApiKey.trim()
-        : secrets.geminiApiKey;
+    const auth = resolveGeminiAuth(body, secrets);
 
     const summary = await gemini.summarizeLast10Bot4({
-      apiKey: apiKeyToUse,
+      apiKeys: auth.apiKeys,
+      activeKeyIndex: auth.activeKeyIndex,
       preferredModel: body.preferredModel || settings.preferredModel,
       matches: bot4Matches,
       allErrorTags,
@@ -1280,6 +1403,7 @@ async function handleApi(req, res, parsedUrl) {
         patch: gameData?.patch || 'mới nhất',
       },
     });
+    persistRotatedKeyIndex(summary, secrets, auth.isCustomOverride, body.webStateless);
 
     return sendJson(res, 200, summary);
   }

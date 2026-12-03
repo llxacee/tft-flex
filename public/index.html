@@ -122,16 +122,19 @@
         <button id="btnCloseSettings" class="btn-sm">Đóng</button>
       </div>
       <div class="card" style="background: var(--bg-elevated);">
-        <div style="font-weight:700; margin-bottom:6px;">Khóa Gemini API (dành cho AI Coach mổ băng)</div>
+        <div style="font-weight:700; margin-bottom:6px;">Khóa Gemini API (dành cho Trợ lý Chat AI &amp; AI Coach mổ băng)</div>
         <div id="geminiKeyStatus" class="muted" style="margin-bottom:8px;">Đang kiểm tra...</div>
-        <label class="muted" for="geminiKeyInput">Dán Gemini API Key mới (khóa được ẩn bảo mật và lưu riêng trên máy):</label>
-        <div class="flex-row" style="margin-top:6px;">
-          <input id="geminiKeyInput" type="password" placeholder="AIza..." autocomplete="off" style="flex:1;" />
-          <button id="btnSaveKey" class="btn-primary">Lưu khóa</button>
-        </div>
-        <div class="flex-row" style="margin-top:10px;">
-          <button id="btnTestGemini" class="btn-cyan">Kiểm tra kết nối</button>
-          <span id="geminiTestResult" class="muted"></span>
+        <label class="muted" for="geminiKeyInput">Dán 1 hoặc nhiều Gemini API Key (<strong>mỗi dòng 1 mã</strong> — tự động xoay vòng khi hết lượt, giữ nguyên lịch sử chat):</label>
+        <div class="stack-sm" style="margin-top:6px;">
+          <textarea id="geminiKeyInput" rows="3" spellcheck="false" autocomplete="off" placeholder="Dán 1 hoặc nhiều mã Gemini API Key (mỗi dòng 1 mã)&#10;AIza...&#10;AIza..." style="font-family:var(--font-mono);font-size:12.5px;resize:vertical;"></textarea>
+          <div class="flex-row" style="justify-content:space-between;">
+            <div class="flex-row">
+              <button id="btnSaveKey" class="btn-primary">Lưu danh sách khóa</button>
+              <button id="btnTestGemini" class="btn-cyan">Kiểm tra kết nối</button>
+            </div>
+            <button id="btnClearGeminiKeys" type="button" class="btn-sm btn-danger hidden">Xóa tất cả khóa</button>
+          </div>
+          <span id="geminiTestResult" class="muted" style="font-size:12.5px;"></span>
         </div>
       </div>
       <div class="card" style="background: var(--bg-elevated);">
@@ -330,11 +333,56 @@
     </div>
   </div>
 
+  <!-- Trợ lý Chat AI nổi (Desktop, Web & Mini HUD F8) -->
+  <div id="aiChatRoot" class="ai-chat-root">
+    <section id="aiChatPanel" class="ai-chat-panel hidden" aria-label="Trợ lý Chat AI ĐTCL">
+      <header class="ai-chat-header">
+        <div class="ai-chat-title-wrap">
+          <span class="ai-chat-avatar" aria-hidden="true">🔥</span>
+          <div class="ai-chat-title-block">
+            <div class="ai-chat-title">TRỢ LÝ AI ĐTCL</div>
+            <div id="aiChatMetaBadge" class="ai-chat-subtitle">Đang đồng bộ dữ liệu mùa...</div>
+          </div>
+        </div>
+        <div class="ai-chat-header-actions">
+          <button id="btnAiChatSettings" type="button" class="ai-chat-icon-btn" title="Cài đặt danh sách mã AI">⚙️</button>
+          <button id="btnAiChatReset" type="button" class="ai-chat-icon-btn" title="Làm mới cuộc trò chuyện">Làm mới</button>
+          <button id="btnAiChatClose" type="button" class="ai-chat-icon-btn ai-chat-close-btn" title="Thu gọn khung chat">✕</button>
+        </div>
+      </header>
+
+      <div id="aiChatKeyBanner" class="ai-chat-key-banner hidden">
+        <span>Chưa có mã AI. Bấm <strong>Cài đặt</strong> để dán 1 hoặc nhiều mã Gemini miễn phí.</span>
+        <button id="btnAiChatBannerSettings" type="button" class="btn-sm btn-primary">Nhập mã</button>
+      </div>
+
+      <div id="aiChatMessages" class="ai-chat-messages" role="log" aria-live="polite"></div>
+
+      <div id="aiChatQuickPrompts" class="ai-chat-quick-prompts">
+        <button type="button" class="ai-quick-chip" data-prompt="Đầu game ra đồ này xoay bài gì?">Đầu game ra đồ này xoay bài gì?</button>
+        <button type="button" class="ai-quick-chip" data-prompt="Cách xếp bài khắc chế nhà top 1">Cách xếp bài khắc chế nhà top 1</button>
+        <button type="button" class="ai-quick-chip" data-prompt="Bản này bài nào dễ vào top 4?">Bản này bài nào dễ vào top 4?</button>
+        <button type="button" class="ai-quick-chip" data-prompt="Khi nào nên roll giữ máu ở vòng 3-4?">Khi nào nên roll giữ máu?</button>
+      </div>
+
+      <form id="aiChatForm" class="ai-chat-input-bar">
+        <textarea id="aiChatInput" rows="1" placeholder="Hỏi cách xoay bài, ghép đồ, xếp vị trí..." maxlength="1200"></textarea>
+        <button id="btnAiChatSend" type="submit" class="ai-chat-send-btn">Gửi</button>
+      </form>
+    </section>
+
+    <button id="aiChatFab" type="button" class="ai-chat-fab" title="Mở Trợ lý Chat AI tư vấn ĐTCL">
+      <span class="ai-chat-fab-icon" aria-hidden="true">🔥</span>
+      <span class="ai-chat-fab-label">Hỏi AI ĐTCL</span>
+    </button>
+  </div>
+
   <div id="tftTooltip" class="tft-tooltip hidden"></div>
   <div id="toastContainer" class="toast-container"></div>
 
   <script src="/js/web-storage.js"></script>
   <script src="/js/app.js"></script>
+  <script src="/js/chat-widget.js"></script>
   <script src="/js/tab-chotbai.js"></script>
   <script src="/js/tab-meta.js"></script>
   <script src="/js/tab-tier.js"></script>

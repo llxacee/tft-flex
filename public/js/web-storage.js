@@ -22,6 +22,7 @@
     mistakes: PREFIX + 'mistakes',
     settings: PREFIX + 'settings',
     secrets: PREFIX + 'secrets',
+    chatHistory: PREFIX + 'chat_history',
     patchAi: PREFIX + 'patch_ai',
   };
 
@@ -183,16 +184,70 @@
     return next;
   }
 
+  function parseApiKeyList(input) {
+    let rawItems = [];
+    if (Array.isArray(input)) {
+      rawItems = input;
+    } else if (typeof input === 'string') {
+      rawItems = input.split(/[\r\n,;]+/);
+    }
+    const seen = new Set();
+    const out = [];
+    for (const item of rawItems) {
+      const clean = String(item || '').trim();
+      if (!clean || seen.has(clean)) continue;
+      seen.add(clean);
+      out.push(clean);
+    }
+    return out;
+  }
+
   function getSecretsRaw() {
     const raw = readStore(KEYS.secrets, {}) || {};
+    const keys = Array.isArray(raw.geminiApiKeys) && raw.geminiApiKeys.length
+      ? parseApiKeyList(raw.geminiApiKeys)
+      : parseApiKeyList(raw.geminiApiKey || '');
+    let activeIdx = Number.isInteger(raw.activeGeminiKeyIndex) ? raw.activeGeminiKeyIndex : 0;
+    if (keys.length === 0) activeIdx = 0;
+    else if (activeIdx < 0 || activeIdx >= keys.length) activeIdx = 0;
     return {
-      geminiApiKey: String(raw.geminiApiKey || ''),
-      riotApiKey: String(raw.riotApiKey || ''),
+      geminiApiKey: keys[activeIdx] || '',
+      geminiApiKeys: keys,
+      activeGeminiKeyIndex: activeIdx,
+      riotApiKey: String(raw.riotApiKey || '').trim(),
     };
   }
 
   function saveSecretsRaw(patch) {
-    const next = { ...getSecretsRaw(), ...patch };
+    const current = getSecretsRaw();
+    let nextKeys = current.geminiApiKeys;
+    let nextActiveIdx = current.activeGeminiKeyIndex;
+
+    if (patch.geminiApiKeys !== undefined) {
+      nextKeys = parseApiKeyList(patch.geminiApiKeys);
+      nextActiveIdx = 0;
+    } else if (typeof patch.geminiApiKey === 'string') {
+      nextKeys = parseApiKeyList(patch.geminiApiKey);
+      nextActiveIdx = 0;
+    }
+
+    if (Number.isInteger(patch.activeGeminiKeyIndex) && nextKeys.length > 0) {
+      nextActiveIdx = ((patch.activeGeminiKeyIndex % nextKeys.length) + nextKeys.length) % nextKeys.length;
+    } else if (nextKeys.length === 0) {
+      nextActiveIdx = 0;
+    } else if (nextActiveIdx >= nextKeys.length) {
+      nextActiveIdx = 0;
+    }
+
+    const nextRiotKey =
+      typeof patch.riotApiKey === 'string' ? patch.riotApiKey.trim() : current.riotApiKey;
+
+    const next = {
+      geminiApiKey: nextKeys[nextActiveIdx] || '',
+      geminiApiKeys: nextKeys,
+      activeGeminiKeyIndex: nextActiveIdx,
+      riotApiKey: nextRiotKey,
+    };
     writeStore(KEYS.secrets, next);
     return next;
   }
@@ -200,13 +255,278 @@
   function buildPublicSettings() {
     const settings = getSettingsRaw();
     const secrets = getSecretsRaw();
+    const keys = secrets.geminiApiKeys || [];
+    const activeIdx = secrets.activeGeminiKeyIndex || 0;
     return {
       ...settings,
-      hasGeminiKey: Boolean(secrets.geminiApiKey && secrets.geminiApiKey.trim()),
-      maskedGeminiKey: maskApiKey(secrets.geminiApiKey),
+      hasGeminiKey: keys.length > 0,
+      geminiKeyCount: keys.length,
+      activeGeminiKeyIndex: activeIdx,
+      maskedGeminiKey: keys[activeIdx] ? maskApiKey(keys[activeIdx]) : '',
+      maskedGeminiKeys: keys.map((k) => maskApiKey(k)),
       hasRiotKey: Boolean(secrets.riotApiKey && secrets.riotApiKey.trim()),
       maskedRiotKey: maskApiKey(secrets.riotApiKey),
     };
+  }
+
+  function getChatHistoryLocal() {
+    const raw = readStore(KEYS.chatHistory, { messages: [], updatedAt: null });
+    const messages = Array.isArray(raw?.messages)
+      ? raw.messages
+          .filter((m) => m && (m.role === 'user' || m.role === 'model') && typeof m.text === 'string' && m.text.trim())
+          .slice(-80)
+      : [];
+    return {
+      messages,
+      updatedAt: raw?.updatedAt || null,
+    };
+  }
+
+  function saveChatHistoryLocal(messages) {
+    const next = {
+      messages: Array.isArray(messages) ? messages.slice(-80) : [],
+      updatedAt: new Date().toISOString(),
+    };
+    writeStore(KEYS.chatHistory, next);
+    return next;
+  }
+
+  function clearChatHistoryLocal() {
+    const next = { messages: [], updatedAt: new Date().toISOString() };
+    writeStore(KEYS.chatHistory, next);
+    return next;
+  }
+
+  // Direct browser Gemini REST client with key rotation (works 100% on static Netlify without backend)
+  const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
+  const WEB_PREFERRED_MODELS = [
+    'gemini-2.5-flash',
+    'gemini-2.0-flash',
+    'gemini-flash-latest',
+    'gemini-2.5-flash-lite',
+    'gemini-3-flash-preview',
+    'gemini-2.5-pro',
+  ];
+  const WEB_DEFAULT_FALLBACK_MODELS = [
+    'gemini-2.5-flash',
+    'gemini-2.0-flash',
+    'gemini-flash-latest',
+    'gemini-2.5-flash-lite',
+  ];
+  const webModelCache = new Map();
+
+  async function webFetchGeminiJson(url, options = {}, timeoutMs = 45000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { ...options, signal: controller.signal });
+      const text = await res.text();
+      let data = {};
+      try {
+        data = text ? JSON.parse(text) : {};
+      } catch {
+        data = { raw: text };
+      }
+      if (!res.ok) {
+        const apiMsg = data?.error?.message || text || `HTTP ${res.status}`;
+        const err = new Error(apiMsg);
+        err.status = res.status;
+        err.apiStatus = data?.error?.status || '';
+        throw err;
+      }
+      return data;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function classifyWebGeminiError(err) {
+    const msg = String(err?.message || '');
+    const status = Number(err?.status) || 0;
+    const apiStatus = String(err?.apiStatus || '');
+    if (err?.name === 'AbortError') return 'timeout';
+    if (
+      status === 429 ||
+      /RESOURCE_EXHAUSTED/i.test(apiStatus) ||
+      /quota|rate.?limit|resource.?exhausted|too many requests|exceeded.*limit/i.test(msg)
+    ) {
+      return 'rate_limit';
+    }
+    if (
+      status === 401 ||
+      status === 403 ||
+      /PERMISSION_DENIED|UNAUTHENTICATED/i.test(apiStatus) ||
+      /API[_ ]?KEY[_ ]?INVALID|API key not valid|API key expired|API key.*blocked|API key.*suspended|key.*not.*valid/i.test(msg) ||
+      (status === 400 && /api.?key|invalid.*key|permission/i.test(msg))
+    ) {
+      return 'invalid_key';
+    }
+    if (
+      status === 404 ||
+      /NOT_FOUND/i.test(apiStatus) ||
+      /model.*not found|not supported for generateContent|is not available|unknown model|deprecated/i.test(msg)
+    ) {
+      return 'model_unsupported';
+    }
+    if (
+      status === 500 ||
+      status === 502 ||
+      status === 503 ||
+      status === 504 ||
+      /UNAVAILABLE|INTERNAL/i.test(apiStatus) ||
+      /overloaded|unavailable|try again|failed to fetch|network/i.test(msg)
+    ) {
+      return 'transient';
+    }
+    return 'other';
+  }
+
+  async function webDiscoverModels(apiKey, preferredModel = '') {
+    const cacheKey = `${apiKey.slice(0, 12)}|${preferredModel || ''}`;
+    const cached = webModelCache.get(cacheKey);
+    if (cached && Date.now() - cached.at < 15 * 60 * 1000 && cached.models.length) {
+      return cached.models;
+    }
+    const data = await webFetchGeminiJson(`${GEMINI_API_BASE}/models?key=${encodeURIComponent(apiKey)}`, {}, 18000);
+    const models = Array.isArray(data.models) ? data.models : [];
+    const supported = models
+      .filter(
+        (m) =>
+          Array.isArray(m.supportedGenerationMethods) &&
+          m.supportedGenerationMethods.includes('generateContent') &&
+          /gemini/i.test(m.name || '') &&
+          !/tts|image|audio|embedding|aqa|robotics|computer-use|deep-research|veo|imagen/i.test(m.name || '')
+      )
+      .map((m) => (m.name || '').replace(/^models\//, ''));
+    const ordered = [];
+    const add = (name) => {
+      if (name && supported.includes(name) && !ordered.includes(name)) ordered.push(name);
+    };
+    if (preferredModel) add(preferredModel);
+    for (const m of WEB_PREFERRED_MODELS) add(m);
+    for (const m of supported) if (/flash/i.test(m) && !/exp/i.test(m)) add(m);
+    for (const m of supported) add(m);
+    const finalList = ordered.length ? ordered.slice(0, 4) : [...WEB_DEFAULT_FALLBACK_MODELS];
+    webModelCache.set(cacheKey, { at: Date.now(), models: finalList });
+    return finalList;
+  }
+
+  async function webTrySingleKey(apiKey, preferredModel, payload, timeoutMs = 45000) {
+    const cacheKey = `${apiKey.slice(0, 12)}|${preferredModel || ''}`;
+    const cached = webModelCache.get(cacheKey);
+    let candidates =
+      cached && Date.now() - cached.at < 15 * 60 * 1000 && cached.models.length
+        ? cached.models
+        : [...(preferredModel ? [preferredModel] : []), ...WEB_DEFAULT_FALLBACK_MODELS.filter((m) => m !== preferredModel)];
+    let discoveredNow = Boolean(cached);
+    let lastErr = null;
+    const tried = new Set();
+
+    for (let pass = 0; pass < 2; pass++) {
+      for (const model of candidates) {
+        if (tried.has(model)) continue;
+        tried.add(model);
+        try {
+          const url = `${GEMINI_API_BASE}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const data = await webFetchGeminiJson(
+            url,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+            },
+            timeoutMs
+          );
+          const parts = data?.candidates?.[0]?.content?.parts || [];
+          const text = parts.map((p) => p.text || '').join('\n').trim();
+          if (!text) {
+            throw new Error('Gemini không trả về nội dung phản hồi.');
+          }
+          if (!webModelCache.has(cacheKey)) {
+            webModelCache.set(cacheKey, { at: Date.now(), models: [model, ...candidates.filter((m) => m !== model)] });
+          }
+          return { model, text };
+        } catch (err) {
+          lastErr = err;
+          const kind = classifyWebGeminiError(err);
+          if (kind === 'invalid_key' || kind === 'rate_limit') throw err;
+          if (kind === 'model_unsupported' || kind === 'transient') continue;
+          throw err;
+        }
+      }
+      if (!discoveredNow && lastErr && classifyWebGeminiError(lastErr) === 'model_unsupported') {
+        discoveredNow = true;
+        candidates = await webDiscoverModels(apiKey, preferredModel);
+        continue;
+      }
+      break;
+    }
+    throw lastErr || new Error('Không thể nhận phản hồi từ Gemini.');
+  }
+
+  async function callGeminiDirectWithRotation({ apiKeys, activeKeyIndex = 0, preferredModel = '', payload, timeoutMs = 45000 }) {
+    const keys = parseApiKeyList(apiKeys);
+    if (!keys.length) {
+      throw new Error('Bạn chưa nhập Gemini API Key trong mục Cài đặt (⚙️).');
+    }
+    const startIdx = ((Number(activeKeyIndex) || 0) % keys.length + keys.length) % keys.length;
+    const skipped = [];
+    let lastErr = null;
+
+    for (let offset = 0; offset < keys.length; offset++) {
+      const idx = (startIdx + offset) % keys.length;
+      const lineNum = idx + 1;
+      try {
+        const { model, text } = await webTrySingleKey(keys[idx], preferredModel, payload, timeoutMs);
+        let notice = '';
+        if (skipped.length) {
+          const invalidLines = skipped.filter((s) => s.kind === 'invalid_key').map((s) => s.lineNum);
+          const busyLines = skipped
+            .filter((s) => s.kind === 'rate_limit' || s.kind === 'transient' || s.kind === 'timeout')
+            .map((s) => s.lineNum);
+          if (invalidLines.length && busyLines.length) {
+            notice = `Mã dòng số ${invalidLines.join(', ')} bị khóa/sai và dòng số ${busyLines.join(', ')} đang bận, đã tự chuyển sang mã dòng số ${lineNum}.`;
+          } else if (invalidLines.length) {
+            notice = `Mã dòng số ${invalidLines.join(', ')} bị khóa/sai, đã tự chuyển sang mã dòng số ${lineNum}.`;
+          } else if (busyLines.length) {
+            notice = `Mã dòng số ${busyLines.join(', ')} chạm giới hạn lượt, đã tự chuyển sang mã dòng số ${lineNum}.`;
+          } else {
+            notice = `Đã tự chuyển sang mã dòng số ${lineNum}.`;
+          }
+        }
+        return { text, model, usedKeyIndex: idx, totalKeys: keys.length, notice };
+      } catch (err) {
+        lastErr = err;
+        const kind = classifyWebGeminiError(err);
+        skipped.push({ lineNum, kind, message: String(err?.message || '') });
+        if (kind === 'other' && keys.length === 1) break;
+      }
+    }
+
+    const invalidLines = skipped.filter((s) => s.kind === 'invalid_key').map((s) => s.lineNum);
+    const busyLines = skipped
+      .filter((s) => s.kind === 'rate_limit' || s.kind === 'transient' || s.kind === 'timeout')
+      .map((s) => s.lineNum);
+    if (busyLines.length === skipped.length && skipped.length > 0) {
+      throw new Error(
+        keys.length > 1
+          ? 'Tất cả mã đang bận tạm thời hoặc chạm giới hạn lượt, hãy thử lại sau 30 giây.'
+          : 'Mã đang bận tạm thời hoặc chạm giới hạn lượt, hãy thử lại sau 30 giây.'
+      );
+    }
+    if (invalidLines.length === skipped.length && skipped.length > 0) {
+      throw new Error(
+        keys.length > 1
+          ? `Tất cả mã (dòng số ${invalidLines.join(', ')}) đều bị khóa hoặc không hợp lệ. Vui lòng kiểm tra lại trong Cài đặt.`
+          : 'Mã dòng số 1 bị khóa hoặc không hợp lệ. Vui lòng kiểm tra lại trong Cài đặt.'
+      );
+    }
+    if (invalidLines.length && busyLines.length) {
+      throw new Error(
+        `Mã dòng số ${invalidLines.join(', ')} bị khóa/sai; các mã còn lại đang bận tạm thời, hãy thử lại sau 30 giây.`
+      );
+    }
+    throw new Error(`Không thể kết nối Gemini: ${String(lastErr?.message || 'Lỗi không xác định')}`);
   }
 
   function getTiersLocal() {
@@ -711,7 +1031,19 @@
     }
     if (pathname === '/api/settings' && method === 'PUT') {
       const secretPatch = {};
-      if (typeof body.geminiApiKey === 'string') secretPatch.geminiApiKey = body.geminiApiKey.trim();
+      if (body.clearGeminiKeys === true) {
+        secretPatch.geminiApiKeys = [];
+        secretPatch.activeGeminiKeyIndex = 0;
+      } else if (Array.isArray(body.geminiApiKeys)) {
+        secretPatch.geminiApiKeys = body.geminiApiKeys;
+      } else if (typeof body.geminiApiKeys === 'string') {
+        secretPatch.geminiApiKeys = body.geminiApiKeys;
+      } else if (typeof body.geminiApiKey === 'string') {
+        secretPatch.geminiApiKeys = body.geminiApiKey;
+      }
+      if (Number.isInteger(body.activeGeminiKeyIndex)) {
+        secretPatch.activeGeminiKeyIndex = body.activeGeminiKeyIndex;
+      }
       if (typeof body.riotApiKey === 'string') secretPatch.riotApiKey = body.riotApiKey.trim();
       if (Object.keys(secretPatch).length) saveSecretsRaw(secretPatch);
 
@@ -830,22 +1162,145 @@
       };
     }
 
-    // 9. Gemini AI endpoints (injects visitor's own Gemini key from localStorage)
+    // 8b. Gemini AI Chat Coach (runs directly in browser with key rotation & persistent local history)
+    if (pathname === '/api/chat/history' && method === 'GET') {
+      const hist = getChatHistoryLocal();
+      const pub = buildPublicSettings();
+      return {
+        ...hist,
+        hasGeminiKey: pub.hasGeminiKey,
+        geminiKeyCount: pub.geminiKeyCount,
+        activeGeminiKeyIndex: pub.activeGeminiKeyIndex,
+        maskedGeminiKey: pub.maskedGeminiKey,
+        maskedGeminiKeys: pub.maskedGeminiKeys,
+      };
+    }
+
+    if (pathname === '/api/chat/history' && method === 'DELETE') {
+      const cleared = clearChatHistoryLocal();
+      return { ok: true, ...cleared };
+    }
+
+    if (pathname === '/api/chat/send' && method === 'POST') {
+      const userText = String(body.message || '').trim();
+      if (!userText) {
+        throw new Error('Vui lòng nhập câu hỏi trước khi gửi.');
+      }
+      const secrets = getSecretsRaw();
+      const settings = getSettingsRaw();
+      if (!secrets.geminiApiKeys.length) {
+        throw new Error('Bạn chưa nhập Gemini API Key trong mục Cài đặt (⚙️).');
+      }
+
+      const existing = getChatHistoryLocal();
+      const contents = [];
+      for (const item of existing.messages.slice(-18)) {
+        const txt = String(item.text || '').trim();
+        if (!txt) continue;
+        if (contents.length && contents[contents.length - 1].role === item.role) {
+          contents[contents.length - 1].parts[0].text += `\n${txt}`;
+        } else {
+          contents.push({ role: item.role, parts: [{ text: txt }] });
+        }
+      }
+      if (contents.length && contents[contents.length - 1].role === 'user') {
+        contents[contents.length - 1].parts[0].text += `\n${userText}`;
+      } else {
+        contents.push({ role: 'user', parts: [{ text: userText }] });
+      }
+
+      const systemText = [
+        'Bạn là Trợ lý Chat AI tư vấn Đấu Trường Chân Lý (TFT) trình độ Thách Đấu tích hợp sẵn trong ứng dụng TFT FLEX.',
+        'Phong cách trả lời:',
+        '- Giao tiếp 100% tiếng Việt tự nhiên, đúng ngôn ngữ cộng đồng ĐTCL Việt Nam (slam đồ, roll, eco, tempo, scout, giữ máu, chốt bài, xoay bài, bài reroll, fast 8/9).',
+        '- Ngắn gọn, thực chiến, chia ý rõ ràng bằng gạch đầu dòng, đi thẳng vào cách chơi và quyết định ngay trong trận.',
+        '- Bám sát TUYỆT ĐỐI dữ liệu mùa giải, phiên bản bản vá, đội hình meta, tướng và trang bị hiện tại được cung cấp bên dưới. Không bịa tướng hoặc tộc hệ của mùa cũ.',
+        '- Nếu người chơi hỏi chung chung (ví dụ "Đầu game ra đồ này xoay bài gì?" mà chưa nêu rõ mảnh đồ), hãy nêu nhanh 3 hướng chốt bài phổ biến nhất theo mảnh đồ Công (Kiếm/Cung), Phép (Gậy/Nước Mắt), và Thủ (Giáp/Đai) của bản hiện tại, rồi gợi ý người chơi gõ tên mảnh đồ cụ thể để chốt chuẩn hơn.',
+        '',
+        String(body.seasonContext || '').trim() || '(Chưa có dữ liệu mùa giải chi tiết — hãy tư vấn theo nguyên lý thực chiến ĐTCL.)',
+      ].join('\n');
+
+      const aiRes = await callGeminiDirectWithRotation({
+        apiKeys: secrets.geminiApiKeys,
+        activeKeyIndex: secrets.activeGeminiKeyIndex,
+        preferredModel: settings.preferredModel,
+        payload: {
+          systemInstruction: { parts: [{ text: systemText }] },
+          contents,
+          generationConfig: { temperature: 0.55, maxOutputTokens: 1024 },
+        },
+        timeoutMs: 45000,
+      });
+
+      if (aiRes.usedKeyIndex !== secrets.activeGeminiKeyIndex) {
+        saveSecretsRaw({ activeGeminiKeyIndex: aiRes.usedKeyIndex });
+      }
+
+      const now = new Date().toISOString();
+      const userMessage = {
+        id: `msg_u_${Date.now()}_${Math.random().toString(16).slice(2, 6)}`,
+        role: 'user',
+        text: userText,
+        createdAt: now,
+      };
+      const assistantMessage = {
+        id: `msg_a_${Date.now()}_${Math.random().toString(16).slice(2, 6)}`,
+        role: 'model',
+        text: aiRes.text,
+        createdAt: new Date().toISOString(),
+        model: aiRes.model,
+        notice: aiRes.notice || '',
+      };
+      const savedHistory = saveChatHistoryLocal([...existing.messages, userMessage, assistantMessage]);
+
+      return {
+        ok: true,
+        reply: aiRes.text,
+        model: aiRes.model,
+        usedKeyIndex: aiRes.usedKeyIndex,
+        totalKeys: aiRes.totalKeys,
+        notice: aiRes.notice || '',
+        userMessage,
+        assistantMessage,
+        history: savedHistory,
+        settings: buildPublicSettings(),
+      };
+    }
+
+    // 9. Gemini AI endpoints (injects visitor's own Gemini keys from localStorage)
     if (pathname === '/api/ai/test' && method === 'POST') {
       const secrets = getSecretsRaw();
       const settings = getSettingsRaw();
-      const keyToTest =
-        typeof body.geminiApiKey === 'string' && body.geminiApiKey.trim()
-          ? body.geminiApiKey.trim()
-          : secrets.geminiApiKey;
-      return networkFetchJson('/api/ai/test', {
-        method: 'POST',
-        body: JSON.stringify({
-          geminiApiKey: keyToTest,
-          preferredModel: settings.preferredModel,
-          webStateless: true,
-        }),
+      const customKeys = parseApiKeyList(
+        Array.isArray(body.geminiApiKeys) && body.geminiApiKeys.length ? body.geminiApiKeys : body.geminiApiKey || ''
+      );
+      const keysToTest = customKeys.length ? customKeys : secrets.geminiApiKeys;
+      const startIdx = customKeys.length ? 0 : secrets.activeGeminiKeyIndex;
+
+      const aiRes = await callGeminiDirectWithRotation({
+        apiKeys: keysToTest,
+        activeKeyIndex: startIdx,
+        preferredModel: settings.preferredModel,
+        payload: {
+          contents: [{ role: 'user', parts: [{ text: 'Trả lời đúng 1 chữ: OK' }] }],
+          generationConfig: { maxOutputTokens: 16, temperature: 0 },
+        },
+        timeoutMs: 25000,
       });
+
+      if (!customKeys.length && aiRes.usedKeyIndex !== secrets.activeGeminiKeyIndex) {
+        saveSecretsRaw({ activeGeminiKeyIndex: aiRes.usedKeyIndex });
+      }
+      const keyLabel = keysToTest.length > 1 ? ` (đang dùng mã dòng số ${aiRes.usedKeyIndex + 1}/${keysToTest.length})` : '';
+      const noticePart = aiRes.notice ? ` ${aiRes.notice}` : '';
+      return {
+        ok: true,
+        model: aiRes.model,
+        usedKeyIndex: aiRes.usedKeyIndex,
+        totalKeys: keysToTest.length,
+        notice: aiRes.notice || '',
+        message: `Kết nối Gemini thành công${keyLabel}! Sẵn sàng tư vấn.${noticePart}`,
+      };
     }
 
     if (pathname === '/api/ai/analyze-match' && method === 'POST') {
@@ -862,17 +1317,23 @@
           imagesBase64.push({ mimeType: m[1], data: m[2] });
         }
       }
-      return networkFetchJson('/api/ai/analyze-match', {
+      const res = await networkFetchJson('/api/ai/analyze-match', {
         method: 'POST',
         body: JSON.stringify({
           ...body,
           geminiApiKey: secrets.geminiApiKey,
+          geminiApiKeys: secrets.geminiApiKeys,
+          activeGeminiKeyIndex: secrets.activeGeminiKeyIndex,
           preferredModel: settings.preferredModel,
           errorTags,
           imagesBase64,
           webStateless: true,
         }),
       });
+      if (Number.isInteger(res?.usedKeyIndex) && res.usedKeyIndex !== secrets.activeGeminiKeyIndex) {
+        saveSecretsRaw({ activeGeminiKeyIndex: res.usedKeyIndex });
+      }
+      return res;
     }
 
     if (pathname === '/api/ai/summarize-bot4' && method === 'POST') {
@@ -880,16 +1341,22 @@
       const settings = getSettingsRaw();
       const mistakes = getMistakesLocal();
       const bot4Matches = getMatchesLocal().filter((m) => Number(m.rank) >= 6);
-      return networkFetchJson('/api/ai/summarize-bot4', {
+      const res = await networkFetchJson('/api/ai/summarize-bot4', {
         method: 'POST',
         body: JSON.stringify({
           geminiApiKey: secrets.geminiApiKey,
+          geminiApiKeys: secrets.geminiApiKeys,
+          activeGeminiKeyIndex: secrets.activeGeminiKeyIndex,
           preferredModel: settings.preferredModel,
           matches: bot4Matches,
           allErrorTags: mistakes.errorTags,
           webStateless: true,
         }),
       });
+      if (Number.isInteger(res?.usedKeyIndex) && res.usedKeyIndex !== secrets.activeGeminiKeyIndex) {
+        saveSecretsRaw({ activeGeminiKeyIndex: res.usedKeyIndex });
+      }
+      return res;
     }
 
     // 10. Patch Analysis AI + local cached AI summary merge (with 2s static fallback)
@@ -939,10 +1406,15 @@
         body: JSON.stringify({
           ...body,
           geminiApiKey: secrets.geminiApiKey,
+          geminiApiKeys: secrets.geminiApiKeys,
+          activeGeminiKeyIndex: secrets.activeGeminiKeyIndex,
           preferredModel: settings.preferredModel,
           webStateless: true,
         }),
       });
+      if (Number.isInteger(res?.aiSummary?.usedKeyIndex) && res.aiSummary.usedKeyIndex !== secrets.activeGeminiKeyIndex) {
+        saveSecretsRaw({ activeGeminiKeyIndex: res.aiSummary.usedKeyIndex });
+      }
       if (res?.aiSummary) {
         writeStore(KEYS.patchAi, {
           title: res.report?.patchNotes?.title || '',
@@ -996,6 +1468,7 @@
         mistakes: getMistakesLocal(),
         settings: getSettingsRaw(),
         patch_ai: readStore(KEYS.patchAi, null),
+        chat_history: getChatHistoryLocal(),
       },
     };
     return JSON.stringify(payload, null, 2);
@@ -1019,6 +1492,7 @@
     if (d.mistakes && typeof d.mistakes === 'object') writeStore(KEYS.mistakes, d.mistakes);
     if (d.settings && typeof d.settings === 'object') saveSettingsRaw(d.settings);
     if (d.patch_ai && typeof d.patch_ai === 'object') writeStore(KEYS.patchAi, d.patch_ai);
+    if (d.chat_history && Array.isArray(d.chat_history.messages)) saveChatHistoryLocal(d.chat_history.messages);
     return true;
   }
 

@@ -36,17 +36,22 @@ env/
 
 # Biến môi trường, file tạm & nhật ký lỗi
 .env
+.env.*
 .env.local
 .env.*.local
+secrets.json
+**/secrets.json
+*.secret
+*.pem
+*.key
 *.log
 logs/
 tmp/
 temp/
 
-# Bảo vệ dữ liệu người dùng: không đưa dữ liệu trong data/ vào lịch sử mã nguồn
-# để khi khôi phục phiên bản ứng dụng cũ sẽ không làm mất dữ liệu của người dùng.
+# Bảo vệ dữ liệu người dùng: không bao giờ đưa dữ liệu trong data/ lên GitHub
+data/
 data/*
-!data/.gitkeep
 data/secrets.json
 data/cdragon/
 data/screenshots/
@@ -61,8 +66,9 @@ TFT_FLEX_Patch.zip
 release/
 runtime/
 
-# Netlify
+# Netlify & cấu hình nội bộ
 .netlify/
+.agent/
 
 # Tự động phát hành & nhật ký chạy ngầm
 .auto-release-state.json

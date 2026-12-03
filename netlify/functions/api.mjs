@@ -337,7 +337,8 @@ export default async (req, context) => {
       const patchTitle = customText ? 'Ghi chú bản cập nhật người chơi dán vào' : report.patchNotes?.title || '';
 
       const aiSummary = await gemini.analyzePatchNotes({
-        apiKey: String(body.geminiApiKey || '').trim(),
+        apiKeys: Array.isArray(body.geminiApiKeys) && body.geminiApiKeys.length ? body.geminiApiKeys : body.geminiApiKey,
+        activeKeyIndex: Number.isInteger(body.activeGeminiKeyIndex) ? body.activeGeminiKeyIndex : 0,
         preferredModel: String(body.preferredModel || '').trim(),
         patchNotesText,
         patchTitle,
@@ -461,11 +462,54 @@ export default async (req, context) => {
       }
     }
 
+    if (pathname === '/api/chat/send' && method === 'POST') {
+      const body = await readJsonBody(req);
+      const userText = String(body.message || '').trim();
+      if (!userText) {
+        return jsonResponse({ error: 'Vui lòng nhập câu hỏi trước khi gửi.' }, 400, 0);
+      }
+      const apiKeys = Array.isArray(body.geminiApiKeys) && body.geminiApiKeys.length
+        ? body.geminiApiKeys
+        : body.geminiApiKey;
+      const activeKeyIndex = Number.isInteger(body.activeGeminiKeyIndex) ? body.activeGeminiKeyIndex : 0;
+      const seasonContext =
+        typeof body.seasonContext === 'string' && body.seasonContext.trim()
+          ? body.seasonContext.trim()
+          : gemini.buildSeasonContextSummary({
+              gameData: await ensureGameData(false).catch(() => null),
+              comps: await ensureLiveMetaComps(false).catch(() => []),
+              unitStats: await ensureUnitStats(false).catch(() => null),
+              itemStats: await ensureItemStats(false).catch(() => null),
+              patchReport: await ensurePatchReport(false).catch(() => null),
+            });
+      const aiRes = await gemini.chatWithCoach({
+        apiKeys,
+        activeKeyIndex,
+        preferredModel: String(body.preferredModel || '').trim(),
+        history: Array.isArray(body.history) ? body.history : [],
+        message: userText,
+        seasonContext,
+      });
+      return jsonResponse(
+        {
+          ok: true,
+          reply: aiRes.reply,
+          model: aiRes.model,
+          usedKeyIndex: aiRes.usedKeyIndex,
+          totalKeys: aiRes.totalKeys,
+          notice: aiRes.notice || '',
+        },
+        200,
+        0
+      );
+    }
+
     if (pathname === '/api/ai/test' && method === 'POST') {
       const body = await readJsonBody(req);
       const result = await gemini.testConnection(
-        String(body.geminiApiKey || '').trim(),
-        String(body.preferredModel || '').trim()
+        Array.isArray(body.geminiApiKeys) && body.geminiApiKeys.length ? body.geminiApiKeys : body.geminiApiKey,
+        String(body.preferredModel || '').trim(),
+        Number.isInteger(body.activeGeminiKeyIndex) ? body.activeGeminiKeyIndex : 0
       );
       return jsonResponse(result, result.ok ? 200 : 400, 0);
     }
@@ -474,7 +518,8 @@ export default async (req, context) => {
       const body = await readJsonBody(req);
       const gameData = await ensureGameData(false).catch(() => null);
       const analysis = await gemini.analyzeBot4Match({
-        apiKey: String(body.geminiApiKey || '').trim(),
+        apiKeys: Array.isArray(body.geminiApiKeys) && body.geminiApiKeys.length ? body.geminiApiKeys : body.geminiApiKey,
+        activeKeyIndex: Number.isInteger(body.activeGeminiKeyIndex) ? body.activeGeminiKeyIndex : 0,
         preferredModel: String(body.preferredModel || '').trim(),
         match: {
           rank: body.rank,
@@ -499,7 +544,8 @@ export default async (req, context) => {
       const body = await readJsonBody(req);
       const gameData = await ensureGameData(false).catch(() => null);
       const summary = await gemini.summarizeLast10Bot4({
-        apiKey: String(body.geminiApiKey || '').trim(),
+        apiKeys: Array.isArray(body.geminiApiKeys) && body.geminiApiKeys.length ? body.geminiApiKeys : body.geminiApiKey,
+        activeKeyIndex: Number.isInteger(body.activeGeminiKeyIndex) ? body.activeGeminiKeyIndex : 0,
         preferredModel: String(body.preferredModel || '').trim(),
         matches: Array.isArray(body.matches) ? body.matches : [],
         allErrorTags: Array.isArray(body.allErrorTags) ? body.allErrorTags : [],

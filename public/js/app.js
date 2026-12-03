@@ -13,7 +13,10 @@ window.TFT_HUB = {
     settings: {
       samplesDismissed: false,
       hasGeminiKey: false,
+      geminiKeyCount: 0,
+      activeGeminiKeyIndex: 0,
       maskedGeminiKey: '',
+      maskedGeminiKeys: [],
       hasRiotKey: false,
       maskedRiotKey: '',
       riotId: '',
@@ -717,10 +720,33 @@ function triggerCooldownModal() {
 function updateSettingsUi() {
   const s = window.TFT_HUB.state.settings;
   const statusEl = document.getElementById('geminiKeyStatus');
-  if (s.hasGeminiKey) {
-    statusEl.innerHTML = `<span style="color:#6ee7b7;font-weight:700;">✓ Đã lưu khóa bảo mật: ${escapeHtml(s.maskedGeminiKey)}</span>`;
+  const clearBtn = document.getElementById('btnClearGeminiKeys');
+  const maskedList = Array.isArray(s.maskedGeminiKeys) && s.maskedGeminiKeys.length
+    ? s.maskedGeminiKeys
+    : s.maskedGeminiKey
+      ? [s.maskedGeminiKey]
+      : [];
+  const activeIdx = Number.isInteger(s.activeGeminiKeyIndex) ? s.activeGeminiKeyIndex : 0;
+
+  if (s.hasGeminiKey && maskedList.length) {
+    const chipsHtml = maskedList
+      .map((mk, i) => {
+        const isActive = i === activeIdx;
+        return `<span class="gemini-key-pill ${isActive ? 'active' : ''}">#${i + 1}: ${escapeHtml(mk)}${isActive ? ' · Đang dùng' : ''}</span>`;
+      })
+      .join('');
+    statusEl.innerHTML = `
+      <div style="color:#6ee7b7;font-weight:700;margin-bottom:5px;">✓ Đã lưu ${maskedList.length} mã bảo mật${maskedList.length > 1 ? ' (tự xoay vòng khi chạm giới hạn)' : ''}:</div>
+      <div class="gemini-key-list">${chipsHtml}</div>
+    `;
+    if (clearBtn) clearBtn.classList.remove('hidden');
   } else {
-    statusEl.innerHTML = `<span style="color:#fca5a5;">Chưa có Gemini API Key. Hãy dán khóa vào ô bên dưới.</span>`;
+    statusEl.innerHTML = `<span style="color:#fca5a5;">Chưa có Gemini API Key. Hãy dán 1 hoặc nhiều mã (mỗi dòng 1 mã) vào ô bên dưới.</span>`;
+    if (clearBtn) clearBtn.classList.add('hidden');
+  }
+
+  if (window.TFT_HUB.chat?.syncUi) {
+    window.TFT_HUB.chat.syncUi();
   }
 
   const riotStatusEl = document.getElementById('riotKeyStatus');
@@ -1361,22 +1387,47 @@ async function bootstrap() {
   document.getElementById('btnSaveKey').addEventListener('click', async () => {
     const val = document.getElementById('geminiKeyInput').value.trim();
     if (!val) {
-      showToast('Vui lòng dán Gemini API Key vào ô trước khi lưu.', 'danger');
+      showToast('Vui lòng dán ít nhất 1 mã Gemini API Key vào ô trước khi lưu.', 'danger');
       return;
     }
     try {
       const updated = await apiJson('/api/settings', {
         method: 'PUT',
-        body: JSON.stringify({ geminiApiKey: val }),
+        body: JSON.stringify({ geminiApiKeys: val }),
       });
       window.TFT_HUB.state.settings = updated;
       document.getElementById('geminiKeyInput').value = '';
       updateSettingsUi();
-      showToast('Đã lưu Gemini API Key an toàn trên máy!', 'good');
+      const cnt = updated.geminiKeyCount || 1;
+      showToast(
+        cnt > 1
+          ? `Đã lưu an toàn ${cnt} mã Gemini API Key (giữ nguyên toàn bộ lịch sử trò chuyện)!`
+          : 'Đã lưu an toàn Gemini API Key (giữ nguyên toàn bộ lịch sử trò chuyện)!',
+        'good'
+      );
     } catch (err) {
       showToast(err.message, 'danger');
     }
   });
+
+  const btnClearKeys = document.getElementById('btnClearGeminiKeys');
+  if (btnClearKeys) {
+    btnClearKeys.addEventListener('click', async () => {
+      try {
+        const updated = await apiJson('/api/settings', {
+          method: 'PUT',
+          body: JSON.stringify({ clearGeminiKeys: true }),
+        });
+        window.TFT_HUB.state.settings = updated;
+        document.getElementById('geminiKeyInput').value = '';
+        document.getElementById('geminiTestResult').textContent = '';
+        updateSettingsUi();
+        showToast('Đã xóa danh sách khóa (lịch sử trò chuyện vẫn được giữ nguyên).', 'info');
+      } catch (err) {
+        showToast(err.message || 'Không thể xóa khóa.', 'danger');
+      }
+    });
+  }
 
   document.getElementById('btnTestGemini').addEventListener('click', async () => {
     const resEl = document.getElementById('geminiTestResult');
@@ -1386,8 +1437,15 @@ async function bootstrap() {
     try {
       const result = await apiJson('/api/ai/test', {
         method: 'POST',
-        body: JSON.stringify(draftKey ? { geminiApiKey: draftKey } : {}),
+        body: JSON.stringify(draftKey ? { geminiApiKeys: draftKey } : {}),
       });
+      if (!draftKey) {
+        const latestSettings = await apiJson('/api/settings').catch(() => null);
+        if (latestSettings) {
+          window.TFT_HUB.state.settings = latestSettings;
+          updateSettingsUi();
+        }
+      }
       resEl.textContent = result.message;
       resEl.style.color = '#6ee7b7';
     } catch (err) {
@@ -1487,6 +1545,9 @@ async function bootstrap() {
 
     updateSettingsUi();
     renderAllTabs();
+    if (window.TFT_HUB.chat?.init) {
+      window.TFT_HUB.chat.init();
+    }
 
     if (!gd || !gd.synced) {
       await syncGameDataWithUi(true);
@@ -1500,6 +1561,9 @@ async function bootstrap() {
   } catch (err) {
     updateSettingsUi();
     renderAllTabs();
+    if (window.TFT_HUB.chat?.init) {
+      window.TFT_HUB.chat.init();
+    }
     showToast(`Lỗi tải dữ liệu ban đầu: ${err.message}`, 'danger');
   }
 }

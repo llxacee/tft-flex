@@ -1,0 +1,71 @@
+name: Tự động cập nhật dữ liệu ĐTCL (2 ngày/lần)
+
+on:
+  schedule:
+    # Chạy cứ 2 ngày một lần vào 10:00 sáng giờ Việt Nam (03:00 UTC)
+    - cron: '0 3 */2 * *'
+  workflow_dispatch:
+    inputs:
+      force_deploy:
+        description: 'Ép cập nhật lại Web ngay cả khi dữ liệu chưa thay đổi'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tft-flex-cloud-sync
+  cancel-in-progress: false
+
+jobs:
+  sync-and-deploy:
+    name: Kéo dữ liệu ĐTCL mới & cập nhật Web Netlify
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Lấy mã nguồn mới nhất
+        uses: actions/checkout@v4
+
+      - name: Chuẩn bị môi trường Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Kéo dữ liệu ĐTCL mới nhất (Tướng, Trang bị, Tộc/Hệ, Meta, Bản vá)
+        id: sync
+        env:
+          FORCE_DEPLOY: ${{ inputs.force_deploy == true && 'true' || 'false' }}
+        run: |
+          if [ "$FORCE_DEPLOY" = "true" ]; then
+            node lib/cloudSync.js --force
+          else
+            node lib/cloudSync.js
+          fi
+
+      - name: Dừng gọn nếu dữ liệu chưa có gì mới
+        if: steps.sync.outputs.data_changed != 'true'
+        run: |
+          echo "Không có bản vá hoặc meta mới (Bản hiện tại: ${{ steps.sync.outputs.patch_label }}). Không cần lưu hay đẩy lại Web."
+
+      - name: Lưu dữ liệu mới lên kho GitHub
+        if: steps.sync.outputs.data_changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/fallback-data/
+          if git diff --cached --quiet; then
+            echo "Không có thay đổi tệp trong public/fallback-data/ để commit."
+          else
+            git commit -m "chore(data): tự động cập nhật dữ liệu ĐTCL (${{ steps.sync.outputs.patch_label }})"
+            git push origin HEAD:main
+          fi
+
+      - name: Đẩy bản Web mới lên Netlify (tft-flex.netlify.app)
+        if: steps.sync.outputs.data_changed == 'true'
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        run: |
+          npx --yes netlify-cli deploy --prod --site "$NETLIFY_SITE_ID" --message "Auto-update TFT data (${{ steps.sync.outputs.patch_label }})"
