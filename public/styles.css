@@ -3518,12 +3518,27 @@ body.hud-mode .tuong-stat-grid {
 
 /* Meta Comp List — Inline Form Tướng & Đồ Chuẩn Preview */
 .meta-grid-sidebar {
-  grid-template-columns: 360px minmax(0, 1fr);
+  grid-template-columns: 330px minmax(0, 1fr);
 }
 @media (max-width: 1200px) {
   .meta-grid-sidebar {
-    grid-template-columns: 330px minmax(0, 1fr);
+    grid-template-columns: 300px minmax(0, 1fr);
   }
+}
+@media (max-width: 1080px) {
+  .meta-grid-sidebar {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+@media (max-width: 960px) {
+  body.hud-mode .meta-grid-sidebar {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+.meta-detail-panel,
+.meta-board-hero {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .meta-comp-list {
@@ -3790,132 +3805,67 @@ body.hud-mode .meta-comp-list {
   opacity: 0.9;
 }
 
-/* Meta Detail — Centerpiece Enlarged Hex Board & Balanced Text Blocks */
+/* Meta Detail — Centerpiece Fluid Full-Width Hex Board (>=40% screen area) */
 .meta-board-hero {
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.72) 0%, rgba(9, 14, 26, 0.5) 100%);
-  border: 1px solid rgba(250, 204, 21, 0.22);
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.78) 0%, rgba(9, 14, 26, 0.56) 100%);
+  border: 1px solid rgba(250, 204, 21, 0.28);
   border-radius: var(--radius-lg);
   padding: 12px 14px;
 }
 
 .meta-hex-board-lg {
-  padding: 24px 26px 28px;
-  border-color: rgba(250, 204, 21, 0.24);
-  box-shadow: inset 0 0 36px rgba(15, 23, 42, 0.65);
+  container-type: inline-size;
+  --hex-w: clamp(46px, 11.8cqw, 126px);
+  --hex-h: calc(var(--hex-w) * 1.14);
+  --hex-gap: calc(var(--hex-w) * 0.08);
+  --hex-shift: calc(var(--hex-w) * 0.27);
+  --hex-overlap: calc(var(--hex-h) * -0.21);
+  padding: 22px 2.2cqw 28px;
+  border-color: rgba(250, 204, 21, 0.28);
+  box-shadow: inset 0 0 44px rgba(15, 23, 42, 0.72);
+  overflow-x: hidden;
 }
 .meta-hex-board-lg .hex-row {
-  gap: 8px;
-  transform: translateX(-24px);
+  gap: var(--hex-gap) !important;
+  transform: translateX(calc(var(--hex-shift) * -1)) !important;
 }
 .meta-hex-board-lg .hex-row.odd {
-  transform: translateX(24px);
+  transform: translateX(var(--hex-shift)) !important;
 }
 .meta-hex-board-lg .hex-row + .hex-row {
-  margin-top: -20px;
+  margin-top: var(--hex-overlap) !important;
 }
 .meta-hex-board-lg .hex-cell {
-  width: 90px;
-  height: 102px;
+  width: var(--hex-w) !important;
+  height: var(--hex-h) !important;
 }
 .meta-hex-board-lg .hex-unit-name {
-  font-size: 10.5px;
-  max-width: 78px;
-  bottom: 18px;
-  padding: 1px 6px;
+  font-size: clamp(8.5px, 1.35cqw, 13px) !important;
+  max-width: calc(var(--hex-w) * 0.88) !important;
+  bottom: calc(var(--hex-h) * 0.17) !important;
+  padding: 2px 6px !important;
 }
 .meta-hex-board-lg .hex-items-strip {
-  bottom: -2px;
-  gap: 2px;
+  bottom: -3px !important;
+  gap: 3px !important;
 }
 .meta-hex-board-lg .hex-items-strip img {
-  width: 22px;
-  height: 22px;
-  border-radius: 5px;
+  width: clamp(13px, 2.85cqw, 30px) !important;
+  height: clamp(13px, 2.85cqw, 30px) !important;
+  border-radius: 5px !important;
+  border: 1.5px solid rgba(15, 23, 42, 0.92);
 }
-
-@media (max-width: 1320px) {
-  .meta-hex-board-lg {
-    padding: 18px 18px 22px;
-  }
-  .meta-hex-board-lg .hex-row {
-    gap: 6px;
-    transform: translateX(-20px);
-  }
-  .meta-hex-board-lg .hex-row.odd {
-    transform: translateX(20px);
-  }
-  .meta-hex-board-lg .hex-row + .hex-row {
-    margin-top: -17px;
-  }
-  .meta-hex-board-lg .hex-cell {
-    width: 78px;
-    height: 88px;
-  }
-  .meta-hex-board-lg .hex-unit-name {
-    font-size: 9.5px;
-    max-width: 68px;
-    bottom: 15px;
-  }
-  .meta-hex-board-lg .hex-items-strip img {
-    width: 18px;
-    height: 18px;
-  }
+.meta-hex-board-lg .hex-3star-badge {
+  font-size: clamp(8px, 1.25cqw, 12px) !important;
+  padding: 1px 5px !important;
+  top: -5px !important;
 }
-
-@media (max-width: 920px) {
-  .meta-hex-board-lg {
-    padding: 10px 12px 12px;
-  }
-  .meta-hex-board-lg .hex-row {
-    gap: 2px;
-    transform: translateX(-9px);
-  }
-  .meta-hex-board-lg .hex-row.odd {
-    transform: translateX(9px);
-  }
-  .meta-hex-board-lg .hex-row + .hex-row {
-    margin-top: -7px;
-  }
-  .meta-hex-board-lg .hex-cell {
-    width: 42px;
-    height: 48px;
-  }
-  .meta-hex-board-lg .hex-unit-name {
-    font-size: 7px;
-    max-width: 38px;
-    bottom: 6px;
-  }
-  .meta-hex-board-lg .hex-items-strip img {
-    width: 11px;
-    height: 11px;
-  }
+.meta-hex-board-lg .hex-carry-star {
+  font-size: clamp(9px, 1.3cqw, 13px) !important;
+  padding: 1px 6px !important;
 }
-
-body.hud-mode .meta-hex-board-lg {
-  padding: 10px 12px 12px;
-}
-body.hud-mode .meta-hex-board-lg .hex-row {
-  gap: 2px;
-  transform: translateX(-9px);
-}
-body.hud-mode .meta-hex-board-lg .hex-row.odd {
-  transform: translateX(9px);
-}
-body.hud-mode .meta-hex-board-lg .hex-row + .hex-row {
-  margin-top: -7px;
-}
-body.hud-mode .meta-hex-board-lg .hex-cell {
-  width: 42px;
-  height: 48px;
-}
-body.hud-mode .meta-hex-board-lg .hex-unit-name {
-  font-size: 7px;
-  max-width: 38px;
-  bottom: 6px;
-}
-body.hud-mode .meta-hex-board-lg .hex-items-strip img {
-  width: 11px;
-  height: 11px;
+.meta-hex-board-lg .hex-cell.is-3star .hex-carry-star {
+  top: calc(var(--hex-h) * 0.15) !important;
 }
 
 .meta-champ-drawer {
