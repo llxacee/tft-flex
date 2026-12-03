@@ -5,7 +5,46 @@
     champSearch: '',
     draft: null,
     selectedId: null,
+    expandedVariantId: null,
+    champDrawerOpen: false,
   };
+
+  function getPrimaryCarryId(comp) {
+    if (!comp) return null;
+    if (Array.isArray(comp.carries) && comp.carries[0]) return comp.carries[0];
+    const boardCarry = (comp.board || []).find((u) => u?.isCarry && u.championApiName);
+    if (boardCarry) return boardCarry.championApiName;
+    if (comp.metaStats?.unitBuilds?.[0]?.championApiName) return comp.metaStats.unitBuilds[0].championApiName;
+    return null;
+  }
+
+  function getCompVariants(comp, allComps) {
+    if (!comp || !Array.isArray(allComps) || allComps.length < 2) return comp ? [comp] : [];
+    const primaryCarry = getPrimaryCarryId(comp);
+    const boardSet = new Set((comp.board || []).map((u) => u?.championApiName).filter(Boolean));
+    const matches = allComps.filter((other) => {
+      if (!other) return false;
+      if (other.id === comp.id) return true;
+      const otherCarry = getPrimaryCarryId(other);
+      if (primaryCarry && otherCarry && primaryCarry === otherCarry) return true;
+      if (boardSet.size >= 5) {
+        const otherBoard = (other.board || []).map((u) => u?.championApiName).filter(Boolean);
+        let shared = 0;
+        for (const id of otherBoard) {
+          if (boardSet.has(id)) shared++;
+        }
+        const minLen = Math.min(boardSet.size, otherBoard.length);
+        if (minLen >= 5 && shared >= 5 && shared / minLen >= 0.6) return true;
+      }
+      return false;
+    });
+    return matches.sort((a, b) => {
+      const avpA = a.metaStats?.avp ?? 99;
+      const avpB = b.metaStats?.avp ?? 99;
+      if (avpA !== avpB) return avpA - avpB;
+      return (a.name || '').localeCompare(b.name || '', 'vi');
+    });
+  }
 
   function cloneComp(c) {
     return JSON.parse(JSON.stringify(c));
@@ -539,11 +578,14 @@
                       const ms = c.metaStats;
                       const avpClr = ms ? (ms.avp <= 4.0 ? '#6ee7b7' : ms.avp <= 4.35 ? '#fde047' : '#fda4af') : '';
                       const cPcMeta = c.powerCondition?.type ? getPowerConditionMeta(c.powerCondition.type) : null;
+                      const cVariants = getCompVariants(c, comps);
+                      const hasVariants = cVariants.length > 1;
+                      const isExpanded = hasVariants && local.expandedVariantId === c.id;
                       return `
                         <div class="card meta-comp-card ${active ? 'active' : ''}" data-meta-select="${escapeHtml(c.id)}">
-                          <div class="flex-between">
+                          <div class="flex-between" style="gap:6px;">
                             <strong style="font-size:13.5px;">${escapeHtml(c.name)}</strong>
-                            ${ms ? `<span class="badge-sample" style="color:${avpClr};">AVP ${ms.avp}</span>` : c.isSample ? `<span class="badge-sample">Mẫu</span>` : ''}
+                            ${ms ? `<span class="badge-sample" style="color:${avpClr};flex-shrink:0;">AVP ${ms.avp}</span>` : c.isSample ? `<span class="badge-sample">Mẫu</span>` : ''}
                           </div>
                           <div class="flex-row" style="margin-top:5px;">
                             ${badge}
@@ -551,6 +593,34 @@
                             ${ms ? `<span class="muted">Top4 ${ms.top4}% • ${escapeHtml(ms.levelling || '')}</span>` : `<span class="muted">${(c.board || []).length} tướng</span>`}
                           </div>
                           ${renderCompPreview(c)}
+                          ${
+                            hasVariants
+                              ? `<div class="meta-card-variant-row">
+                                  <button type="button" class="meta-variant-toggle ${isExpanded ? 'open' : ''}" data-variant-toggle="${escapeHtml(c.id)}">
+                                    🔀 ${isExpanded ? 'Ẩn biến thể' : `Xem biến thể (${cVariants.length})`}
+                                  </button>
+                                </div>
+                                ${
+                                  isExpanded
+                                    ? `<div class="meta-variants-drawer">
+                                        ${cVariants
+                                          .map((v) => {
+                                            const vActive = d && d.id === v.id;
+                                            const vMs = v.metaStats;
+                                            const vAvpClr = vMs ? (vMs.avp <= 4.0 ? '#6ee7b7' : vMs.avp <= 4.35 ? '#fde047' : '#fda4af') : '';
+                                            return `
+                                              <button type="button" class="meta-variant-item ${vActive ? 'active' : ''}" data-variant-pick="${escapeHtml(v.id)}">
+                                                <span class="meta-variant-item-name">${vActive ? '● ' : ''}${escapeHtml(v.name)}</span>
+                                                ${vMs ? `<span class="meta-variant-item-avp" style="color:${vAvpClr};">AVP ${vMs.avp}</span>` : ''}
+                                              </button>
+                                            `;
+                                          })
+                                          .join('')}
+                                      </div>`
+                                    : ''
+                                }`
+                              : ''
+                          }
                         </div>
                       `;
                     })
@@ -560,14 +630,17 @@
           </div>
         </div>
 
-        <div class="card stack-md">
+        <div class="card stack-md meta-detail-panel">
           ${
             d
-              ? `
+              ? (() => {
+                  const activeVariants = getCompVariants(d, comps);
+                  const drawerOpen = Boolean(local.champDrawerOpen || d.id === null || (local.champSearch || '').trim());
+                  return `
             <div class="meta-editor-header">
               <div class="meta-title-group">
                 <input id="edName" type="text" value="${escapeHtml(d.name)}" style="font-size:15.5px; font-weight:800;" />
-                <select id="edTag" style="width:132px;flex-shrink:0;">
+                <select id="edTag" style="width:128px;flex-shrink:0;">
                   <option value="Hot Meta" ${d.tag === 'Hot Meta' ? 'selected' : ''}>Hot Meta</option>
                   <option value="Anti-Meta" ${d.tag === 'Anti-Meta' ? 'selected' : ''}>Anti-Meta</option>
                 </select>
@@ -579,38 +652,33 @@
               </div>
             </div>
 
-            <div class="grid-2">
-              <div class="stack-sm">
-                <label style="font-weight:700;">Điều kiện chốt bài</label>
-                <textarea id="edCondition" rows="2" placeholder="Ví dụ: Có Ấn hoặc ra sớm Cuồng Đao...">${escapeHtml(d.condition)}</textarea>
-              </div>
-              <div class="stack-sm">
-                <label style="font-weight:700;">Khung giữ máu đầu / giữa game</label>
-                <textarea id="edEarlyMid" rows="2" placeholder="Ví dụ: Dùng khung 2 sao giá rẻ giữ máu đến 4-2...">${escapeHtml(d.earlyMidFrame)}</textarea>
-              </div>
-            </div>
-
-            <div class="card stack-sm" style="background:var(--bg-elevated); padding:10px 12px;">
-              <div class="flex-between">
-                <div class="flex-row">
-                  <strong style="font-size:13.5px;">⚡ Điều kiện sức mạnh (ở Tướng hay ở Đồ phải chuẩn?)</strong>
-                  <span class="power-badge ${dPowerMeta.className}">${dPowerMeta.label}</span>
-                </div>
-                <select id="edPowerType" style="width:auto; min-width:190px;">
-                  <option value="units" ${dPowerType === 'units' ? 'selected' : ''}>👑 Mạnh ở Tướng</option>
-                  <option value="items" ${dPowerType === 'items' ? 'selected' : ''}>⚔️ Đồ phải chuẩn</option>
-                  <option value="both" ${dPowerType === 'both' ? 'selected' : ''}>⚖️ Cần cả Tướng &amp; Đồ</option>
-                  <option value="emblem" ${dPowerType === 'emblem' ? 'selected' : ''}>🛡️ Phụ thuộc Ấn / Lõi</option>
-                </select>
-              </div>
-              <textarea id="edPowerNote" rows="2" placeholder="Ghi chú ngắn gọn sức mạnh nằm ở tướng (3★ / 2★ 5 vàng) hay bắt buộc phải có đồ chuẩn nào...">${escapeHtml(d.powerCondition?.note || '')}</textarea>
-            </div>
+            ${
+              activeVariants.length > 1
+                ? `<div class="meta-variant-bar">
+                    <span class="meta-variant-bar-label">🔀 Biến thể cùng bài (${activeVariants.length}):</span>
+                    <div class="meta-variant-pills">
+                      ${activeVariants
+                        .map((v) => {
+                          const vActive = d.id === v.id;
+                          const vMs = v.metaStats;
+                          return `
+                            <button type="button" class="meta-variant-pill ${vActive ? 'active' : ''}" data-variant-pick="${escapeHtml(v.id)}">
+                              <span>${escapeHtml(v.name)}</span>
+                              ${vMs ? `<span class="meta-variant-pill-avp">AVP ${vMs.avp}</span>` : ''}
+                            </button>
+                          `;
+                        })
+                        .join('')}
+                    </div>
+                  </div>`
+                : ''
+            }
 
             ${
               dRerollIds.length
                 ? `<div class="reroll-strip" style="margin-bottom:0;">
                     <div class="reroll-strip-left">
-                      <strong style="font-size:13px; color:#fde047;">🎲 Tướng cần roll 3★:</strong>
+                      <strong style="font-size:12.5px; color:#fde047;">🎲 Tướng cần roll 3★:</strong>
                       ${dRerollIds
                         .map((id) => champMap.get(id))
                         .filter(Boolean)
@@ -630,146 +698,191 @@
                 : ''
             }
 
-            <!-- Bàn cờ mini 4x7 kéo thả -->
-            <div class="stack-sm">
-              <div class="flex-between">
-                <strong style="color:#fde047;">♟️ Bàn cờ Form hoàn chỉnh (4×7 kéo thả)</strong>
-                <div class="flex-row">
-                  <span class="muted">Kéo tướng bên dưới thả vào ô; bấm vào tướng trên ô để gắn đồ, đánh dấu Carry ★ hoặc 3★</span>
-                  ${dRerollIds.length === 0 ? `<button id="pickRerollTargets" class="btn-sm">🎲 + Đánh dấu tướng 3★</button>` : ''}
+            <!-- TRUNG TÂM: Bàn cờ 4x7 phóng lớn -->
+            <div class="meta-board-hero stack-sm">
+              <div class="flex-between" style="flex-wrap:wrap;gap:6px;">
+                <div class="flex-row" style="gap:8px;">
+                  <strong style="color:#fde047;font-size:14.5px;">♟️ Bàn cờ Form hoàn chỉnh (4×7)</strong>
+                  ${
+                    d.metaStats
+                      ? `<span class="badge-sample" style="color:#6ee7b7;">AVP ${d.metaStats.avp} • Top4 ${d.metaStats.top4}% • Win ${d.metaStats.winrate}%</span>`
+                      : ''
+                  }
+                </div>
+                <div class="flex-row" style="gap:6px;">
+                  ${dRerollIds.length === 0 ? `<button id="pickRerollTargets" class="btn-sm">🎲 + Tướng 3★</button>` : ''}
                   <button id="edClearBoard" class="btn-sm btn-danger">Dọn bàn cờ</button>
                 </div>
               </div>
-              <div class="hex-board">${boardHtml}</div>
-
-              ${
-                d.metaStats?.unitBuilds?.length
-                  ? `<div class="card" style="background:var(--bg-elevated); padding:10px 12px;">
-                      <div class="flex-between" style="margin-bottom:8px;">
-                        <strong style="font-size:13px; color:#67e8f9;">🎯 Đồ chuẩn từng tướng (Thống kê thực tế ${d.metaStats.count ? `• ${Number(d.metaStats.count).toLocaleString('vi-VN')} trận` : ''})</strong>
-                        <span class="badge-sample" style="color:#6ee7b7;">AVP ${d.metaStats.avp} • Top4 ${d.metaStats.top4}% • Win ${d.metaStats.winrate}%</span>
-                      </div>
-                      <div class="flex-row" style="gap:12px;">
-                        ${d.metaStats.unitBuilds
-                          .map((ub) => {
-                            const ch = champMap.get(ub.championApiName);
-                            if (!ch) return '';
-                            const itImgs = (ub.items || [])
-                              .map((id) => allItemsMap.get(id))
-                              .filter(Boolean)
-                              .map((it) => `<img class="item-icon-sm" ${tipAttrs('item', it.apiName)} src="${iconUrl(it.iconPath, it.name)}" />`)
-                              .join('');
-                            return `
-                              <div style="display:flex;align-items:center;gap:7px;background:var(--bg-root);padding:5px 9px;border-radius:9px;border:1px solid var(--border-subtle);">
-                                <img class="champ-avatar ${costClass(ch.cost)}" ${tipAttrs('champion', ch.apiName)} style="width:34px;height:34px;" src="${iconUrl(ch.iconPath, ch.name)}" />
-                                <div>
-                                  <div style="font-size:12px;font-weight:700;">${escapeHtml(ch.name)}</div>
-                                  <div class="flex-row" style="gap:3px;margin-top:2px;">${itImgs}</div>
-                                </div>
-                              </div>
-                            `;
-                          })
-                          .join('')}
-                      </div>
-                    </div>`
-                  : ''
-              }
-
-              ${
-                d.earlyBoards?.length
-                  ? `<div class="card" style="background:var(--bg-elevated); padding:10px 12px;">
-                      <div class="flex-between" style="margin-bottom:8px;">
-                        <strong style="font-size:13px; color:#6ee7b7;">🛡️ Form Giữ Máu Đầu Game Ổn Định (Cấp 4 → 5 → 6)</strong>
-                        <span class="muted">Ưu tiên form thắng round cao để giữ máu đầu trận</span>
-                      </div>
-                      <div class="early-boards-grid">
-                        ${d.earlyBoards
-                          .map((eb) => {
-                            const unitPills = (eb.units || [])
-                              .map((id) => champMap.get(id))
-                              .filter(Boolean)
-                              .map(
-                                (ch) => `
-                                <div class="early-unit-pill" ${tipAttrs('champion', ch.apiName)}>
-                                  <img class="${costClass(ch.cost)}" src="${iconUrl(ch.iconPath, ch.name)}" />
-                                  <span>${escapeHtml(ch.name)}</span>
-                                </div>
-                              `
-                              )
-                              .join('');
-                            const traitPills = (eb.activeTraits || [])
-                              .slice(0, 4)
-                              .map(
-                                (tr) => `
-                                <span class="trait-badge trait-tier-${tr.tier}" style="font-size:11px;padding:2px 7px;" ${tipAttrs('trait', tr.name)}>
-                                  <img src="${iconUrl(tr.iconPath, tr.name)}" style="width:14px;height:14px;" />
-                                  <span>${escapeHtml(tr.name)} ${tr.count}/${tr.minUnits}</span>
-                                </span>
-                              `
-                              )
-                              .join('');
-                            return `
-                              <div class="early-board-card">
-                                <div class="flex-between">
-                                  <strong style="color:#f7d774;font-size:13px;">Cấp ${eb.level}</strong>
-                                  <span class="badge-sample" style="color:#6ee7b7;border-color:rgba(16,185,129,0.4);">Thắng round: ${eb.winRate}%</span>
-                                </div>
-                                <div class="flex-row" style="gap:6px;">${unitPills}</div>
-                                ${traitPills ? `<div class="flex-row" style="gap:4px;">${traitPills}</div>` : ''}
-                              </div>
-                            `;
-                          })
-                          .join('')}
-                      </div>
-                    </div>`
-                  : ''
-              }
-
-              <div class="flex-between" style="margin-top:4px;flex-wrap:wrap;gap:8px;">
-                <div class="search-bar-row" style="max-width:400px;flex:1 1 240px;">
-                  <input id="edChampSearch" type="text" placeholder="Tìm nhanh tướng để kéo lên bàn cờ (tên hoặc tộc/hệ)..." value="${escapeHtml(local.champSearch)}" />
-                  <button id="edChampSearchClear" type="button" class="btn-sm btn-danger btn-quick-clear" title="Xóa tìm kiếm tướng">✕ Xóa</button>
-                </div>
-                <span class="muted">Kéo tướng từ danh sách này thả vào ô cờ phía trên</span>
+              <div class="hex-board meta-hex-board-lg">${boardHtml}</div>
+              <div class="flex-between" style="flex-wrap:wrap;gap:6px;">
+                <span class="muted" style="font-size:11.5px;">Bấm trực tiếp vào tướng trên bàn cờ để gắn đồ, đánh dấu Carry ★ hoặc 3★</span>
               </div>
-              <div class="icon-grid" style="max-height:175px;">
-                ${filteredChamps
-                  .map(
-                    (c) => `
-                  <div class="icon-tile ${costClass(c.cost)}" draggable="true" data-drag-champ="${escapeHtml(c.apiName)}" ${tipAttrs('champion', c.apiName)}>
-                    <img class="${costClass(c.cost)}" src="${iconUrl(c.iconPath, c.name)}" loading="lazy" />
-                    <span>${escapeHtml(c.name)} (${c.cost}v)</span>
+
+              <details id="metaChampDrawer" class="meta-champ-drawer" ${drawerOpen ? 'open' : ''}>
+                <summary class="meta-champ-drawer-summary">➕ Mở kho tướng để kéo thả sửa bàn cờ</summary>
+                <div class="stack-sm" style="margin-top:8px;">
+                  <div class="flex-between" style="flex-wrap:wrap;gap:8px;">
+                    <div class="search-bar-row" style="max-width:380px;flex:1 1 220px;">
+                      <input id="edChampSearch" type="text" placeholder="Tìm nhanh tướng để kéo lên bàn cờ (tên hoặc tộc/hệ)..." value="${escapeHtml(local.champSearch)}" />
+                      <button id="edChampSearchClear" type="button" class="btn-sm btn-danger btn-quick-clear" title="Xóa tìm kiếm tướng">✕ Xóa</button>
+                    </div>
+                    <span class="muted" style="font-size:11.5px;">Kéo tướng từ đây thả vào ô cờ phía trên</span>
                   </div>
-                `
-                  )
-                  .join('')}
+                  <div class="icon-grid" style="max-height:160px;">
+                    ${filteredChamps
+                      .map(
+                        (c) => `
+                      <div class="icon-tile ${costClass(c.cost)}" draggable="true" data-drag-champ="${escapeHtml(c.apiName)}" ${tipAttrs('champion', c.apiName)}>
+                        <img class="${costClass(c.cost)}" src="${iconUrl(c.iconPath, c.name)}" loading="lazy" />
+                        <span>${escapeHtml(c.name)} (${c.cost}v)</span>
+                      </div>
+                    `
+                      )
+                      .join('')}
+                  </div>
+                </div>
+              </details>
+            </div>
+
+            ${
+              d.metaStats?.unitBuilds?.length
+                ? `<div class="card" style="background:var(--bg-elevated); padding:9px 11px;">
+                    <div class="flex-between" style="margin-bottom:7px;">
+                      <strong style="font-size:12.5px; color:#67e8f9;">🎯 Đồ chuẩn từng tướng ${d.metaStats.count ? `(${Number(d.metaStats.count).toLocaleString('vi-VN')} trận)` : ''}</strong>
+                    </div>
+                    <div class="flex-row" style="gap:10px;">
+                      ${d.metaStats.unitBuilds
+                        .map((ub) => {
+                          const ch = champMap.get(ub.championApiName);
+                          if (!ch) return '';
+                          const itImgs = (ub.items || [])
+                            .map((id) => allItemsMap.get(id))
+                            .filter(Boolean)
+                            .map((it) => `<img class="item-icon-sm" ${tipAttrs('item', it.apiName)} src="${iconUrl(it.iconPath, it.name)}" />`)
+                            .join('');
+                          return `
+                            <div style="display:flex;align-items:center;gap:7px;background:var(--bg-root);padding:5px 9px;border-radius:9px;border:1px solid var(--border-subtle);">
+                              <img class="champ-avatar ${costClass(ch.cost)}" ${tipAttrs('champion', ch.apiName)} style="width:34px;height:34px;" src="${iconUrl(ch.iconPath, ch.name)}" />
+                              <div>
+                                <div style="font-size:12px;font-weight:700;">${escapeHtml(ch.name)}</div>
+                                <div class="flex-row" style="gap:3px;margin-top:2px;">${itImgs}</div>
+                              </div>
+                            </div>
+                          `;
+                        })
+                        .join('')}
+                    </div>
+                  </div>`
+                : ''
+            }
+
+            ${
+              d.earlyBoards?.length
+                ? `<div class="card" style="background:var(--bg-elevated); padding:9px 11px;">
+                    <div class="flex-between" style="margin-bottom:7px;">
+                      <strong style="font-size:12.5px; color:#6ee7b7;">🛡️ Form Giữ Máu Đầu Game (Cấp 4 → 5 → 6)</strong>
+                      <span class="muted" style="font-size:11.5px;">Ưu tiên form thắng round cao</span>
+                    </div>
+                    <div class="early-boards-grid">
+                      ${d.earlyBoards
+                        .map((eb) => {
+                          const unitPills = (eb.units || [])
+                            .map((id) => champMap.get(id))
+                            .filter(Boolean)
+                            .map(
+                              (ch) => `
+                              <div class="early-unit-pill" ${tipAttrs('champion', ch.apiName)}>
+                                <img class="${costClass(ch.cost)}" src="${iconUrl(ch.iconPath, ch.name)}" />
+                                <span>${escapeHtml(ch.name)}</span>
+                              </div>
+                            `
+                            )
+                            .join('');
+                          const traitPills = (eb.activeTraits || [])
+                            .slice(0, 4)
+                            .map(
+                              (tr) => `
+                              <span class="trait-badge trait-tier-${tr.tier}" style="font-size:10.5px;padding:2px 6px;" ${tipAttrs('trait', tr.name)}>
+                                <img src="${iconUrl(tr.iconPath, tr.name)}" style="width:13px;height:13px;" />
+                                <span>${escapeHtml(tr.name)} ${tr.count}/${tr.minUnits}</span>
+                              </span>
+                            `
+                            )
+                            .join('');
+                          return `
+                            <div class="early-board-card">
+                              <div class="flex-between">
+                                <strong style="color:#f7d774;font-size:12.5px;">Cấp ${eb.level}</strong>
+                                <span class="badge-sample" style="color:#6ee7b7;border-color:rgba(16,185,129,0.4);">Thắng: ${eb.winRate}%</span>
+                              </div>
+                              <div class="flex-row" style="gap:6px;">${unitPills}</div>
+                              ${traitPills ? `<div class="flex-row" style="gap:4px;">${traitPills}</div>` : ''}
+                            </div>
+                          `;
+                        })
+                        .join('')}
+                    </div>
+                  </div>`
+                : ''
+            }
+
+            <!-- Khối ghi chú thu gọn, cân đối dưới bàn cờ -->
+            <div class="meta-notes-grid">
+              <div class="meta-note-box">
+                <label class="meta-note-label">📌 Điều kiện chốt bài</label>
+                <textarea id="edCondition" class="meta-note-textarea" rows="2" placeholder="Ví dụ: Có Ấn hoặc ra sớm Cuồng Đao...">${escapeHtml(d.condition)}</textarea>
+              </div>
+              <div class="meta-note-box">
+                <label class="meta-note-label">🛡️ Khung giữ máu đầu / giữa game</label>
+                <textarea id="edEarlyMid" class="meta-note-textarea" rows="2" placeholder="Ví dụ: Dùng khung 2 sao giá rẻ giữ máu đến 4-2...">${escapeHtml(d.earlyMidFrame)}</textarea>
+              </div>
+              <div class="meta-note-box">
+                <label class="meta-note-label">🎯 Tips xếp bài khắc chế</label>
+                <textarea id="edTips" class="meta-note-textarea" rows="2" placeholder="Mẹo né Sát Thủ, né khống chế...">${escapeHtml(d.positioningTips)}</textarea>
               </div>
             </div>
 
-            <!-- Tướng chính, BIS, Slam sớm -->
+            <div class="card meta-power-compact">
+              <div class="flex-between" style="flex-wrap:wrap;gap:6px;">
+                <div class="flex-row" style="gap:6px;">
+                  <strong style="font-size:12.5px;">⚡ Điều kiện sức mạnh</strong>
+                  <span class="power-badge ${dPowerMeta.className}" style="font-size:10.5px;">${dPowerMeta.label}</span>
+                </div>
+                <select id="edPowerType" style="width:auto; min-width:175px; padding:4px 8px; font-size:12px;">
+                  <option value="units" ${dPowerType === 'units' ? 'selected' : ''}>👑 Mạnh ở Tướng</option>
+                  <option value="items" ${dPowerType === 'items' ? 'selected' : ''}>⚔️ Đồ phải chuẩn</option>
+                  <option value="both" ${dPowerType === 'both' ? 'selected' : ''}>⚖️ Cần cả Tướng &amp; Đồ</option>
+                  <option value="emblem" ${dPowerType === 'emblem' ? 'selected' : ''}>🛡️ Phụ thuộc Ấn / Lõi</option>
+                </select>
+              </div>
+              <textarea id="edPowerNote" class="meta-note-textarea" rows="1" placeholder="Ghi chú ngắn gọn sức mạnh nằm ở tướng hay đồ chuẩn...">${escapeHtml(d.powerCondition?.note || '')}</textarea>
+            </div>
+
+            <!-- Tướng chính, BIS, Slam sớm & Yếu tố chốt bài -->
             <div class="grid-2">
-              <div class="card" style="background:var(--bg-elevated); padding:12px;">
-                <div class="flex-between" style="margin-bottom:8px;">
-                  <strong>⭐ Tướng chính (Carry / Tank)</strong>
+              <div class="card" style="background:var(--bg-elevated); padding:10px 12px;">
+                <div class="flex-between" style="margin-bottom:6px;">
+                  <strong style="font-size:12.5px;">⭐ Tướng chính (Carry / Tank)</strong>
                   <button id="pickCarries" class="btn-sm">Chọn tướng</button>
                 </div>
                 <div class="flex-row">${renderItemChipList(d.carries, champMap, 'champion')}</div>
 
-                <div class="flex-between" style="margin:12px 0 8px;">
-                  <strong>🔥 Đồ chuẩn (BIS)</strong>
+                <div class="flex-between" style="margin:10px 0 6px;">
+                  <strong style="font-size:12.5px;">🔥 Đồ chuẩn (BIS)</strong>
                   <button id="pickBis" class="btn-sm">Chọn đồ</button>
                 </div>
                 <div class="flex-row">${renderItemChipList(d.bisItems, allItemsMap, 'item')}</div>
 
-                <div class="flex-between" style="margin:12px 0 8px;">
-                  <strong>🛡️ Đồ lắp tạm giữ máu (Slam sớm)</strong>
+                <div class="flex-between" style="margin:10px 0 6px;">
+                  <strong style="font-size:12.5px;">🛡️ Đồ lắp tạm giữ máu (Slam sớm)</strong>
                   <button id="pickSlam" class="btn-sm">Chọn đồ</button>
                 </div>
                 <div class="flex-row">${renderItemChipList(d.slamItems, allItemsMap, 'item')}</div>
               </div>
 
-              <div class="card" style="background:var(--bg-elevated); padding:12px;">
-                <div style="font-weight:700; margin-bottom:8px;">🎯 Yếu tố chốt bài (tự hiện ở Tab Chốt Bài)</div>
+              <div class="card" style="background:var(--bg-elevated); padding:10px 12px;">
+                <div style="font-weight:700; font-size:12.5px; margin-bottom:6px;">🎯 Yếu tố chốt bài (tự hiện ở Tab Chốt Bài)</div>
                 <div class="stack-sm">
                   <div class="flex-between">
                     <span class="muted">Ấn:</span>
@@ -798,24 +911,21 @@
               </div>
             </div>
 
-            <div class="grid-2">
-              <div class="stack-sm">
-                <label style="font-weight:700;">Tips xếp bài khắc chế</label>
-                <textarea id="edTips" rows="2" placeholder="Mẹo né Sát Thủ, né khống chế...">${escapeHtml(d.positioningTips)}</textarea>
-              </div>
-              <div class="stack-sm">
-                <label style="font-weight:700;">Mã Team Planner (dán vào đây để nạp lên bàn cờ, hoặc copy sang game)</label>
-                <div class="flex-row">
-                  <input id="edCode" type="text" value="${escapeHtml(d.teamPlannerCode)}" placeholder="Dán mã Team Planner từ game vào đây (VD: 023e9...TFTSet19)..." style="flex:1;min-width:190px;" />
-                  <button id="edCopyCodeInline" class="btn-sm btn-cyan">📋 Copy</button>
-                </div>
-                <div class="flex-row">
+            <div class="card meta-power-compact">
+              <div class="flex-between" style="flex-wrap:wrap;gap:6px;">
+                <label class="meta-note-label" style="margin:0;">📋 Mã Team Planner (dán vào để nạp lên bàn cờ, hoặc copy sang game)</label>
+                <div class="flex-row" style="gap:6px;">
                   <button id="edImportCode" class="btn-sm btn-primary" title="Giải mã và tự xếp các tướng lên bàn cờ">📥 Nạp tướng từ mã</button>
                   <button id="edGenCode" class="btn-sm" title="Tạo mã Team Planner mới từ bàn cờ hiện tại">⚡ Tạo mã từ bàn cờ</button>
                 </div>
               </div>
+              <div class="flex-row">
+                <input id="edCode" type="text" value="${escapeHtml(d.teamPlannerCode)}" placeholder="Dán mã Team Planner từ game vào đây (VD: 023e9...TFTSet19)..." style="flex:1;min-width:190px;font-size:12px;padding:6px 9px;" />
+                <button id="edCopyCodeInline" class="btn-sm btn-cyan">📋 Copy</button>
+              </div>
             </div>
-          `
+          `;
+                })()
               : `<div class="muted" style="padding:36px;text-align:center;">Chọn một đội hình bên trái hoặc bấm <strong>"+ Thêm bài mới"</strong> để bắt đầu.</div>`
           }
         </div>
@@ -899,6 +1009,27 @@
       });
     }
 
+    root.querySelectorAll('[data-variant-toggle]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.dataset.variantToggle;
+        local.expandedVariantId = local.expandedVariantId === id ? null : id;
+        render();
+      });
+    });
+
+    root.querySelectorAll('[data-variant-pick]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const comp = comps.find((c) => c.id === btn.dataset.variantPick);
+        if (comp) {
+          local.selectedId = comp.id;
+          local.draft = cloneComp(comp);
+          render();
+        }
+      });
+    });
+
     root.querySelectorAll('[data-meta-select]').forEach((el) => {
       el.addEventListener('click', () => {
         const comp = comps.find((c) => c.id === el.dataset.metaSelect);
@@ -909,6 +1040,13 @@
         }
       });
     });
+
+    const champDrawer = document.getElementById('metaChampDrawer');
+    if (champDrawer) {
+      champDrawer.addEventListener('toggle', () => {
+        local.champDrawerOpen = champDrawer.open;
+      });
+    }
 
     if (!d) return;
 
