@@ -373,8 +373,133 @@
           .join('')
       : '';
 
+    const renderCompPreview = (comp) => {
+      const rerollSet = new Set(getCompRerollTargets(comp));
+      const carrySet = new Set(comp.carries || []);
+
+      // 1. Form tướng (từ bàn cờ, fallback sang carries nếu bàn cờ trống)
+      const boardEntries = [];
+      const seenBoard = new Set();
+      for (const u of comp.board || []) {
+        if (!u || !u.championApiName || seenBoard.has(u.championApiName)) continue;
+        const ch = champMap.get(u.championApiName);
+        if (!ch) continue;
+        seenBoard.add(u.championApiName);
+        boardEntries.push({
+          champ: ch,
+          isCarry: Boolean(u.isCarry || carrySet.has(u.championApiName)),
+          isThreeStar: Boolean(u.isThreeStar || rerollSet.has(u.championApiName)),
+        });
+      }
+      if (!boardEntries.length && comp.carries?.length) {
+        for (const id of comp.carries) {
+          if (seenBoard.has(id)) continue;
+          const ch = champMap.get(id);
+          if (!ch) continue;
+          seenBoard.add(id);
+          boardEntries.push({
+            champ: ch,
+            isCarry: true,
+            isThreeStar: rerollSet.has(id),
+          });
+        }
+      }
+      boardEntries.sort((a, b) => {
+        if ((a.champ.cost || 0) !== (b.champ.cost || 0)) return (a.champ.cost || 0) - (b.champ.cost || 0);
+        if (a.isCarry !== b.isCarry) return a.isCarry ? -1 : 1;
+        return (a.champ.name || '').localeCompare(b.champ.name || '', 'vi');
+      });
+
+      const boardPreviewHtml = boardEntries.length
+        ? `<div class="meta-preview-board">
+            ${boardEntries
+              .map(
+                ({ champ: ch, isCarry, isThreeStar }) => `
+              <div class="meta-preview-unit ${isThreeStar ? 'is-3star' : ''} ${isCarry ? 'is-carry' : ''}" ${tipAttrs('champion', ch.apiName)}>
+                <img class="meta-preview-avatar ${costClass(ch.cost)}" src="${iconUrl(ch.iconPath, ch.name)}" loading="lazy" />
+                ${isThreeStar ? `<span class="meta-preview-3star" title="Cần roll 3 sao">★★★</span>` : ''}
+                ${isCarry ? `<span class="meta-preview-carry" title="Tướng chính">★</span>` : ''}
+              </div>
+            `
+              )
+              .join('')}
+          </div>`
+        : '';
+
+      // 2. Đồ chuẩn cho các tướng chính (ưu tiên đồ thực tế trên bàn cờ + thứ tự unitBuilds)
+      const boardItemsMap = new Map();
+      const boardUnitsWithItems = [];
+      for (const u of comp.board || []) {
+        if (u?.championApiName && Array.isArray(u.items) && u.items.length) {
+          if (!boardItemsMap.has(u.championApiName)) {
+            boardItemsMap.set(u.championApiName, u.items);
+            boardUnitsWithItems.push(u);
+          }
+        }
+      }
+
+      const mainBuilds = [];
+      const seenBuild = new Set();
+      const pushBuild = (champId, rawItems) => {
+        if (!champId || seenBuild.has(champId)) return;
+        const ch = champMap.get(champId);
+        if (!ch) return;
+        const resolvedItems = (rawItems || [])
+          .map((id) => allItemsMap.get(id))
+          .filter(Boolean)
+          .slice(0, 3);
+        if (!resolvedItems.length) return;
+        seenBuild.add(champId);
+        mainBuilds.push({ champ: ch, items: resolvedItems });
+      };
+
+      for (const ub of comp.metaStats?.unitBuilds || []) {
+        const items = boardItemsMap.get(ub.championApiName) || ub.items;
+        pushBuild(ub.championApiName, items);
+      }
+
+      boardUnitsWithItems
+        .sort((a, b) => {
+          const aPri = (a.isCarry ? 2 : 0) + (carrySet.has(a.championApiName) ? 1 : 0);
+          const bPri = (b.isCarry ? 2 : 0) + (carrySet.has(b.championApiName) ? 1 : 0);
+          if (aPri !== bPri) return bPri - aPri;
+          const aCost = champMap.get(a.championApiName)?.cost || 0;
+          const bCost = champMap.get(b.championApiName)?.cost || 0;
+          return bCost - aCost;
+        })
+        .forEach((u) => pushBuild(u.championApiName, u.items));
+
+      if (!mainBuilds.length && comp.carries?.length && comp.bisItems?.length) {
+        pushBuild(comp.carries[0], comp.bisItems);
+      }
+
+      const buildsPreviewHtml = mainBuilds.length
+        ? `<div class="meta-preview-builds">
+            ${mainBuilds
+              .slice(0, 4)
+              .map(
+                ({ champ: ch, items }) => `
+              <div class="meta-preview-build-chip">
+                <img class="meta-preview-build-champ ${costClass(ch.cost)}" ${tipAttrs('champion', ch.apiName)} src="${iconUrl(ch.iconPath, ch.name)}" loading="lazy" />
+                <div class="meta-preview-build-items">
+                  ${items
+                    .map(
+                      (it) => `<img class="meta-preview-build-item" ${tipAttrs('item', it.apiName)} src="${iconUrl(it.iconPath, it.name)}" loading="lazy" />`
+                    )
+                    .join('')}
+                </div>
+              </div>
+            `
+              )
+              .join('')}
+          </div>`
+        : '';
+
+      return boardPreviewHtml + buildsPreviewHtml;
+    };
+
     root.innerHTML = `
-      <div class="grid-sidebar">
+      <div class="grid-sidebar meta-grid-sidebar">
         <div class="card stack-md">
           <div class="card-title">
             <span>📋 Kho Giáo Án (${comps.length})</span>
@@ -401,7 +526,7 @@
             }
           </div>
 
-          <div class="stack-sm" style="max-height: 520px; overflow-y: auto;">
+          <div class="stack-sm meta-comp-list">
             ${
               listComps.length
                 ? listComps
@@ -414,21 +539,18 @@
                       const ms = c.metaStats;
                       const avpClr = ms ? (ms.avp <= 4.0 ? '#6ee7b7' : ms.avp <= 4.35 ? '#fde047' : '#fda4af') : '';
                       const cPcMeta = c.powerCondition?.type ? getPowerConditionMeta(c.powerCondition.type) : null;
-                      const cRerollNames = getCompRerollTargets(c)
-                        .map((id) => champMap.get(id)?.name)
-                        .filter(Boolean);
                       return `
-                        <div class="card" data-meta-select="${escapeHtml(c.id)}" style="cursor:pointer; padding:10px; background:${active ? 'var(--bg-hover)' : 'var(--bg-elevated)'}; border-color:${active ? 'var(--accent-gold)' : 'var(--border-subtle)'};">
+                        <div class="card meta-comp-card ${active ? 'active' : ''}" data-meta-select="${escapeHtml(c.id)}">
                           <div class="flex-between">
                             <strong style="font-size:13.5px;">${escapeHtml(c.name)}</strong>
                             ${ms ? `<span class="badge-sample" style="color:${avpClr};">AVP ${ms.avp}</span>` : c.isSample ? `<span class="badge-sample">Mẫu</span>` : ''}
                           </div>
-                          <div class="flex-row" style="margin-top:6px;">
+                          <div class="flex-row" style="margin-top:5px;">
                             ${badge}
                             ${cPcMeta ? `<span class="power-badge ${cPcMeta.className}" style="font-size:10px;padding:1px 7px;">${cPcMeta.shortLabel}</span>` : ''}
                             ${ms ? `<span class="muted">Top4 ${ms.top4}% • ${escapeHtml(ms.levelling || '')}</span>` : `<span class="muted">${(c.board || []).length} tướng</span>`}
                           </div>
-                          ${cRerollNames.length ? `<div class="meta-list-3star">★★★ ${escapeHtml(cRerollNames.join(', '))}</div>` : ''}
+                          ${renderCompPreview(c)}
                         </div>
                       `;
                     })
