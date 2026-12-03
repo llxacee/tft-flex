@@ -58,7 +58,13 @@ data/screenshots/
 TFT_FLEX_ChiaSe.zip
 TFT_FLEX_Full.zip
 TFT_FLEX_Patch.zip
+release/
 runtime/
 
 # Netlify
 .netlify/
+
+# Tự động phát hành & nhật ký chạy ngầm
+.auto-release-state.json
+lich-su-tu-cap-nhat.txt
+.auto-release.lock

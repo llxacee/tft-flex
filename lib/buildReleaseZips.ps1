@@ -3,8 +3,10 @@ Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $projectDir = (Resolve-Path '.').Path
-$fullZipOut = Join-Path $projectDir 'TFT_FLEX_Full.zip'
-$patchZipOut = Join-Path $projectDir 'TFT_FLEX_Patch.zip'
+$releaseDir = Join-Path $projectDir 'release'
+New-Item -ItemType Directory -Force -Path $releaseDir | Out-Null
+$fullZipOut = Join-Path $releaseDir 'TFT_FLEX_Full.zip'
+$patchZipOut = Join-Path $releaseDir 'TFT_FLEX_Patch.zip'
 
 $runId = [Guid]::NewGuid().ToString('N').Substring(0, 8)
 $stageFullBase = Join-Path ([System.IO.Path]::GetTempPath()) ("tft_flex_full_" + $runId)
@@ -37,8 +39,8 @@ function Copy-AppCoreFiles {
   Copy-Item -LiteralPath (Join-Path $projectDir 'public') -Destination (Join-Path $DestRoot 'public') -Recurse -Force
   Copy-Item -LiteralPath (Join-Path $projectDir 'lib') -Destination (Join-Path $DestRoot 'lib') -Recurse -Force
 
-  # Remove local packaging scripts from release packages
-  foreach ($excluded in @('buildShareZip.ps1', 'buildReleaseZips.ps1')) {
+  # Remove local packaging & auto-release scripts from release packages
+  foreach ($excluded in @('buildShareZip.ps1', 'buildReleaseZips.ps1', 'autoRelease.js', 'autoUpdateRunner.ps1', 'runAutoUpdateHidden.vbs')) {
     $p = Join-Path $DestRoot ("lib\" + $excluded)
     if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force }
   }
