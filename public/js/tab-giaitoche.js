@@ -230,6 +230,9 @@
                     'Triển khai các tộc/hệ không độc nhất để mở khóa phần thưởng theo từng mốc tăng dần.'
                 )}
               </div>
+              <div style="font-size:12.5px; color:#fca5a5; margin-top:4px;">
+                🚫 Tướng bị giới hạn (không xuất hiện trong đề xuất): <strong>Ziggs, Kobuko, Lulu, Tristana, Seraphine</strong>
+              </div>
             </div>
           </div>
         </div>
