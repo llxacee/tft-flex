@@ -9,6 +9,25 @@
     champDrawerOpen: false,
   };
 
+  function getCompTier(comp) {
+    if (!comp) return '';
+    const ms = comp.metaStats;
+    const direct = String(comp.tier || ms?.tier || '').toUpperCase().replace(/[^SABCX]/g, '');
+    if (['S', 'A', 'B', 'C', 'X'].includes(direct)) return direct;
+    if (ms && ms.avp != null && Number(ms.count || 0) > 0) {
+      return ms.avp <= 4.1 ? 'S' : ms.avp <= 4.35 ? 'A' : ms.avp <= 4.55 ? 'B' : 'C';
+    }
+    const mCond = String(comp.condition || '').match(/H\u1ea1ng\s*([SABCX])/i);
+    if (mCond) return mCond[1].toUpperCase();
+    const isAc = comp.source === 'TFTAcademy' || String(comp.id || '').startsWith('meta_academy_');
+    if (isAc) {
+      if (comp.tag === 'S-Tier') return 'S';
+      if (comp.tag === 'Anti-Meta') return 'B';
+      return 'A';
+    }
+    return '';
+  }
+
   function getPrimaryCarryId(comp) {
     if (!comp) return null;
     if (Array.isArray(comp.carries) && comp.carries[0]) return comp.carries[0];
@@ -54,6 +73,9 @@
       return areVariants(comp, other);
     });
     return matches.sort((a, b) => {
+      const sA = a.rankScore ?? a.metaStats?.rankScore ?? (a.metaStats?.avp != null ? Math.round((5.1 - a.metaStats.avp) * 65) : 0);
+      const sB = b.rankScore ?? b.metaStats?.rankScore ?? (b.metaStats?.avp != null ? Math.round((5.1 - b.metaStats.avp) * 65) : 0);
+      if (sB !== sA) return sB - sA;
       const avpA = a.metaStats?.avp ?? 99;
       const avpB = b.metaStats?.avp ?? 99;
       if (avpA !== avpB) return avpA - avpB;
@@ -348,7 +370,7 @@
     const hasSamples = comps.some((c) => c.isSample);
     const nq = normalizeVi(local.search);
     const listComps = comps.filter((c) => {
-      if (local.filterTag !== 'ALL' && c.tag !== local.filterTag) return false;
+      if (local.filterTag !== 'ALL' && c.tag !== local.filterTag && !(local.filterTag === 'Hot Meta' && (c.tag === 'S-Tier' || c.tag === 'Meta'))) return false;
       if (
         nq &&
         !normalizeVi(c.name).includes(nq) &&
@@ -591,7 +613,11 @@
                           ? `<span class="badge-anti">Anti-Meta</span>`
                           : `<span class="badge-hot">Hot Meta</span>`;
                       const ms = c.metaStats;
-                      const avpClr = ms ? (ms.avp <= 4.0 ? '#6ee7b7' : ms.avp <= 4.35 ? '#fde047' : '#fda4af') : '';
+                      const hasRealStats = !!(ms && ms.avp != null && Number(ms.count || 0) > 0);
+                      const cTier = getCompTier(c);
+                      const tierClr = cTier === 'S' ? '#fde047' : cTier === 'A' ? '#6ee7b7' : cTier === 'B' ? '#67e8f9' : cTier === 'X' ? '#c084fc' : '#cbd5e1';
+                      const tierSuffix = cTier === 'X' ? 'Đặc thù' : 'Pro';
+                      const avpClr = hasRealStats ? (ms.avp <= 4.0 ? '#6ee7b7' : ms.avp <= 4.35 ? '#fde047' : '#fda4af') : tierClr;
                       const cPcMeta = c.powerCondition?.type ? getPowerConditionMeta(c.powerCondition.type) : null;
                       const cVariants = getCompVariants(c, comps);
                       const hasVariants = cVariants.length > 1;
@@ -600,12 +626,12 @@
                         <div class="card meta-comp-card ${active ? 'active' : ''}" data-meta-select="${escapeHtml(c.id)}">
                           <div class="flex-between" style="gap:6px;">
                             <strong style="font-size:13.5px;">${escapeHtml(c.name)}</strong>
-                            ${ms ? `<span class="badge-sample" style="color:${avpClr};flex-shrink:0;">AVP ${ms.avp}</span>` : c.isSample ? `<span class="badge-sample">Mẫu</span>` : ''}
+                            ${hasRealStats ? `<span style="display:inline-flex;gap:4px;flex-shrink:0;"><span class="badge-sample" style="color:${tierClr};font-weight:800;">Tier ${escapeHtml(cTier)}</span><span class="badge-sample" style="color:${avpClr};">AVP ${ms.avp}</span></span>` : cTier ? `<span class="badge-sample" style="color:${tierClr};font-weight:800;flex-shrink:0;">Tier ${escapeHtml(cTier)} • ${tierSuffix}</span>` : c.isSample ? `<span class="badge-sample">Mẫu</span>` : ''}
                           </div>
                           <div class="flex-row" style="margin-top:5px;">
                             ${badge}
                             ${cPcMeta ? `<span class="power-badge ${cPcMeta.className}" style="font-size:10px;padding:1px 7px;">${cPcMeta.shortLabel}</span>` : ''}
-                            ${ms ? `<span class="muted">Top4 ${ms.top4}% • ${escapeHtml(ms.levelling || '')}</span>` : `<span class="muted">${(c.board || []).length} tướng</span>`}
+                            ${hasRealStats ? `<span class="muted">Top4 ${ms.top4}% • ${escapeHtml(ms.levelling || '')}${c.academyTier ? ` • Pro ${escapeHtml(c.academyTier)}` : ''}</span>` : ms ? `<span class="muted">TFT Academy • ${escapeHtml(ms.levelling || `${(c.board || []).length} tướng`)}</span>` : `<span class="muted">${(c.board || []).length} tướng</span>`}
                           </div>
                           ${renderCompPreview(c)}
                           ${
@@ -622,11 +648,13 @@
                                           .map((v) => {
                                             const vActive = d && d.id === v.id;
                                             const vMs = v.metaStats;
-                                            const vAvpClr = vMs ? (vMs.avp <= 4.0 ? '#6ee7b7' : vMs.avp <= 4.35 ? '#fde047' : '#fda4af') : '';
+                                            const vReal = !!(vMs && vMs.avp != null && Number(vMs.count || 0) > 0);
+                                            const vTier = getCompTier(v);
+                                            const vAvpClr = vReal ? (vMs.avp <= 4.0 ? '#6ee7b7' : vMs.avp <= 4.35 ? '#fde047' : '#fda4af') : (vTier === 'X' ? '#c084fc' : '#fde047');
                                             return `
                                               <button type="button" class="meta-variant-item ${vActive ? 'active' : ''}" data-variant-pick="${escapeHtml(v.id)}">
                                                 <span class="meta-variant-item-name">${vActive ? '● ' : ''}${escapeHtml(v.name)}</span>
-                                                ${vMs ? `<span class="meta-variant-item-avp" style="color:${vAvpClr};">AVP ${vMs.avp}</span>` : ''}
+                                                ${vReal ? `<span class="meta-variant-item-avp" style="color:${vAvpClr};">Tier ${escapeHtml(vTier)} • AVP ${vMs.avp}</span>` : vTier ? `<span class="meta-variant-item-avp" style="color:${vAvpClr};">Tier ${escapeHtml(vTier)}</span>` : ''}
                                               </button>
                                             `;
                                           })
@@ -679,7 +707,7 @@
                           return `
                             <button type="button" class="meta-variant-pill ${vActive ? 'active' : ''}" data-variant-pick="${escapeHtml(v.id)}">
                               <span>${escapeHtml(v.name)}</span>
-                              ${vMs ? `<span class="meta-variant-pill-avp">AVP ${vMs.avp}</span>` : ''}
+                              ${vMs && vMs.avp != null && Number(vMs.count || 0) > 0 ? `<span class="meta-variant-pill-avp">AVP ${vMs.avp}</span>` : getCompTier(v) ? `<span class="meta-variant-pill-avp">Tier ${escapeHtml(getCompTier(v))}</span>` : ''}
                             </button>
                           `;
                         })
@@ -719,8 +747,10 @@
                 <div class="flex-row" style="gap:8px;">
                   <strong style="color:#fde047;font-size:14.5px;">♟️ Bàn cờ Form hoàn chỉnh (4×7)</strong>
                   ${
-                    d.metaStats
-                      ? `<span class="badge-sample" style="color:#6ee7b7;">AVP ${d.metaStats.avp} • Top4 ${d.metaStats.top4}% • Win ${d.metaStats.winrate}%</span>`
+                    d.metaStats && d.metaStats.avp != null && Number(d.metaStats.count || 0) > 0
+                      ? `<span class="badge-sample" style="color:#6ee7b7;">${getCompTier(d) ? `Tier ${escapeHtml(getCompTier(d))} • ` : ''}AVP ${d.metaStats.avp} • Top4 ${d.metaStats.top4}% • Win ${d.metaStats.winrate}%${d.academyTier ? ` • Pro ${escapeHtml(d.academyTier)}` : ''}</span>`
+                      : d.metaStats
+                      ? `<span class="badge-sample" style="color:${(getCompTier(d)) === 'X' ? '#c084fc' : '#fde047'};">Tier ${escapeHtml(getCompTier(d) || 'A')} • TFT Academy (${escapeHtml(d.metaStats.levelling || 'Pro')})</span>`
                       : ''
                   }
                 </div>

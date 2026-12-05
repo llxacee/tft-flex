@@ -96,8 +96,11 @@
 
     if (comps.length) {
       const sorted = [...comps].sort((a, b) => {
-        const avpA = Number(a?.metaStats?.avgPlacement) || 9;
-        const avpB = Number(b?.metaStats?.avgPlacement) || 9;
+        const sA = Number(a?.rankScore ?? a?.metaStats?.rankScore) || 0;
+        const sB = Number(b?.rankScore ?? b?.metaStats?.rankScore) || 0;
+        if (sB !== sA) return sB - sA;
+        const avpA = Number(a?.metaStats?.avp ?? a?.metaStats?.avgPlacement) || 9;
+        const avpB = Number(b?.metaStats?.avp ?? b?.metaStats?.avgPlacement) || 9;
         return avpA - avpB;
       });
       lines.push('\n=== TOP ĐỘI HÌNH META MẠNH TRONG APP ===');
@@ -110,10 +113,15 @@
           .map((id) => itemMap.get(id)?.name || id)
           .filter(Boolean)
           .slice(0, 4);
-        const avp = c.metaStats?.avgPlacement ? `AVP ${c.metaStats.avgPlacement}` : '';
-        const top4 = c.metaStats?.top4Rate ? `Top4 ${c.metaStats.top4Rate}%` : '';
+        const avpVal = c.metaStats?.avp ?? c.metaStats?.avgPlacement;
+        const top4Val = c.metaStats?.top4 ?? c.metaStats?.top4Rate;
+        const hasReal = avpVal != null && Number(c.metaStats?.count || 0) > 0;
+        const tier = c.tier || c.metaStats?.tier ? `Tier ${c.tier || c.metaStats.tier}` : '';
+        const avp = hasReal ? `AVP ${avpVal}` : '';
+        const top4 = hasReal && top4Val != null ? `Top4 ${top4Val}%` : '';
+        const src = !hasReal && c.source === 'TFTAcademy' ? 'TFT Academy' : '';
         const lvl = c.metaStats?.levelling || '';
-        const statsStr = [avp, top4, lvl].filter(Boolean).join(', ');
+        const statsStr = [tier, avp, top4, src, lvl].filter(Boolean).join(', ');
         const cond = c.condition ? ` | Chốt khi: ${String(c.condition).slice(0, 90)}` : '';
         lines.push(
           `- ${c.name} [${c.tag || 'Meta'}${statsStr ? ` · ${statsStr}` : ''}] | Chủ lực: ${carries.join(', ') || 'linh hoạt'} | Đồ chuẩn: ${bis.join(', ') || 'linh hoạt'}${cond}`

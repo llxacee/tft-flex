@@ -223,10 +223,15 @@
                         .join('');
 
                       const ms = comp.metaStats;
-                      const avpClr = ms ? (ms.avp <= 4.0 ? '#6ee7b7' : ms.avp <= 4.35 ? '#fde047' : '#fda4af') : '';
-                      const metaPills = ms
-                        ? `<span class="badge-sample" style="color:${avpClr};">AVP ${ms.avp}</span>
+                      const hasRealStats = !!(ms && ms.avp != null && Number(ms.count || 0) > 0);
+                      const cTier = comp.tier || ms?.tier || (hasRealStats ? (ms.avp <= 4.1 ? 'S' : ms.avp <= 4.35 ? 'A' : ms.avp <= 4.55 ? 'B' : 'C') : '');
+                      const avpClr = hasRealStats ? (ms.avp <= 4.0 ? '#6ee7b7' : ms.avp <= 4.35 ? '#fde047' : '#fda4af') : (cTier === 'X' ? '#c084fc' : '#fde047');
+                      const metaPills = hasRealStats
+                        ? `<span class="badge-sample" style="color:${avpClr};">${cTier ? `Tier ${escapeHtml(cTier)} • ` : ''}AVP ${ms.avp}</span>
                            <span class="badge-sample" style="color:#6ee7b7;">Top4 ${ms.top4}%</span>
+                           <span class="badge-sample">${escapeHtml(ms.levelling || '')}</span>`
+                        : ms
+                        ? `<span class="badge-sample" style="color:${avpClr};">Tier ${escapeHtml(cTier || 'A')} • TFT Academy</span>
                            <span class="badge-sample">${escapeHtml(ms.levelling || '')}</span>`
                         : '';
 
