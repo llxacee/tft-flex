@@ -1,0 +1,12 @@
+node_modules/
+.git/
+data/
+public/data/
+dist/
+build/
+release/
+graphify-out/
+*.zip
+*.exe
+*.log
+secrets.json

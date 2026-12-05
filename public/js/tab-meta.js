@@ -18,25 +18,40 @@
     return null;
   }
 
+  function getWinHolders(comp) {
+    const board = comp?.board || [];
+    const pick = (min) =>
+      new Set(board.filter((u) => u?.championApiName && (u.items || []).length >= min).map((u) => u.championApiName));
+    let set = pick(2);
+    if (set.size < 2) set = pick(1);
+    if (set.size < 2) set = new Set(Array.isArray(comp?.carries) ? comp.carries.filter(Boolean) : []);
+    return set;
+  }
+
+  // Biến thể: chung >=3 tướng cầm đồ, hoặc chung >=2 tướng cầm đồ + đội hình giống >=60%,
+  // hoặc đội hình giống >=80% (chỉ khác vài chỗ nhỏ)
+  function areVariants(a, b) {
+    const ha = getWinHolders(a);
+    const hb = getWinHolders(b);
+    let sharedHolders = 0;
+    for (const id of ha) if (hb.has(id)) sharedHolders++;
+    const ba = new Set((a.board || []).map((u) => u?.championApiName).filter(Boolean));
+    const bb = new Set((b.board || []).map((u) => u?.championApiName).filter(Boolean));
+    const minLen = Math.min(ba.size, bb.size);
+    let sharedUnits = 0;
+    for (const id of ba) if (bb.has(id)) sharedUnits++;
+    const overlap = minLen ? sharedUnits / minLen : 0;
+    if (sharedHolders >= 3) return true;
+    if (sharedHolders >= 2 && overlap >= 0.6) return true;
+    return minLen >= 5 && overlap >= 0.8;
+  }
+
   function getCompVariants(comp, allComps) {
     if (!comp || !Array.isArray(allComps) || allComps.length < 2) return comp ? [comp] : [];
-    const primaryCarry = getPrimaryCarryId(comp);
-    const boardSet = new Set((comp.board || []).map((u) => u?.championApiName).filter(Boolean));
     const matches = allComps.filter((other) => {
       if (!other) return false;
       if (other.id === comp.id) return true;
-      const otherCarry = getPrimaryCarryId(other);
-      if (primaryCarry && otherCarry && primaryCarry === otherCarry) return true;
-      if (boardSet.size >= 5) {
-        const otherBoard = (other.board || []).map((u) => u?.championApiName).filter(Boolean);
-        let shared = 0;
-        for (const id of otherBoard) {
-          if (boardSet.has(id)) shared++;
-        }
-        const minLen = Math.min(boardSet.size, otherBoard.length);
-        if (minLen >= 5 && shared >= 5 && shared / minLen >= 0.6) return true;
-      }
-      return false;
+      return areVariants(comp, other);
     });
     return matches.sort((a, b) => {
       const avpA = a.metaStats?.avp ?? 99;

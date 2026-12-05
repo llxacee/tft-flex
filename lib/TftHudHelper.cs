@@ -97,6 +97,7 @@ namespace TftHudHelper {
         public const int WM_HOTKEY = 0x0312;
         public const uint VK_F8 = 0x77;
         public const uint MOD_ALT = 0x0001;
+        public const uint MOD_NOREPEAT = 0x4000;
     }
 
     internal sealed class HudHotkeyForm : Form {
@@ -133,6 +134,11 @@ namespace TftHudHelper {
         private static int _lastOpacity = 96;
         private static bool _lastPinned = true;
         private static int _missingTicks = 0;
+        private static int _hotkeyRetryTicks = 0;
+        private static bool _regF8 = false;
+        private static bool _regAltF8 = false;
+        private static long _lastToggleTick = 0;
+        private static HudHotkeyForm _hostForm = null;
         private static Mutex _instanceMutex = null;
         private static bool _ownsMutex = false;
 
@@ -190,9 +196,13 @@ namespace TftHudHelper {
                 if (!_ownsMutex) {
                     stopEvent.Set();
                     try {
-                        _ownsMutex = _instanceMutex.WaitOne(2500);
+                        _ownsMutex = _instanceMutex.WaitOne(3500);
                     } catch (AbandonedMutexException) {
                         _ownsMutex = true;
+                    }
+                    if (!_ownsMutex) {
+                        Log("MUTEX_BUSY_EXIT");
+                        return 0;
                     }
                 }
                 stopEvent.Reset();
@@ -203,6 +213,11 @@ namespace TftHudHelper {
             Log("START state=" + _stateFile);
 
             for (int i = 0; i < 100; i++) {
+                if (stopEvent != null && stopEvent.WaitOne(0)) {
+                    Log("STOP_DURING_WAIT");
+                    ReleaseInstanceMutex();
+                    return 0;
+                }
                 _targetHwnd = FindHudWindow(true);
                 if (_targetHwnd != IntPtr.Zero) break;
                 if (i == 10) DumpChromeWindows();
@@ -223,19 +238,33 @@ namespace TftHudHelper {
             ApplyHudStyle(_targetHwnd, ToAlpha(_lastOpacity), _lastPinned);
             SyncHudState(true);
 
-            HudHotkeyForm hostForm = new HudHotkeyForm();
-            IntPtr handle = hostForm.Handle;
+            _hostForm = new HudHotkeyForm();
+            IntPtr handle = _hostForm.Handle;
 
-            bool regF8 = Native.RegisterHotKey(handle, 9001, 0, Native.VK_F8);
-            int errF8 = regF8 ? 0 : Marshal.GetLastWin32Error();
-            bool regAltF8 = Native.RegisterHotKey(handle, 9002, Native.MOD_ALT, Native.VK_F8);
-            int errAltF8 = regAltF8 ? 0 : Marshal.GetLastWin32Error();
+            int errF8 = 0;
+            int errAltF8 = 0;
+            for (int attempt = 0; attempt < 5; attempt++) {
+                if (!_regF8) {
+                    _regF8 = RegisterHotKeyWithFallback(handle, 9001, 0, Native.VK_F8, out errF8);
+                }
+                if (!_regAltF8) {
+                    _regAltF8 = RegisterHotKeyWithFallback(handle, 9002, Native.MOD_ALT, Native.VK_F8, out errAltF8);
+                }
+                if (_regF8 && _regAltF8) break;
+                Thread.Sleep(120);
+            }
 
-            Log(string.Format("REGISTER_F8={0} err={1} REGISTER_ALT_F8={2} errAlt={3}", regF8, errF8, regAltF8, errAltF8));
+            Log(string.Format("REGISTER_F8={0} err={1} REGISTER_ALT_F8={2} errAlt={3}", _regF8, errF8, _regAltF8, errAltF8));
 
             System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
 
-            hostForm.OnHotkey = delegate(int id) {
+            _hostForm.OnHotkey = delegate(int id) {
+                long nowTick = Environment.TickCount & Int32.MaxValue;
+                if (Math.Abs(nowTick - _lastToggleTick) < 150) {
+                    return;
+                }
+                _lastToggleTick = nowTick;
+
                 if (!Native.IsWindow(_targetHwnd)) {
                     _targetHwnd = FindHudWindow(false);
                     if (_targetHwnd == IntPtr.Zero) {
@@ -263,6 +292,22 @@ namespace TftHudHelper {
                     return;
                 }
 
+                if (!_regF8 || !_regAltF8) {
+                    _hotkeyRetryTicks++;
+                    if (_hotkeyRetryTicks >= 10) {
+                        _hotkeyRetryTicks = 0;
+                        int retryErr;
+                        if (!_regF8 && RegisterHotKeyWithFallback(handle, 9001, 0, Native.VK_F8, out retryErr)) {
+                            _regF8 = true;
+                            Log("RECOVERED_F8");
+                        }
+                        if (!_regAltF8 && RegisterHotKeyWithFallback(handle, 9002, Native.MOD_ALT, Native.VK_F8, out retryErr)) {
+                            _regAltF8 = true;
+                            Log("RECOVERED_ALT_F8");
+                        }
+                    }
+                }
+
                 if (!Native.IsWindow(_targetHwnd)) {
                     IntPtr re = FindHudWindow(false);
                     if (re != IntPtr.Zero) {
@@ -287,8 +332,22 @@ namespace TftHudHelper {
             timer.Start();
 
             Application.Run();
+            GC.KeepAlive(_hostForm);
             ReleaseInstanceMutex();
             return 0;
+        }
+
+        private static bool RegisterHotKeyWithFallback(IntPtr handle, int id, uint modifiers, uint vk, out int lastErr) {
+            if (Native.RegisterHotKey(handle, id, modifiers | Native.MOD_NOREPEAT, vk)) {
+                lastErr = 0;
+                return true;
+            }
+            if (Native.RegisterHotKey(handle, id, modifiers, vk)) {
+                lastErr = 0;
+                return true;
+            }
+            lastErr = Marshal.GetLastWin32Error();
+            return false;
         }
 
         private static void EnableDpiAwareness() {
@@ -416,9 +475,18 @@ namespace TftHudHelper {
                 Native.GetWindowText(hWnd, sb, sb.Capacity);
                 string title = sb.ToString();
 
-                if (title.IndexOf("Mini HUD", StringComparison.OrdinalIgnoreCase) < 0) return true;
-                if (title.IndexOf("TFT FLEX", StringComparison.OrdinalIgnoreCase) < 0 &&
-                    title.IndexOf("TFT Tryhard Hub", StringComparison.OrdinalIgnoreCase) < 0) return true;
+                bool isHudLoadingUrl =
+                    title.IndexOf("127.0.0.1:3847/?hud=1", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    title.IndexOf("localhost:3847/?hud=1", StringComparison.OrdinalIgnoreCase) >= 0;
+
+                if (!isHudLoadingUrl) {
+                    if (title.IndexOf("Mini HUD", StringComparison.OrdinalIgnoreCase) < 0) return true;
+                    if (title.IndexOf("TFT RACE", StringComparison.OrdinalIgnoreCase) < 0 &&
+                        title.IndexOf("TFT FLEX", StringComparison.OrdinalIgnoreCase) < 0 &&
+                        title.IndexOf("TFT Tryhard Hub", StringComparison.OrdinalIgnoreCase) < 0 &&
+                        title.IndexOf("— Mini HUD", StringComparison.OrdinalIgnoreCase) < 0 &&
+                        title.IndexOf("- Mini HUD", StringComparison.OrdinalIgnoreCase) < 0) return true;
+                }
 
                 StringBuilder cls = new StringBuilder(128);
                 Native.GetClassName(hWnd, cls, cls.Capacity);

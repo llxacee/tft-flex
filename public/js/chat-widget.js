@@ -189,18 +189,25 @@
     const gd = appState.gameData || {};
     const s = appState.settings || {};
 
+    const isWebMode = Boolean(window.TFT_WEB_ADAPTER?.isWebMode);
     const badge = document.getElementById('aiChatMetaBadge');
     if (badge) {
       const setLabel = gd.setName ? `${gd.setName}${gd.patch ? ` · ${gd.patch}` : ''}` : 'ĐTCL Meta hiện tại';
       const keyCount = Number(s.geminiKeyCount) || (s.hasGeminiKey ? 1 : 0);
       const activeLine = (Number(s.activeGeminiKeyIndex) || 0) + 1;
-      const keyTag = keyCount > 1 ? ` · Mã #${activeLine}/${keyCount}` : '';
+      const keyTag = s.hasGeminiKey
+        ? keyCount > 1
+          ? ` · Mã #${activeLine}/${keyCount}`
+          : ' · Mã riêng'
+        : isWebMode
+          ? ' · AI sẵn sàng'
+          : '';
       badge.textContent = `${setLabel}${keyTag}`;
     }
 
     const banner = document.getElementById('aiChatKeyBanner');
     if (banner) {
-      banner.classList.toggle('hidden', Boolean(s.hasGeminiKey));
+      banner.classList.toggle('hidden', Boolean(s.hasGeminiKey || isWebMode));
     }
   }
 
@@ -312,7 +319,7 @@
     if (!clean || state.isSending) return;
 
     const settings = window.TFT_HUB?.state?.settings || {};
-    if (!settings.hasGeminiKey) {
+    if (!settings.hasGeminiKey && !window.TFT_WEB_ADAPTER?.isWebMode) {
       state.tempError = 'Bạn chưa nhập mã Gemini API Key. Hãy bấm nút "Nhập mã" ở trên để cài đặt nhé!';
       renderMessages();
       return;
@@ -363,7 +370,7 @@
       if (res?.settings) {
         window.TFT_HUB.state.settings = res.settings;
         syncUi();
-      } else if (Number.isInteger(res?.usedKeyIndex)) {
+      } else if (window.TFT_HUB.state.settings.hasGeminiKey && Number.isInteger(res?.usedKeyIndex)) {
         window.TFT_HUB.state.settings.activeGeminiKeyIndex = res.usedKeyIndex;
         syncUi();
       }

@@ -144,7 +144,7 @@ async function networkApiJson(url, options = {}) {
       throw new Error('Máy chủ phản hồi quá chậm.');
     }
     throw new Error(
-      'Không kết nối được với ứng dụng nền (có thể ứng dụng vừa tắt tạm hoặc mất mạng). Hãy thử đóng bảng này và bấm lại, hoặc mở lại biểu tượng TFT FLEX nhé!'
+      'Không kết nối được với ứng dụng nền (có thể ứng dụng vừa tắt tạm hoặc mất mạng). Hãy thử đóng bảng này và bấm lại, hoặc mở lại biểu tượng TFT RACE nhé!'
     );
   } finally {
     if (timer) clearTimeout(timer);
@@ -740,6 +740,12 @@ function updateSettingsUi() {
       <div class="gemini-key-list">${chipsHtml}</div>
     `;
     if (clearBtn) clearBtn.classList.remove('hidden');
+  } else if (window.TFT_WEB_ADAPTER?.isWebMode) {
+    statusEl.innerHTML = `
+      <div style="color:#6ee7b7;font-weight:700;">✓ Đang dùng nguồn AI chung của Web (miễn phí, không cần nhập mã).</div>
+      <div class="muted" style="font-size:12px;margin-top:4px;">Tùy chọn phụ: Nếu muốn ưu tiên dùng hạn mức cá nhân, bạn có thể dán mã Gemini riêng vào ô bên dưới; để trống sẽ tự dùng nguồn chung.</div>
+    `;
+    if (clearBtn) clearBtn.classList.add('hidden');
   } else {
     statusEl.innerHTML = `<span style="color:#fca5a5;">Chưa có Gemini API Key. Hãy dán 1 hoặc nhiều mã (mỗi dòng 1 mã) vào ô bên dưới.</span>`;
     if (clearBtn) clearBtn.classList.add('hidden');
@@ -790,11 +796,11 @@ function updateSettingsUi() {
       if (tgEl) tgEl.value = target;
       if (stEl) {
         if (enabled) {
-          const targetTxt = target === 'app' ? 'cửa sổ chính TFT FLEX' : 'Cửa Sổ Nổi Mini HUD (phím F8)';
+          const targetTxt = target === 'app' ? 'cửa sổ chính TFT RACE' : 'Cửa Sổ Nổi Mini HUD (phím F8)';
           const triggerTxt = trigger === 'match' ? 'khi vào trận đấu TFT' : 'khi mở Liên Minh / ĐTCL';
           stEl.innerHTML = `<span style="color:#6ee7b7;font-weight:700;">✓ Đang bật — tự mở ${targetTxt} ${triggerTxt}.</span>`;
         } else {
-          stEl.innerHTML = `<span style="color:#94a3b8;">Đang tắt — tích chọn bên dưới nếu muốn TFT FLEX tự mở kèm game.</span>`;
+          stEl.innerHTML = `<span style="color:#94a3b8;">Đang tắt — tích chọn bên dưới nếu muốn TFT RACE tự mở kèm game.</span>`;
         }
       }
     }
@@ -872,10 +878,10 @@ async function checkForAppUpdateUi({ force = false, silent = true } = {}) {
     const info = await apiJson(`/api/app-update/check${force ? '?force=1' : ''}`, { timeoutMs: 12000 });
     updateAppVersionUi(info);
     if (info.hasUpdate) {
-      showToast(`✨ Có bản TFT FLEX mới v${info.latestVersion}! Bấm nút "Cập nhật ngay" trên thanh đầu trang.`, 'good');
+      showToast(`✨ Có bản TFT RACE mới v${info.latestVersion}! Bấm nút "Cập nhật ngay" trên thanh đầu trang.`, 'good');
     } else if (!silent) {
       if (info.ok) {
-        showToast(`Ứng dụng TFT FLEX đang ở bản mới nhất (v${info.currentVersion || '1.0.0'}).`, 'info');
+        showToast(`Ứng dụng TFT RACE đang ở bản mới nhất (v${info.currentVersion || '1.0.0'}).`, 'info');
       } else {
         showToast(info.error || 'Chưa kiểm tra được bản cập nhật ứng dụng.', 'danger');
       }
@@ -902,7 +908,7 @@ function openAppUpdateModal() {
   const box = openModal(`
     <div class="stack-md">
       <div class="flex-between">
-        <h3 style="margin:0;">⬆️ Cập nhật TFT FLEX lên v${escapeHtml(info.latestVersion)}</h3>
+        <h3 style="margin:0;">⬆️ Cập nhật TFT RACE lên v${escapeHtml(info.latestVersion)}</h3>
         <button id="btnCloseAppUpdateModal" class="btn-sm">Đóng</button>
       </div>
       <div class="muted" style="font-size:13.5px;line-height:1.55;">
@@ -1043,7 +1049,7 @@ async function initInGameFeature() {
   const isHudMode = new URLSearchParams(window.location.search).get('hud') === '1';
   const isWeb = Boolean(window.TFT_WEB_ADAPTER?.isWebMode);
   if (isHudMode) {
-    document.title = 'TFT FLEX — Mini HUD';
+    document.title = 'TFT RACE — Mini HUD';
     document.body.classList.add('hud-mode');
     const bar = document.getElementById('hudControlBar');
     if (bar) {
@@ -1083,7 +1089,19 @@ async function initInGameFeature() {
           apiJson('/api/hud/state', { method: 'POST', body: JSON.stringify({ pinned: pinToggle.checked }) }).catch(() => {});
         });
       }
+
+      apiJson('/api/hud/launch', { method: 'POST', body: '{}' }).catch(() => {});
     }
+  }
+
+  if (!isWeb && !window.__tftF8Bound) {
+    window.__tftF8Bound = true;
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'F8' && !e.ctrlKey && !e.shiftKey && !e.metaKey) {
+        e.preventDefault();
+        apiJson('/api/hud/launch', { method: 'POST', body: '{}' }).catch(() => {});
+      }
+    });
   }
 
   const openBtn = document.getElementById('btnOpenInGame');
@@ -1355,7 +1373,7 @@ async function bootstrap() {
         updateSettingsUi();
         showToast(
           enabled
-            ? '✓ Đã bật tự động mở TFT FLEX kèm game!'
+            ? '✓ Đã bật tự động mở TFT RACE kèm game!'
             : '✓ Đã tắt chế độ tự mở kèm game.',
           'good'
         );

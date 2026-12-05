@@ -827,7 +827,7 @@
       if (local.selectedUnit === unitApiName) {
         const msg = String(err?.message || '');
         local.detailError = /Không tìm thấy đường dẫn|404/i.test(msg)
-          ? 'Ứng dụng nền đang chạy phiên bản cũ — hãy đóng cửa sổ rồi mở lại TFT FLEX để nạp bản mới nhất!'
+          ? 'Ứng dụng nền đang chạy phiên bản cũ — hãy đóng cửa sổ rồi mở lại TFT RACE để nạp bản mới nhất!'
           : msg || 'Không thể tải dữ liệu đồ của tướng này.';
       }
     } finally {

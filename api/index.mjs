@@ -1,16 +1,193 @@
-import cdragon from '../../lib/cdragon.js';
-import metaSync from '../../lib/metaSync.js';
-import itemStatsLib from '../../lib/itemStats.js';
-import unitStatsLib from '../../lib/unitStats.js';
-import patchAnalysis from '../../lib/patchAnalysis.js';
-import traitSolver from '../../lib/traitSolver.js';
-import gemini from '../../lib/gemini.js';
-import riotApi from '../../lib/riotApi.js';
-import sampleData from '../../lib/sampleData.js';
-import qrSvg from '../../lib/qrSvg.js';
-import storage from '../../lib/storage.js';
+import cdragon from '../lib/cdragon.js';
+import metaSync from '../lib/metaSync.js';
+import itemStatsLib from '../lib/itemStats.js';
+import unitStatsLib from '../lib/unitStats.js';
+import patchAnalysis from '../lib/patchAnalysis.js';
+import traitSolver from '../lib/traitSolver.js';
+import gemini from '../lib/gemini.js';
+import riotApi from '../lib/riotApi.js';
+import sampleData from '../lib/sampleData.js';
+import qrSvg from '../lib/qrSvg.js';
+import storage from '../lib/storage.js';
+
+const VERTEX_EXPRESS_BASE = 'https://aiplatform.googleapis.com/v1/publishers/google/models';
+const VERTEX_EXPRESS_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+const VERTEX_UNSUPPORTED_ALIASES = new Set(['gemini-flash-latest']);
+
+function sanitizeLogText(text) {
+  return String(text || '')
+    .replace(/AQ\.[A-Za-z0-9._-]+/g, '[REDACTED_KEY]')
+    .replace(/AIza[A-Za-z0-9_-]+/g, '[REDACTED_KEY]')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 160);
+}
+
+function installVercelGeminiFetchRouter() {
+  if (globalThis.__tftVercelGeminiFetchInstalled || typeof globalThis.fetch !== 'function') return;
+  const nativeFetch = globalThis.fetch.bind(globalThis);
+
+  globalThis.fetch = async (input, init) => {
+    const rawUrl = typeof input === 'string' ? input : input?.url || '';
+    if (!rawUrl.startsWith('https://generativelanguage.googleapis.com/v1beta/models')) {
+      return nativeFetch(input, init);
+    }
+
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(rawUrl);
+    } catch {
+      return nativeFetch(input, init);
+    }
+
+    const apiKey = String(parsedUrl.searchParams.get('key') || '').trim();
+    const isAqKey = apiKey.startsWith('AQ.');
+
+    const match = parsedUrl.pathname.match(/^\/v1beta\/models\/([^/:]+):generateContent$/);
+    const model = match ? decodeURIComponent(match[1]) : 'unknown';
+
+    const callAndLog = async (url, provider) => {
+      try {
+        const res = await nativeFetch(url, init);
+        if (!res.ok) {
+          let errTag = '';
+          try {
+            const cloneText = await res.clone().text();
+            const parsedErr = cloneText ? JSON.parse(cloneText) : null;
+            const errStatus = parsedErr?.error?.status || '';
+            const errMsg = parsedErr?.error?.message || cloneText || '';
+            errTag = sanitizeLogText([errStatus, errMsg].filter(Boolean).join(': '));
+          } catch {}
+          console.warn(
+            `[Vercel AI] provider=${provider} model=${model} http=${res.status}${errTag ? ` detail=${errTag}` : ''}`
+          );
+        }
+        return res;
+      } catch (err) {
+        console.warn(
+          `[Vercel AI] provider=${provider} model=${model} network_error=${sanitizeLogText(err?.name || err?.message)}`
+        );
+        throw err;
+      }
+    };
+
+    if (!isAqKey) {
+      return callAndLog(rawUrl, 'ai-studio');
+    }
+
+    // For AQ. keys: try AI Studio first (for AQ. keys created in AI Studio),
+    // and only fall back to Vertex AI Express Mode if AI Studio rejects the key (401/403).
+    const aiStudioRes = await callAndLog(rawUrl, 'ai-studio-aq');
+    if (aiStudioRes.ok || ![401, 403].includes(aiStudioRes.status)) {
+      return aiStudioRes;
+    }
+
+    if (parsedUrl.pathname === '/v1beta/models') {
+      const synthetic = {
+        models: VERTEX_EXPRESS_MODELS.map((m) => ({
+          name: `models/${m}`,
+          supportedGenerationMethods: ['generateContent'],
+        })),
+      };
+      return new Response(JSON.stringify(synthetic), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+      });
+    }
+
+    if (!match || VERTEX_UNSUPPORTED_ALIASES.has(model)) {
+      return aiStudioRes;
+    }
+
+    const vertexUrl = `${VERTEX_EXPRESS_BASE}/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    return callAndLog(vertexUrl, 'vertex-express');
+  };
+
+  globalThis.__tftVercelGeminiFetchInstalled = true;
+}
+
+installVercelGeminiFetchRouter();
 
 const CACHE_TTL_MS = 6 * 3600 * 1000;
+
+const ALLOWED_ORIGIN_EXACT = new Set([
+  'https://tft-race.pages.dev',
+  'https://tft-race-vn.pages.dev',
+  'https://tft-race.vercel.app',
+  'https://tft-race-vn.vercel.app',
+]);
+
+function resolveAllowedOrigin(origin) {
+  const clean = String(origin || '').trim();
+  if (!clean) return 'https://tft-race.pages.dev';
+  if (ALLOWED_ORIGIN_EXACT.has(clean)) return clean;
+  if (/^https:\/\/[a-z0-9-]+\.tft-race(?:-vn)?\.pages\.dev$/i.test(clean)) return clean;
+  if (/^https:\/\/tft-race(?:-vn)?-[a-z0-9-]+\.vercel\.app$/i.test(clean)) return clean;
+  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(clean)) return clean;
+  return 'https://tft-race.pages.dev';
+}
+
+function applyCorsHeaders(req, res) {
+  const allowedOrigin = resolveAllowedOrigin(req.headers?.origin);
+  res.setHeader('Access-Control-Allow-Origin', allowedOrigin);
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.setHeader('Access-Control-Max-Age', '86400');
+  res.setHeader('Vary', 'Origin');
+}
+
+let sharedKeyCursor = 0;
+
+function getEnvGeminiKeys() {
+  const combined = [process.env.GEMINI_API_KEYS || '', process.env.GEMINI_API_KEY || '']
+    .filter(Boolean)
+    .join('\n');
+  const seen = new Set();
+  const out = [];
+  for (const part of String(combined).split(/[\r\n,;]+/)) {
+    const clean = part.trim().replace(/^['"]+|['"]+$/g, '').trim();
+    if (!clean || seen.has(clean)) continue;
+    seen.add(clean);
+    out.push(clean);
+  }
+  return out;
+}
+
+function resolveGeminiConfig(body) {
+  if (Array.isArray(body?.geminiApiKeys)) {
+    const personal = body.geminiApiKeys.map((k) => String(k || '').trim()).filter(Boolean);
+    if (personal.length) {
+      return {
+        apiKeys: personal,
+        activeKeyIndex: Number.isInteger(body.activeGeminiKeyIndex) ? body.activeGeminiKeyIndex : 0,
+        isSharedPool: false,
+      };
+    }
+  }
+  if (typeof body?.geminiApiKey === 'string' && body.geminiApiKey.trim()) {
+    return {
+      apiKeys: body.geminiApiKey.trim(),
+      activeKeyIndex: Number.isInteger(body.activeGeminiKeyIndex) ? body.activeGeminiKeyIndex : 0,
+      isSharedPool: false,
+    };
+  }
+  const envKeys = getEnvGeminiKeys();
+  const startIdx = envKeys.length ? sharedKeyCursor % envKeys.length : 0;
+  return {
+    apiKeys: envKeys,
+    activeKeyIndex: startIdx,
+    isSharedPool: true,
+  };
+}
+
+function advanceSharedKeyCursor(cfg, usedKeyIndex) {
+  if (!cfg?.isSharedPool || !Array.isArray(cfg.apiKeys) || !cfg.apiKeys.length) return;
+  if (Number.isInteger(usedKeyIndex)) {
+    sharedKeyCursor = (usedKeyIndex + 1) % cfg.apiKeys.length;
+  } else {
+    sharedKeyCursor = (sharedKeyCursor + 1) % cfg.apiKeys.length;
+  }
+}
 
 const memCache = {
   gameData: null,
@@ -30,21 +207,36 @@ function isFresh(ts) {
   return Boolean(ts) && Date.now() - ts < CACHE_TTL_MS;
 }
 
-function jsonResponse(payload, status = 200, cdnCacheSeconds = 0) {
-  const headers = {
-    'Content-Type': 'application/json; charset=utf-8',
-  };
+function sendJson(res, payload, status = 200, cdnCacheSeconds = 0) {
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
   if (cdnCacheSeconds > 0) {
-    headers['Cache-Control'] = 'public, max-age=300';
-    headers['Netlify-CDN-Cache-Control'] = `public, s-maxage=${cdnCacheSeconds}, stale-while-revalidate=86400`;
+    res.setHeader(
+      'Cache-Control',
+      `public, max-age=300, s-maxage=${cdnCacheSeconds}, stale-while-revalidate=86400`
+    );
   } else {
-    headers['Cache-Control'] = 'no-store';
+    res.setHeader('Cache-Control', 'no-store');
   }
-  return new Response(JSON.stringify(payload), { status, headers });
+  res.status(status).send(JSON.stringify(payload));
 }
 
 async function readJsonBody(req) {
-  const raw = await req.text();
+  if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
+    return req.body;
+  }
+  if (typeof req.body === 'string') {
+    if (!req.body.trim()) return {};
+    try {
+      return JSON.parse(req.body);
+    } catch {
+      throw new Error('Định dạng dữ liệu gửi lên không hợp lệ.');
+    }
+  }
+  const chunks = [];
+  for await (const chunk of req) {
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  }
+  const raw = Buffer.concat(chunks).toString('utf8');
   if (!raw || !raw.trim()) return {};
   try {
     return JSON.parse(raw);
@@ -212,17 +404,30 @@ async function ensurePatchReport(force = false) {
   }
 }
 
-export default async (req, context) => {
+export default async function handler(req, res) {
+  applyCorsHeaders(req, res);
+
+  const method = String(req.method || 'GET').toUpperCase();
+  if (method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+
   try {
-    const url = new URL(req.url);
-    let pathname = url.pathname.replace(/\/+$/, '') || '/';
-    if (pathname.startsWith('/.netlify/functions/api')) {
-      pathname = '/api' + pathname.slice('/.netlify/functions/api'.length);
-    }
-    const method = req.method.toUpperCase();
+    const proto = req.headers['x-forwarded-proto'] || 'https';
+    const host = req.headers['x-forwarded-host'] || req.headers.host || 'tft-race.vercel.app';
+    const url = new URL(req.url || '/', `${proto}://${host}`);
+    const pathname = url.pathname.replace(/\/+$/, '') || '/';
 
     if (pathname === '/api/health' && method === 'GET') {
-      return jsonResponse({ ok: true, mode: 'web' });
+      const envKeys = getEnvGeminiKeys();
+      return sendJson(res, {
+        ok: true,
+        app: 'TFT RACE',
+        mode: 'web',
+        serverHasGeminiKey: envKeys.length > 0,
+        serverGeminiKeyCount: envKeys.length,
+      });
     }
 
     if (pathname === '/api/auto-update/check' && method === 'GET') {
@@ -242,7 +447,8 @@ export default async (req, context) => {
         memCache.patchReportAt = 0;
         gameData = await ensureGameData(true);
       }
-      return jsonResponse(
+      return sendJson(
+        res,
         {
           ok: true,
           patch: gameData?.patch || '',
@@ -258,7 +464,7 @@ export default async (req, context) => {
 
     if (pathname === '/api/game-data' && method === 'GET') {
       const data = await ensureGameData(false);
-      return jsonResponse(data, 200, 3600);
+      return sendJson(res, data, 200, 3600);
     }
 
     if (pathname === '/api/game-data/sync' && method === 'POST') {
@@ -272,57 +478,57 @@ export default async (req, context) => {
       memCache.unitDetails.clear();
       memCache.patchReport = null;
       memCache.patchReportAt = 0;
-      return jsonResponse(data, 200, 0);
+      return sendJson(res, data, 200, 0);
     }
 
     if (pathname === '/api/comps/meta' && method === 'GET') {
       const comps = await ensureLiveMetaComps(false);
-      return jsonResponse(comps, 200, 3600);
+      return sendJson(res, comps, 200, 3600);
     }
 
     if (pathname === '/api/comps/sync-meta' && method === 'POST') {
       const comps = await ensureLiveMetaComps(true);
-      return jsonResponse({ ok: true, count: comps.length, comps }, 200, 0);
+      return sendJson(res, { ok: true, count: comps.length, comps }, 200, 0);
     }
 
     if (pathname === '/api/item-stats' && method === 'GET') {
       const stats = await ensureItemStats(false);
-      return jsonResponse(stats, 200, 3600);
+      return sendJson(res, stats, 200, 3600);
     }
 
     if (pathname === '/api/item-stats/sync' && method === 'POST') {
       const stats = await ensureItemStats(true);
-      return jsonResponse(stats, 200, 0);
+      return sendJson(res, stats, 200, 0);
     }
 
     if (pathname === '/api/unit-stats' && method === 'GET') {
       const stats = await ensureUnitStats(false);
-      return jsonResponse(stats, 200, 3600);
+      return sendJson(res, stats, 200, 3600);
     }
 
     if (pathname === '/api/unit-stats/sync' && method === 'POST') {
       memCache.unitDetails.clear();
       const stats = await ensureUnitStats(true);
-      return jsonResponse(stats, 200, 0);
+      return sendJson(res, stats, 200, 0);
     }
 
     if (pathname === '/api/unit-stats/detail' && method === 'GET') {
       const unitApiName = url.searchParams.get('unit') || '';
       if (!unitApiName) {
-        return jsonResponse({ error: 'Thiếu mã tướng cần tra cứu.' }, 400, 0);
+        return sendJson(res, { error: 'Thiếu mã tướng cần tra cứu.' }, 400, 0);
       }
       const detail = await ensureUnitDetail(unitApiName, false);
-      return jsonResponse(detail, 200, 3600);
+      return sendJson(res, detail, 200, 3600);
     }
 
     if (pathname === '/api/patch-analysis' && method === 'GET') {
       const report = await ensurePatchReport(false);
-      return jsonResponse(report, 200, 3600);
+      return sendJson(res, report, 200, 3600);
     }
 
     if (pathname === '/api/patch-analysis/sync' && method === 'POST') {
       const report = await ensurePatchReport(true);
-      return jsonResponse(report, 200, 0);
+      return sendJson(res, report, 200, 0);
     }
 
     if (pathname === '/api/patch-analysis/ai' && method === 'POST') {
@@ -336,9 +542,11 @@ export default async (req, context) => {
       const patchNotesText = customText || report.patchNotes?.fullText || '';
       const patchTitle = customText ? 'Ghi chú bản cập nhật người chơi dán vào' : report.patchNotes?.title || '';
 
+      const geminiCfg = resolveGeminiConfig(body);
       const aiSummary = await gemini.analyzePatchNotes({
-        apiKeys: Array.isArray(body.geminiApiKeys) && body.geminiApiKeys.length ? body.geminiApiKeys : body.geminiApiKey,
-        activeKeyIndex: Number.isInteger(body.activeGeminiKeyIndex) ? body.activeGeminiKeyIndex : 0,
+        apiKeys: geminiCfg.apiKeys,
+        activeKeyIndex: geminiCfg.activeKeyIndex,
+        isSharedPool: geminiCfg.isSharedPool,
         preferredModel: String(body.preferredModel || '').trim(),
         patchNotesText,
         patchTitle,
@@ -348,46 +556,44 @@ export default async (req, context) => {
           patch: report?.patch || gameData?.patch || 'mới nhất',
         },
       });
+      advanceSharedKeyCursor(geminiCfg, aiSummary?.usedKeyIndex);
 
       const responseReport = {
         ...report,
         aiSummary,
         aiUpdatedAt: new Date().toISOString(),
       };
-      return jsonResponse({ ok: true, aiSummary, report: responseReport }, 200, 0);
+      return sendJson(res, { ok: true, aiSummary, report: responseReport }, 200, 0);
     }
 
     if (pathname === '/api/trait-solver' && method === 'POST') {
       const body = await readJsonBody(req);
       const gameData = await ensureGameData(false);
       const result = traitSolver.solve(gameData, body);
-      return jsonResponse(result, 200, 0);
+      return sendJson(res, result, 200, 0);
     }
 
     if (pathname === '/api/icon' && method === 'GET') {
       const iconPath = url.searchParams.get('path') || '';
       const label = url.searchParams.get('label') || '?';
       const { contentType, buffer } = await cdragon.getIconBuffer(iconPath, label);
-      return new Response(buffer, {
-        status: 200,
-        headers: {
-          'Content-Type': contentType,
-          'Cache-Control': 'public, max-age=604800',
-          'Netlify-CDN-Cache-Control': 'public, s-maxage=604800',
-        },
-      });
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Cache-Control', 'public, max-age=604800, s-maxage=604800');
+      res.status(200).send(buffer);
+      return;
     }
 
     if (pathname === '/api/ingame-info' && method === 'GET') {
       const rawCustom = String(url.searchParams.get('url') || '').trim();
-      const targetUrl = /^https?:\/\//i.test(rawCustom) ? rawCustom : url.origin;
+      const targetUrl = /^https?:\/\//i.test(rawCustom) ? rawCustom : 'https://tft-race.pages.dev';
       let qr = '';
       try {
         qr = qrSvg.renderQrSvg(targetUrl, 176);
       } catch {
         qr = '';
       }
-      return jsonResponse(
+      return sendJson(
+        res,
         {
           ok: true,
           mode: 'web',
@@ -408,9 +614,9 @@ export default async (req, context) => {
       const region = String(body.riotRegion || 'VN2').trim().toUpperCase() || 'VN2';
       try {
         const profile = await riotApi.lookupRiotProfile({ apiKey, riotId, region });
-        return jsonResponse({ ok: true, message: 'Kết nối tài khoản Riot thành công!', profile }, 200, 0);
+        return sendJson(res, { ok: true, message: 'Kết nối tài khoản Riot thành công!', profile }, 200, 0);
       } catch (err) {
-        return jsonResponse({ ok: false, error: err.message }, 400, 0);
+        return sendJson(res, { ok: false, error: err.message }, 400, 0);
       }
     }
 
@@ -422,10 +628,10 @@ export default async (req, context) => {
       const count = Number(body.count) || 10;
 
       if (!apiKey) {
-        return jsonResponse({ error: 'Bạn chưa nhập mã kết nối Riot (RGAPI-...).' }, 400, 0);
+        return sendJson(res, { error: 'Bạn chưa nhập mã kết nối Riot (RGAPI-...).' }, 400, 0);
       }
       if (!riotId) {
-        return jsonResponse({ error: 'Bạn chưa nhập Riot ID (dạng Tên#Tag).' }, 400, 0);
+        return sendJson(res, { error: 'Bạn chưa nhập Riot ID (dạng Tên#Tag).' }, 400, 0);
       }
 
       const gameData = await ensureGameData(false);
@@ -445,7 +651,8 @@ export default async (req, context) => {
           comps,
           existingMatches,
         });
-        return jsonResponse(
+        return sendJson(
+          res,
           {
             ok: true,
             importedCount: result.importedCount,
@@ -458,7 +665,7 @@ export default async (req, context) => {
           0
         );
       } catch (err) {
-        return jsonResponse({ error: err.message }, 400, 0);
+        return sendJson(res, { error: err.message }, 400, 0);
       }
     }
 
@@ -466,12 +673,9 @@ export default async (req, context) => {
       const body = await readJsonBody(req);
       const userText = String(body.message || '').trim();
       if (!userText) {
-        return jsonResponse({ error: 'Vui lòng nhập câu hỏi trước khi gửi.' }, 400, 0);
+        return sendJson(res, { error: 'Vui lòng nhập câu hỏi trước khi gửi.' }, 400, 0);
       }
-      const apiKeys = Array.isArray(body.geminiApiKeys) && body.geminiApiKeys.length
-        ? body.geminiApiKeys
-        : body.geminiApiKey;
-      const activeKeyIndex = Number.isInteger(body.activeGeminiKeyIndex) ? body.activeGeminiKeyIndex : 0;
+      const geminiCfg = resolveGeminiConfig(body);
       const seasonContext =
         typeof body.seasonContext === 'string' && body.seasonContext.trim()
           ? body.seasonContext.trim()
@@ -483,20 +687,24 @@ export default async (req, context) => {
               patchReport: await ensurePatchReport(false).catch(() => null),
             });
       const aiRes = await gemini.chatWithCoach({
-        apiKeys,
-        activeKeyIndex,
+        apiKeys: geminiCfg.apiKeys,
+        activeKeyIndex: geminiCfg.activeKeyIndex,
+        isSharedPool: geminiCfg.isSharedPool,
         preferredModel: String(body.preferredModel || '').trim(),
         history: Array.isArray(body.history) ? body.history : [],
         message: userText,
         seasonContext,
       });
-      return jsonResponse(
+      advanceSharedKeyCursor(geminiCfg, aiRes?.usedKeyIndex);
+      return sendJson(
+        res,
         {
           ok: true,
           reply: aiRes.reply,
           model: aiRes.model,
           usedKeyIndex: aiRes.usedKeyIndex,
           totalKeys: aiRes.totalKeys,
+          usingSharedPool: geminiCfg.isSharedPool,
           notice: aiRes.notice || '',
         },
         200,
@@ -506,20 +714,25 @@ export default async (req, context) => {
 
     if (pathname === '/api/ai/test' && method === 'POST') {
       const body = await readJsonBody(req);
+      const geminiCfg = resolveGeminiConfig(body);
       const result = await gemini.testConnection(
-        Array.isArray(body.geminiApiKeys) && body.geminiApiKeys.length ? body.geminiApiKeys : body.geminiApiKey,
+        geminiCfg.apiKeys,
         String(body.preferredModel || '').trim(),
-        Number.isInteger(body.activeGeminiKeyIndex) ? body.activeGeminiKeyIndex : 0
+        geminiCfg.activeKeyIndex,
+        geminiCfg.isSharedPool
       );
-      return jsonResponse(result, result.ok ? 200 : 400, 0);
+      if (result?.ok) advanceSharedKeyCursor(geminiCfg, result.usedKeyIndex);
+      return sendJson(res, result, result.ok ? 200 : 400, 0);
     }
 
     if (pathname === '/api/ai/analyze-match' && method === 'POST') {
       const body = await readJsonBody(req);
       const gameData = await ensureGameData(false).catch(() => null);
+      const geminiCfg = resolveGeminiConfig(body);
       const analysis = await gemini.analyzeBot4Match({
-        apiKeys: Array.isArray(body.geminiApiKeys) && body.geminiApiKeys.length ? body.geminiApiKeys : body.geminiApiKey,
-        activeKeyIndex: Number.isInteger(body.activeGeminiKeyIndex) ? body.activeGeminiKeyIndex : 0,
+        apiKeys: geminiCfg.apiKeys,
+        activeKeyIndex: geminiCfg.activeKeyIndex,
+        isSharedPool: geminiCfg.isSharedPool,
         preferredModel: String(body.preferredModel || '').trim(),
         match: {
           rank: body.rank,
@@ -537,15 +750,18 @@ export default async (req, context) => {
           patch: gameData?.patch || 'mới nhất',
         },
       });
-      return jsonResponse(analysis, 200, 0);
+      advanceSharedKeyCursor(geminiCfg, analysis?.usedKeyIndex);
+      return sendJson(res, analysis, 200, 0);
     }
 
     if (pathname === '/api/ai/summarize-bot4' && method === 'POST') {
       const body = await readJsonBody(req);
       const gameData = await ensureGameData(false).catch(() => null);
+      const geminiCfg = resolveGeminiConfig(body);
       const summary = await gemini.summarizeLast10Bot4({
-        apiKeys: Array.isArray(body.geminiApiKeys) && body.geminiApiKeys.length ? body.geminiApiKeys : body.geminiApiKey,
-        activeKeyIndex: Number.isInteger(body.activeGeminiKeyIndex) ? body.activeGeminiKeyIndex : 0,
+        apiKeys: geminiCfg.apiKeys,
+        activeKeyIndex: geminiCfg.activeKeyIndex,
+        isSharedPool: geminiCfg.isSharedPool,
         preferredModel: String(body.preferredModel || '').trim(),
         matches: Array.isArray(body.matches) ? body.matches : [],
         allErrorTags: Array.isArray(body.allErrorTags) ? body.allErrorTags : [],
@@ -554,16 +770,13 @@ export default async (req, context) => {
           patch: gameData?.patch || 'mới nhất',
         },
       });
-      return jsonResponse(summary, 200, 0);
+      advanceSharedKeyCursor(geminiCfg, summary?.usedKeyIndex);
+      return sendJson(res, summary, 200, 0);
     }
 
-    return jsonResponse({ error: 'Không tìm thấy đường dẫn yêu cầu.' }, 404, 0);
+    return sendJson(res, { error: 'Không tìm thấy đường dẫn yêu cầu.' }, 404, 0);
   } catch (err) {
-    console.error('Netlify API error:', err);
-    return jsonResponse({ error: err?.message || 'Đã xảy ra lỗi xử lý.' }, 500, 0);
+    console.error('Vercel API error:', err);
+    return sendJson(res, { error: err?.message || 'Đã xảy ra lỗi xử lý.' }, 500, 0);
   }
-};
-
-export const config = {
-  path: '/api/*',
-};
+}

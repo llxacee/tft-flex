@@ -74,3 +74,13 @@ runtime/
 .auto-release-state.json
 lich-su-tu-cap-nhat.txt
 .auto-release.lock
+
+.vercel
+.env*
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+!.env.example
+graphify-out/

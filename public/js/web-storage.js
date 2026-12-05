@@ -10,6 +10,17 @@
     /^172\.(1[6-9]|2\d|3[01])\./.test(host);
 
   const IS_WEB_MODE = params.get('webmode') === '1' || !isLocalHost;
+  const VERCEL_API_ORIGIN = 'https://tft-race-vn.vercel.app';
+  const IS_VERCEL_HOST = /(^|\.)vercel\.app$/i.test(host);
+
+  function resolveRemoteApiUrl(url) {
+    const raw = String(url || '');
+    if (!raw || /^https?:\/\//i.test(raw)) return raw;
+    if (IS_WEB_MODE && !IS_VERCEL_HOST && raw.startsWith('/api/')) {
+      return `${VERCEL_API_ORIGIN}${raw}`;
+    }
+    return raw;
+  }
 
   const PREFIX = 'tft_flex_v1_';
   const KEYS = {
@@ -297,7 +308,7 @@
     return next;
   }
 
-  // Direct browser Gemini REST client with key rotation (works 100% on static Netlify without backend)
+  // Direct browser Gemini REST client with key rotation (works 100% on static Cloudflare Pages / Vercel)
   const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
   const WEB_PREFERRED_MODELS = [
     'gemini-2.5-flash',
@@ -692,7 +703,9 @@
     return options.body;
   }
 
-  async function handleApiJson(url, options = {}, networkFetchJson) {
+  async function handleApiJson(url, options = {}, rawNetworkFetchJson) {
+    const networkFetchJson = (targetUrl, fetchOpts) =>
+      rawNetworkFetchJson(resolveRemoteApiUrl(targetUrl), fetchOpts);
     const parsedUrl = new URL(url, window.location.origin);
     const pathname = parsedUrl.pathname.replace(/\/+$/, '') || '/';
     const method = String(options.method || 'GET').toUpperCase();
@@ -1188,52 +1201,78 @@
       }
       const secrets = getSecretsRaw();
       const settings = getSettingsRaw();
-      if (!secrets.geminiApiKeys.length) {
-        throw new Error('Bạn chưa nhập Gemini API Key trong mục Cài đặt (⚙️).');
-      }
-
       const existing = getChatHistoryLocal();
-      const contents = [];
-      for (const item of existing.messages.slice(-18)) {
-        const txt = String(item.text || '').trim();
-        if (!txt) continue;
-        if (contents.length && contents[contents.length - 1].role === item.role) {
-          contents[contents.length - 1].parts[0].text += `\n${txt}`;
-        } else {
-          contents.push({ role: item.role, parts: [{ text: txt }] });
+
+      let replyText = '';
+      let usedModel = '';
+      let usedKeyIndex = secrets.activeGeminiKeyIndex;
+      let totalKeys = secrets.geminiApiKeys.length;
+      let notice = '';
+
+      if (secrets.geminiApiKeys.length > 0) {
+        const contents = [];
+        for (const item of existing.messages.slice(-18)) {
+          const txt = String(item.text || '').trim();
+          if (!txt) continue;
+          if (contents.length && contents[contents.length - 1].role === item.role) {
+            contents[contents.length - 1].parts[0].text += `\n${txt}`;
+          } else {
+            contents.push({ role: item.role, parts: [{ text: txt }] });
+          }
         }
-      }
-      if (contents.length && contents[contents.length - 1].role === 'user') {
-        contents[contents.length - 1].parts[0].text += `\n${userText}`;
+        if (contents.length && contents[contents.length - 1].role === 'user') {
+          contents[contents.length - 1].parts[0].text += `\n${userText}`;
+        } else {
+          contents.push({ role: 'user', parts: [{ text: userText }] });
+        }
+
+        const systemText = [
+          'Bạn là Trợ lý Chat AI tư vấn Đấu Trường Chân Lý (TFT) trình độ Thách Đấu tích hợp sẵn trong ứng dụng TFT RACE.',
+          'Phong cách trả lời:',
+          '- Giao tiếp 100% tiếng Việt tự nhiên, đúng ngôn ngữ cộng đồng ĐTCL Việt Nam (slam đồ, roll, eco, tempo, scout, giữ máu, chốt bài, xoay bài, bài reroll, fast 8/9).',
+          '- Ngắn gọn, thực chiến, chia ý rõ ràng bằng gạch đầu dòng, đi thẳng vào cách chơi và quyết định ngay trong trận.',
+          '- Bám sát TUYỆT ĐỐI dữ liệu mùa giải, phiên bản bản vá, đội hình meta, tướng và trang bị hiện tại được cung cấp bên dưới. Không bịa tướng hoặc tộc hệ của mùa cũ.',
+          '- Nếu người chơi hỏi chung chung (ví dụ "Đầu game ra đồ này xoay bài gì?" mà chưa nêu rõ mảnh đồ), hãy nêu nhanh 3 hướng chốt bài phổ biến nhất theo mảnh đồ Công (Kiếm/Cung), Phép (Gậy/Nước Mắt), và Thủ (Giáp/Đai) của bản hiện tại, rồi gợi ý người chơi gõ tên mảnh đồ cụ thể để chốt chuẩn hơn.',
+          '',
+          String(body.seasonContext || '').trim() || '(Chưa có dữ liệu mùa giải chi tiết — hãy tư vấn theo nguyên lý thực chiến ĐTCL.)',
+        ].join('\n');
+
+        const aiRes = await callGeminiDirectWithRotation({
+          apiKeys: secrets.geminiApiKeys,
+          activeKeyIndex: secrets.activeGeminiKeyIndex,
+          preferredModel: settings.preferredModel,
+          payload: {
+            systemInstruction: { parts: [{ text: systemText }] },
+            contents,
+            generationConfig: { temperature: 0.55, maxOutputTokens: 1024 },
+          },
+          timeoutMs: 45000,
+        });
+
+        if (aiRes.usedKeyIndex !== secrets.activeGeminiKeyIndex) {
+          saveSecretsRaw({ activeGeminiKeyIndex: aiRes.usedKeyIndex });
+        }
+        replyText = aiRes.text;
+        usedModel = aiRes.model;
+        usedKeyIndex = aiRes.usedKeyIndex;
+        totalKeys = aiRes.totalKeys;
+        notice = aiRes.notice || '';
       } else {
-        contents.push({ role: 'user', parts: [{ text: userText }] });
-      }
-
-      const systemText = [
-        'Bạn là Trợ lý Chat AI tư vấn Đấu Trường Chân Lý (TFT) trình độ Thách Đấu tích hợp sẵn trong ứng dụng TFT FLEX.',
-        'Phong cách trả lời:',
-        '- Giao tiếp 100% tiếng Việt tự nhiên, đúng ngôn ngữ cộng đồng ĐTCL Việt Nam (slam đồ, roll, eco, tempo, scout, giữ máu, chốt bài, xoay bài, bài reroll, fast 8/9).',
-        '- Ngắn gọn, thực chiến, chia ý rõ ràng bằng gạch đầu dòng, đi thẳng vào cách chơi và quyết định ngay trong trận.',
-        '- Bám sát TUYỆT ĐỐI dữ liệu mùa giải, phiên bản bản vá, đội hình meta, tướng và trang bị hiện tại được cung cấp bên dưới. Không bịa tướng hoặc tộc hệ của mùa cũ.',
-        '- Nếu người chơi hỏi chung chung (ví dụ "Đầu game ra đồ này xoay bài gì?" mà chưa nêu rõ mảnh đồ), hãy nêu nhanh 3 hướng chốt bài phổ biến nhất theo mảnh đồ Công (Kiếm/Cung), Phép (Gậy/Nước Mắt), và Thủ (Giáp/Đai) của bản hiện tại, rồi gợi ý người chơi gõ tên mảnh đồ cụ thể để chốt chuẩn hơn.',
-        '',
-        String(body.seasonContext || '').trim() || '(Chưa có dữ liệu mùa giải chi tiết — hãy tư vấn theo nguyên lý thực chiến ĐTCL.)',
-      ].join('\n');
-
-      const aiRes = await callGeminiDirectWithRotation({
-        apiKeys: secrets.geminiApiKeys,
-        activeKeyIndex: secrets.activeGeminiKeyIndex,
-        preferredModel: settings.preferredModel,
-        payload: {
-          systemInstruction: { parts: [{ text: systemText }] },
-          contents,
-          generationConfig: { temperature: 0.55, maxOutputTokens: 1024 },
-        },
-        timeoutMs: 45000,
-      });
-
-      if (aiRes.usedKeyIndex !== secrets.activeGeminiKeyIndex) {
-        saveSecretsRaw({ activeGeminiKeyIndex: aiRes.usedKeyIndex });
+        const serverRes = await networkFetchJson('/api/chat/send', {
+          method: 'POST',
+          timeoutMs: 50000,
+          body: JSON.stringify({
+            message: userText,
+            history: existing.messages.slice(-18).map((m) => ({ role: m.role, text: m.text })),
+            seasonContext: body.seasonContext || '',
+            preferredModel: settings.preferredModel || '',
+          }),
+        });
+        replyText = serverRes.reply || '';
+        usedModel = serverRes.model || '';
+        usedKeyIndex = Number.isInteger(serverRes.usedKeyIndex) ? serverRes.usedKeyIndex : 0;
+        totalKeys = Number(serverRes.totalKeys) || 1;
+        notice = serverRes.notice || '';
       }
 
       const now = new Date().toISOString();
@@ -1246,20 +1285,20 @@
       const assistantMessage = {
         id: `msg_a_${Date.now()}_${Math.random().toString(16).slice(2, 6)}`,
         role: 'model',
-        text: aiRes.text,
+        text: replyText,
         createdAt: new Date().toISOString(),
-        model: aiRes.model,
-        notice: aiRes.notice || '',
+        model: usedModel,
+        notice,
       };
       const savedHistory = saveChatHistoryLocal([...existing.messages, userMessage, assistantMessage]);
 
       return {
         ok: true,
-        reply: aiRes.text,
-        model: aiRes.model,
-        usedKeyIndex: aiRes.usedKeyIndex,
-        totalKeys: aiRes.totalKeys,
-        notice: aiRes.notice || '',
+        reply: replyText,
+        model: usedModel,
+        usedKeyIndex,
+        totalKeys,
+        notice,
         userMessage,
         assistantMessage,
         history: savedHistory,
@@ -1267,7 +1306,7 @@
       };
     }
 
-    // 9. Gemini AI endpoints (injects visitor's own Gemini keys from localStorage)
+    // 9. Gemini AI endpoints (injects visitor's own Gemini keys from localStorage, or uses shared Vercel server key)
     if (pathname === '/api/ai/test' && method === 'POST') {
       const secrets = getSecretsRaw();
       const settings = getSettingsRaw();
@@ -1276,6 +1315,14 @@
       );
       const keysToTest = customKeys.length ? customKeys : secrets.geminiApiKeys;
       const startIdx = customKeys.length ? 0 : secrets.activeGeminiKeyIndex;
+
+      if (!keysToTest.length) {
+        return networkFetchJson('/api/ai/test', {
+          method: 'POST',
+          timeoutMs: 25000,
+          body: JSON.stringify({ preferredModel: settings.preferredModel || '' }),
+        });
+      }
 
       const aiRes = await callGeminiDirectWithRotation({
         apiKeys: keysToTest,
@@ -1330,7 +1377,7 @@
           webStateless: true,
         }),
       });
-      if (Number.isInteger(res?.usedKeyIndex) && res.usedKeyIndex !== secrets.activeGeminiKeyIndex) {
+      if (secrets.geminiApiKeys.length > 0 && Number.isInteger(res?.usedKeyIndex) && res.usedKeyIndex !== secrets.activeGeminiKeyIndex) {
         saveSecretsRaw({ activeGeminiKeyIndex: res.usedKeyIndex });
       }
       return res;
@@ -1353,7 +1400,7 @@
           webStateless: true,
         }),
       });
-      if (Number.isInteger(res?.usedKeyIndex) && res.usedKeyIndex !== secrets.activeGeminiKeyIndex) {
+      if (secrets.geminiApiKeys.length > 0 && Number.isInteger(res?.usedKeyIndex) && res.usedKeyIndex !== secrets.activeGeminiKeyIndex) {
         saveSecretsRaw({ activeGeminiKeyIndex: res.usedKeyIndex });
       }
       return res;
@@ -1412,7 +1459,7 @@
           webStateless: true,
         }),
       });
-      if (Number.isInteger(res?.aiSummary?.usedKeyIndex) && res.aiSummary.usedKeyIndex !== secrets.activeGeminiKeyIndex) {
+      if (secrets.geminiApiKeys.length > 0 && Number.isInteger(res?.aiSummary?.usedKeyIndex) && res.aiSummary.usedKeyIndex !== secrets.activeGeminiKeyIndex) {
         saveSecretsRaw({ activeGeminiKeyIndex: res.aiSummary.usedKeyIndex });
       }
       if (res?.aiSummary) {
@@ -1457,7 +1504,7 @@
 
   function exportBackup() {
     const payload = {
-      app: 'TFT FLEX',
+      app: 'TFT RACE',
       version: 1,
       exportedAt: new Date().toISOString(),
       data: {
@@ -1496,10 +1543,26 @@
     return true;
   }
 
-  window.TFT_WEB_ADAPTER = {
+  const adapter = {
     isWebMode: IS_WEB_MODE,
+    hasServerGeminiKey: false,
+    apiOrigin: IS_VERCEL_HOST ? window.location.origin : VERCEL_API_ORIGIN,
     handleApiJson,
     exportBackup,
     importBackup,
   };
+
+  if (IS_WEB_MODE && typeof fetch === 'function') {
+    fetch(resolveRemoteApiUrl('/api/health'))
+      .then((r) => (r.ok ? r.json() : null))
+      .then((info) => {
+        if (info && info.serverHasGeminiKey) {
+          adapter.hasServerGeminiKey = true;
+          if (window.TFT_HUB?.chat?.syncUi) window.TFT_HUB.chat.syncUi();
+        }
+      })
+      .catch(() => {});
+  }
+
+  window.TFT_WEB_ADAPTER = adapter;
 })();
