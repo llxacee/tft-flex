@@ -1,0 +1,13 @@
+# Bo qua du lieu lon va thu muc khong can thiet de tiet kiem quota
+public/fallback-data/
+data/
+graphify-out/
+.agents/
+node_modules/
+release/
+package-lock.json
+secrets.json
+.env*
+*.exe
+*.zip
+*.log
