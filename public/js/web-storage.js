@@ -35,6 +35,7 @@
     secrets: PREFIX + 'secrets',
     chatHistory: PREFIX + 'chat_history',
     patchAi: PREFIX + 'patch_ai',
+    challengerTrack: PREFIX + 'challenger_track',
   };
 
   const DEFAULT_ERROR_TAGS = [
@@ -1173,6 +1174,197 @@
         cooldownTriggered,
         settings: buildPublicSettings(),
       };
+    }
+
+    // 8a. Challenger Radar & Watchlist (Web reads /fallback-data/challenger-track.json + localStorage overrides)
+    if (pathname === '/api/challenger/state' && method === 'GET') {
+      const secrets = getSecretsRaw();
+      const localTrack = readStore(KEYS.challengerTrack, {}) || {};
+      let fallback = { updatedAt: null, patch: '', radarByRegion: {}, watchlist: [] };
+      try {
+        fallback = await fetchStaticFallback('challenger-track.json');
+      } catch {}
+
+      const deletedSet = new Set(Array.isArray(localTrack.deletedIds) ? localTrack.deletedIds : []);
+      const customList = Array.isArray(localTrack.watchlist) ? localTrack.watchlist : [];
+      const mergedMap = new Map();
+      for (const p of Array.isArray(fallback.watchlist) ? fallback.watchlist : []) {
+        if (p?.id && !deletedSet.has(p.id)) mergedMap.set(p.id, p);
+      }
+      for (const p of customList) {
+        if (p?.id) mergedMap.set(p.id, p);
+      }
+
+      const hasRiotKey = Boolean(secrets.riotApiKey);
+      const keyStatus = !hasRiotKey
+        ? {
+            status: 'missing',
+            message: 'Chế độ Web đang xem dữ liệu snapshot. Dán Riot Key cá nhân nếu muốn tự cập nhật Watchlist.',
+            lastCheckedAt: null,
+            retryAfterSec: 0,
+          }
+        : localTrack.keyStatus || {
+            status: 'unknown',
+            message: 'Đã lưu Riot Key trên trình duyệt. Bấm Lưu & Kiểm tra để xác thực.',
+            lastCheckedAt: null,
+            retryAfterSec: 0,
+          };
+
+      return {
+        ok: true,
+        isWebFallback: true,
+        updatedAt: fallback.updatedAt || null,
+        patch: fallback.patch || '',
+        radarByRegion: fallback.radarByRegion || {},
+        watchlist: Array.from(mergedMap.values()),
+        cachedMatchCount: 0,
+        hasRiotKey,
+        maskedRiotKey: maskApiKey(secrets.riotApiKey),
+        keyStatus,
+        scanJob: { running: false, progress: null },
+      };
+    }
+
+    if (pathname === '/api/challenger/status' && method === 'GET') {
+      const localTrack = readStore(KEYS.challengerTrack, {}) || {};
+      return {
+        ok: true,
+        scanJob: { running: false, progress: null },
+        keyStatus: localTrack.keyStatus || { status: 'unknown', message: '', lastCheckedAt: null, retryAfterSec: 0 },
+        cachedMatchCount: 0,
+      };
+    }
+
+    if (pathname === '/api/challenger/key' && method === 'POST') {
+      const secrets = getSecretsRaw();
+      const settings = getSettingsRaw();
+      const apiKey =
+        typeof body.riotApiKey === 'string' ? body.riotApiKey.trim() : secrets.riotApiKey;
+      if (typeof body.riotApiKey === 'string') {
+        saveSecretsRaw({ riotApiKey: apiKey });
+      }
+      const res = await networkFetchJson('/api/challenger/key', {
+        method: 'POST',
+        timeoutMs: 15000,
+        body: JSON.stringify({
+          riotApiKey: apiKey,
+          region: body.region || settings.riotRegion || 'VN2',
+          webStateless: true,
+        }),
+      });
+      const localTrack = readStore(KEYS.challengerTrack, {}) || {};
+      if (res?.keyStatus) {
+        localTrack.keyStatus = res.keyStatus;
+        writeStore(KEYS.challengerTrack, localTrack);
+      }
+      const updatedSecrets = getSecretsRaw();
+      return {
+        ok: Boolean(res?.ok),
+        keyStatus: res?.keyStatus,
+        hasRiotKey: Boolean(updatedSecrets.riotApiKey),
+        maskedRiotKey: maskApiKey(updatedSecrets.riotApiKey),
+        settings: buildPublicSettings(),
+      };
+    }
+
+    if (pathname === '/api/challenger/radar/scan' && method === 'POST') {
+      throw new Error(
+        'Quét Radar toàn BXH Thách Đấu (60-90 giây) chỉ chạy trên bản Desktop do giới hạn timeout của máy chủ Web. Bản Web hiện tự động hiển thị snapshot mới nhất từ Desktop!'
+      );
+    }
+
+    if (
+      (pathname === '/api/challenger/watchlist/add' || pathname === '/api/challenger/watchlist/sync') &&
+      method === 'POST'
+    ) {
+      const secrets = getSecretsRaw();
+      const settings = getSettingsRaw();
+      const apiKey =
+        typeof body.riotApiKey === 'string' && body.riotApiKey.trim()
+          ? body.riotApiKey.trim()
+          : secrets.riotApiKey;
+      if (!apiKey) {
+        throw new Error('Bạn chưa nhập mã kết nối Riot (RGAPI-...).');
+      }
+      if (typeof body.riotApiKey === 'string' && body.riotApiKey.trim()) {
+        saveSecretsRaw({ riotApiKey: apiKey });
+      }
+      const comps = await getMergedComps(networkFetchJson).catch(() => []);
+      const compactComps = comps.map((c) => ({
+        id: c.id,
+        name: c.name,
+        carries: c.carries,
+        board: c.board,
+      }));
+
+      const localTrack = readStore(KEYS.challengerTrack, {}) || {};
+      const customList = Array.isArray(localTrack.watchlist) ? [...localTrack.watchlist] : [];
+      const deletedSet = new Set(Array.isArray(localTrack.deletedIds) ? localTrack.deletedIds : []);
+
+      const targets = body.syncAll
+        ? customList.map((p) => ({ riotId: p.riotId, region: p.region || 'VN2' }))
+        : [{ riotId: body.riotId, region: body.region || settings.riotRegion || 'VN2' }];
+
+      let lastRes = null;
+      for (const t of targets) {
+        if (!t.riotId) continue;
+        const res = await networkFetchJson('/api/challenger/watchlist/add', {
+          method: 'POST',
+          timeoutMs: 45000,
+          body: JSON.stringify({
+            riotApiKey: apiKey,
+            riotId: t.riotId,
+            region: t.region,
+            count: Math.min(12, Number(body.count) || 10),
+            comps: compactComps,
+            webStateless: true,
+          }),
+        });
+        if (res?.player) {
+          const idx = customList.findIndex((w) => w.id === res.player.id || w.puuid === res.player.puuid);
+          if (idx >= 0) customList[idx] = res.player;
+          else customList.unshift(res.player);
+          deletedSet.delete(res.player.id);
+        }
+        lastRes = res;
+      }
+
+      localTrack.watchlist = customList;
+      localTrack.deletedIds = Array.from(deletedSet);
+      localTrack.keyStatus = {
+        status: 'valid',
+        message: 'Riot API Key đang hoạt động tốt.',
+        lastCheckedAt: new Date().toISOString(),
+        retryAfterSec: 0,
+      };
+      writeStore(KEYS.challengerTrack, localTrack);
+
+      const refreshedState = await handleApiJson('/api/challenger/state', { method: 'GET' }, networkFetchJson);
+      return {
+        ok: true,
+        player: lastRes?.player || null,
+        watchlist: refreshedState.watchlist,
+        keyStatus: localTrack.keyStatus,
+      };
+    }
+
+    if (pathname.startsWith('/api/challenger/watchlist/') && method === 'DELETE') {
+      const rawId = pathname.slice('/api/challenger/watchlist/'.length);
+      let targetId = rawId;
+      try {
+        targetId = decodeURIComponent(rawId);
+      } catch {}
+      const localTrack = readStore(KEYS.challengerTrack, {}) || {};
+      const customList = Array.isArray(localTrack.watchlist) ? localTrack.watchlist : [];
+      const deletedIds = new Set(Array.isArray(localTrack.deletedIds) ? localTrack.deletedIds : []);
+      localTrack.watchlist = customList.filter(
+        (w) => w.id !== targetId && w.puuid !== targetId && w.riotId !== targetId
+      );
+      if (targetId) deletedIds.add(targetId);
+      localTrack.deletedIds = Array.from(deletedIds);
+      writeStore(KEYS.challengerTrack, localTrack);
+      const refreshedState = await handleApiJson('/api/challenger/state', { method: 'GET' }, networkFetchJson);
+      return { ok: true, removed: true, watchlist: refreshedState.watchlist };
     }
 
     // 8b. Gemini AI Chat Coach (runs directly in browser with key rotation & persistent local history)

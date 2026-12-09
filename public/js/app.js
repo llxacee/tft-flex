@@ -639,7 +639,7 @@ async function unpinRule(idx) {
 
 const NAV_TAB_GROUPS = {
   trongtran: ['chotbai', 'roll', 'giaitoche'],
-  giaoan: ['meta', 'tier', 'phienban'],
+  giaoan: ['meta', 'tier', 'thachdau', 'phienban'],
   tracuu: ['tuong', 'thongke'],
   mobang: ['chongngu'],
 };
@@ -1314,6 +1314,9 @@ async function bootstrap() {
       updateSettingsUi();
       if (window.TFT_HUB.state.activeTab === 'chongngu' && window.TFT_HUB.tabs.chongngu?.render) {
         window.TFT_HUB.tabs.chongngu.render();
+      }
+      if (window.TFT_HUB.state.activeTab === 'thachdau' && window.TFT_HUB.tabs.thachdau?.render) {
+        window.TFT_HUB.tabs.thachdau.render();
       }
       showToast('Đã lưu thông tin tài khoản Riot!', 'good');
     } catch (err) {

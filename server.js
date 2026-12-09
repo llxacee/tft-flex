@@ -16,6 +16,16 @@ const unitStats = require('./lib/unitStats');
 const qrSvg = require('./lib/qrSvg');
 const patchAnalysis = require('./lib/patchAnalysis');
 const appUpdater = require('./lib/appUpdater');
+const challengerTrack = require('./lib/challengerTrack');
+
+const challengerScanJob = {
+  running: false,
+  region: '',
+  progress: null,
+  lastError: '',
+  startedAt: null,
+  finishedAt: null,
+};
 
 const PORT = Number(process.env.PORT) || 3847;
 const HOST = '0.0.0.0';
@@ -1219,6 +1229,284 @@ async function handleApi(req, res, parsedUrl) {
     } catch (err) {
       return sendJson(res, 400, { error: err.message });
     }
+  }
+
+  // Challenger Radar & Watchlist Tracking
+  if (pathname === '/api/challenger/state' && method === 'GET') {
+    const track = storage.getChallengerTrack();
+    const matchCache = storage.getMatchCache();
+    const secrets = storage.getSecrets();
+    const hasRiotKey = Boolean(secrets.riotApiKey && secrets.riotApiKey.trim());
+    const keyStatus = !hasRiotKey
+      ? {
+          status: 'missing',
+          message: 'Chưa nhập mã kết nối Riot (RGAPI-...).',
+          lastCheckedAt: track.keyStatus?.lastCheckedAt || null,
+          retryAfterSec: 0,
+        }
+      : track.keyStatus;
+    return sendJson(res, 200, {
+      ok: true,
+      updatedAt: track.updatedAt,
+      patch: track.patch || storage.getGameData()?.patch || '',
+      radarByRegion: track.radarByRegion || {},
+      watchlist: track.watchlist || [],
+      cachedMatchCount: Object.keys(matchCache.matches || {}).length,
+      hasRiotKey,
+      maskedRiotKey: storage.maskApiKey(secrets.riotApiKey),
+      keyStatus,
+      scanJob: { ...challengerScanJob },
+    });
+  }
+
+  if (pathname === '/api/challenger/status' && method === 'GET') {
+    const track = storage.getChallengerTrack();
+    const matchCache = storage.getMatchCache();
+    return sendJson(res, 200, {
+      ok: true,
+      scanJob: { ...challengerScanJob },
+      keyStatus: track.keyStatus,
+      cachedMatchCount: Object.keys(matchCache.matches || {}).length,
+    });
+  }
+
+  if (pathname === '/api/challenger/key' && method === 'POST') {
+    const body = await readBody(req);
+    const settings = storage.getSettings();
+    const region = challengerTrack.normalizeRegion(body.region || settings.riotRegion || 'VN2');
+    let apiKey = '';
+    if (typeof body.riotApiKey === 'string') {
+      apiKey = body.riotApiKey.trim();
+      if (!body.webStateless) {
+        storage.saveSecrets({ riotApiKey: apiKey });
+      }
+    } else {
+      apiKey = storage.getSecrets().riotApiKey;
+    }
+
+    const keyStatus = await riotApi.checkRiotKeyStatus({ apiKey, region });
+    if (!body.webStateless) {
+      const track = storage.getChallengerTrack();
+      track.keyStatus = {
+        status: keyStatus.status,
+        message: keyStatus.message,
+        lastCheckedAt: keyStatus.checkedAt,
+        retryAfterSec: keyStatus.retryAfterSec || 0,
+      };
+      storage.saveChallengerTrack(track);
+    }
+
+    const updatedSecrets = storage.getSecrets();
+    const updatedSettings = storage.getSettings();
+    return sendJson(res, 200, {
+      ok: keyStatus.ok,
+      keyStatus,
+      hasRiotKey: Boolean(updatedSecrets.riotApiKey),
+      maskedRiotKey: storage.maskApiKey(updatedSecrets.riotApiKey),
+      settings: buildPublicSettingsResponse(updatedSettings, updatedSecrets),
+    });
+  }
+
+  if (pathname === '/api/challenger/radar/scan' && method === 'POST') {
+    const body = await readBody(req);
+    if (challengerScanJob.running) {
+      return sendJson(res, 409, {
+        ok: false,
+        error: 'Đang có tiến trình quét Radar đang chạy, vui lòng đợi hoàn tất.',
+        scanJob: { ...challengerScanJob },
+      });
+    }
+
+    const secrets = storage.getSecrets();
+    const settings = storage.getSettings();
+    const region = challengerTrack.normalizeRegion(body.region || settings.riotRegion || 'VN2');
+    const apiKey =
+      typeof body.riotApiKey === 'string' && body.riotApiKey.trim()
+        ? body.riotApiKey.trim()
+        : secrets.riotApiKey;
+
+    if (!apiKey) {
+      return sendJson(res, 400, {
+        ok: false,
+        code: 'missing_key',
+        error: 'Bạn chưa nhập mã kết nối Riot (RGAPI-...).',
+      });
+    }
+
+    if (typeof body.riotApiKey === 'string' && body.riotApiKey.trim() && !body.webStateless) {
+      storage.saveSecrets({ riotApiKey: apiKey });
+    }
+
+    const gameData = storage.getGameData();
+    const comps = storage.getComps();
+    const topCount = Number(body.topCount) || 15;
+    const windowHours = Number(body.windowHours) || 48;
+    const matchesPerPlayer = Number(body.matchesPerPlayer) || 6;
+
+    const runScan = async () => {
+      challengerScanJob.running = true;
+      challengerScanJob.region = region;
+      challengerScanJob.lastError = '';
+      challengerScanJob.startedAt = new Date().toISOString();
+      challengerScanJob.finishedAt = null;
+      challengerScanJob.progress = {
+        region,
+        stage: 'starting',
+        message: `Đang chuẩn bị quét Top ${topCount} (${region})...`,
+        done: 0,
+        total: topCount,
+        apiCalls: 0,
+        cachedHits: 0,
+      };
+      try {
+        const result = await challengerTrack.scanChallengerRadar({
+          apiKey,
+          region,
+          topCount,
+          windowHours,
+          matchesPerPlayer,
+          gameData,
+          comps,
+          onProgress: (prog) => {
+            challengerScanJob.progress = prog;
+          },
+        });
+        challengerScanJob.finishedAt = new Date().toISOString();
+        return result;
+      } catch (err) {
+        challengerScanJob.lastError = err?.message || 'Lỗi quét Radar Thách Đấu.';
+        challengerScanJob.finishedAt = new Date().toISOString();
+        throw err;
+      } finally {
+        challengerScanJob.running = false;
+      }
+    };
+
+    if (body.wait === true) {
+      try {
+        const result = await runScan();
+        return sendJson(res, 200, result);
+      } catch (err) {
+        return sendJson(res, err?.status === 401 || err?.status === 403 ? 401 : err?.status === 429 ? 429 : 400, {
+          ok: false,
+          code: err?.code || 'scan_error',
+          error: err?.message || 'Không thể quét Radar Thách Đấu.',
+        });
+      }
+    }
+
+    runScan().catch((err) => {
+      console.warn('[Challenger Radar] Scan stopped:', err?.message || err);
+    });
+    return sendJson(res, 202, {
+      ok: true,
+      async: true,
+      scanJob: { ...challengerScanJob },
+    });
+  }
+
+  if (pathname === '/api/challenger/watchlist/add' && method === 'POST') {
+    const body = await readBody(req);
+    const secrets = storage.getSecrets();
+    const settings = storage.getSettings();
+    const riotId = String(body.riotId || '').trim();
+    const region = challengerTrack.normalizeRegion(body.region || settings.riotRegion || 'VN2');
+    const count = Number(body.count) || 15;
+    const apiKey =
+      typeof body.riotApiKey === 'string' && body.riotApiKey.trim()
+        ? body.riotApiKey.trim()
+        : secrets.riotApiKey;
+
+    if (!apiKey) {
+      return sendJson(res, 400, { ok: false, code: 'missing_key', error: 'Bạn chưa nhập mã kết nối Riot (RGAPI-...).' });
+    }
+    if (!riotId) {
+      return sendJson(res, 400, { ok: false, error: 'Vui lòng nhập Riot ID dạng TênInGame#Tag.' });
+    }
+    if (typeof body.riotApiKey === 'string' && body.riotApiKey.trim() && !body.webStateless) {
+      storage.saveSecrets({ riotApiKey: apiKey });
+    }
+
+    const gameData = storage.getGameData();
+    const comps = storage.getComps();
+    try {
+      const result = await challengerTrack.syncWatchlistPlayer({
+        apiKey,
+        riotId,
+        region,
+        count,
+        gameData,
+        comps,
+      });
+      return sendJson(res, 200, result);
+    } catch (err) {
+      const st = err?.status === 401 || err?.status === 403 ? 401 : err?.status === 429 ? 429 : 400;
+      return sendJson(res, st, {
+        ok: false,
+        code: err?.code || 'watchlist_error',
+        error: err?.message || 'Không thể thêm tuyển thủ vào Watchlist.',
+        keyStatus: storage.getChallengerTrack().keyStatus,
+      });
+    }
+  }
+
+  if (pathname === '/api/challenger/watchlist/sync' && method === 'POST') {
+    const body = await readBody(req);
+    const secrets = storage.getSecrets();
+    const settings = storage.getSettings();
+    const apiKey =
+      typeof body.riotApiKey === 'string' && body.riotApiKey.trim()
+        ? body.riotApiKey.trim()
+        : secrets.riotApiKey;
+
+    if (!apiKey) {
+      return sendJson(res, 400, { ok: false, code: 'missing_key', error: 'Bạn chưa nhập mã kết nối Riot (RGAPI-...).' });
+    }
+    if (typeof body.riotApiKey === 'string' && body.riotApiKey.trim() && !body.webStateless) {
+      storage.saveSecrets({ riotApiKey: apiKey });
+    }
+
+    const gameData = storage.getGameData();
+    const comps = storage.getComps();
+    const count = Number(body.count) || 15;
+    try {
+      if (body.syncAll) {
+        const result = await challengerTrack.syncAllWatchlist({ apiKey, count, gameData, comps });
+        return sendJson(res, 200, result);
+      }
+      const riotId = String(body.riotId || '').trim();
+      if (!riotId) {
+        return sendJson(res, 400, { ok: false, error: 'Thiếu Riot ID cần đồng bộ.' });
+      }
+      const region = challengerTrack.normalizeRegion(body.region || settings.riotRegion || 'VN2');
+      const result = await challengerTrack.syncWatchlistPlayer({
+        apiKey,
+        riotId,
+        region,
+        count,
+        gameData,
+        comps,
+      });
+      return sendJson(res, 200, result);
+    } catch (err) {
+      const st = err?.status === 401 || err?.status === 403 ? 401 : err?.status === 429 ? 429 : 400;
+      return sendJson(res, st, {
+        ok: false,
+        code: err?.code || 'watchlist_error',
+        error: err?.message || 'Không thể đồng bộ Watchlist.',
+        keyStatus: storage.getChallengerTrack().keyStatus,
+      });
+    }
+  }
+
+  if (pathname.startsWith('/api/challenger/watchlist/') && method === 'DELETE') {
+    const rawId = pathname.slice('/api/challenger/watchlist/'.length);
+    let targetId = rawId;
+    try {
+      targetId = decodeURIComponent(rawId);
+    } catch {}
+    const result = challengerTrack.removeWatchlistPlayer(targetId);
+    return sendJson(res, 200, result);
   }
 
   // Gemini AI Chat Coach (persistent independent history + key rotation)

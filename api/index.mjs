@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import cdragon from '../lib/cdragon.js';
 import metaSync from '../lib/metaSync.js';
 import itemStatsLib from '../lib/itemStats.js';
@@ -6,9 +8,26 @@ import patchAnalysis from '../lib/patchAnalysis.js';
 import traitSolver from '../lib/traitSolver.js';
 import gemini from '../lib/gemini.js';
 import riotApi from '../lib/riotApi.js';
+import challengerTrack from '../lib/challengerTrack.js';
 import sampleData from '../lib/sampleData.js';
 import qrSvg from '../lib/qrSvg.js';
 import storage from '../lib/storage.js';
+
+function readBundledChallengerFallback() {
+  const candidates = [
+    path.join(process.cwd(), 'public', 'fallback-data', 'challenger-track.json'),
+    path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', 'public', 'fallback-data', 'challenger-track.json'),
+  ];
+  for (const p of candidates) {
+    try {
+      if (fs.existsSync(p)) {
+        const raw = fs.readFileSync(p, 'utf8');
+        if (raw.trim()) return JSON.parse(raw);
+      }
+    } catch {}
+  }
+  return { updatedAt: null, patch: '', radarByRegion: {}, watchlist: [] };
+}
 
 const VERTEX_EXPRESS_BASE = 'https://aiplatform.googleapis.com/v1/publishers/google/models';
 const VERTEX_EXPRESS_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
@@ -666,6 +685,98 @@ export default async function handler(req, res) {
         );
       } catch (err) {
         return sendJson(res, { error: err.message }, 400, 0);
+      }
+    }
+
+    if (pathname === '/api/challenger/state' && method === 'GET') {
+      const snap = readBundledChallengerFallback();
+      return sendJson(
+        res,
+        {
+          ok: true,
+          ...snap,
+          cachedMatchCount: 0,
+          hasRiotKey: false,
+          maskedRiotKey: '',
+          keyStatus: { status: 'missing', message: 'Chế độ Web (dữ liệu snapshot).', lastCheckedAt: null, retryAfterSec: 0 },
+          scanJob: { running: false, progress: null },
+        },
+        200,
+        300
+      );
+    }
+
+    if (pathname === '/api/challenger/key' && method === 'POST') {
+      const body = await readJsonBody(req);
+      const apiKey = String(body.riotApiKey || '').trim();
+      const region = challengerTrack.normalizeRegion(body.region || 'VN2');
+      const keyStatus = await riotApi.checkRiotKeyStatus({ apiKey, region });
+      return sendJson(res, { ok: keyStatus.ok, keyStatus }, 200, 0);
+    }
+
+    if (pathname === '/api/challenger/watchlist/add' && method === 'POST') {
+      const body = await readJsonBody(req);
+      const apiKey = String(body.riotApiKey || '').trim();
+      const riotId = String(body.riotId || '').trim();
+      const region = challengerTrack.normalizeRegion(body.region || 'VN2');
+      const count = Math.min(15, Math.max(5, Number(body.count) || 10));
+      if (!apiKey) {
+        return sendJson(res, { ok: false, code: 'missing_key', error: 'Bạn chưa nhập mã kết nối Riot (RGAPI-...).' }, 400, 0);
+      }
+      if (!riotId) {
+        return sendJson(res, { ok: false, error: 'Vui lòng nhập Riot ID dạng TênInGame#Tag.' }, 400, 0);
+      }
+      const gameData = await ensureGameData(false);
+      const comps =
+        Array.isArray(body.comps) && body.comps.length
+          ? body.comps
+          : await ensureLiveMetaComps(false).catch(() => []);
+      try {
+        const result = await challengerTrack.syncWatchlistPlayer({
+          apiKey,
+          riotId,
+          region,
+          count,
+          gameData,
+          comps,
+        });
+        return sendJson(res, result, 200, 0);
+      } catch (err) {
+        const st = err?.status === 401 || err?.status === 403 ? 401 : err?.status === 429 ? 429 : 400;
+        return sendJson(res, { ok: false, code: err?.code || 'watchlist_error', error: err.message }, st, 0);
+      }
+    }
+
+    if (pathname === '/api/challenger/watchlist/sync' && method === 'POST') {
+      const body = await readJsonBody(req);
+      const apiKey = String(body.riotApiKey || '').trim();
+      const riotId = String(body.riotId || '').trim();
+      const region = challengerTrack.normalizeRegion(body.region || 'VN2');
+      const count = Math.min(15, Math.max(5, Number(body.count) || 10));
+      if (!apiKey) {
+        return sendJson(res, { ok: false, code: 'missing_key', error: 'Bạn chưa nhập mã kết nối Riot (RGAPI-...).' }, 400, 0);
+      }
+      if (!riotId) {
+        return sendJson(res, { ok: false, error: 'Thiếu Riot ID cần đồng bộ.' }, 400, 0);
+      }
+      const gameData = await ensureGameData(false);
+      const comps =
+        Array.isArray(body.comps) && body.comps.length
+          ? body.comps
+          : await ensureLiveMetaComps(false).catch(() => []);
+      try {
+        const result = await challengerTrack.syncWatchlistPlayer({
+          apiKey,
+          riotId,
+          region,
+          count,
+          gameData,
+          comps,
+        });
+        return sendJson(res, result, 200, 0);
+      } catch (err) {
+        const st = err?.status === 401 || err?.status === 403 ? 401 : err?.status === 429 ? 429 : 400;
+        return sendJson(res, { ok: false, code: err?.code || 'watchlist_error', error: err.message }, st, 0);
       }
     }
 
