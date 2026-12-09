@@ -130,9 +130,13 @@
           render();
           scheduleStatusPolling();
         } else {
+          const wasCancelled = Boolean(local.state.scanJob.cancelled || local.state.scanJob.progress?.stage === 'cancelled');
+          const lastErr = local.state.scanJob.lastError;
           await loadChallengerState(true);
-          if (local.state.scanJob.lastError) {
-            H().showToast(local.state.scanJob.lastError, 'danger');
+          if (lastErr) {
+            H().showToast(lastErr, 'danger');
+          } else if (wasCancelled) {
+            H().showToast('Đã dừng quét Radar. Các trận đã tải vẫn được lưu trong cache.', 'info');
           } else {
             H().showToast('Đã hoàn tất quét Radar Thách Đấu!', 'good');
           }
@@ -212,7 +216,7 @@
         ${
           isWeb
             ? `<div class="td-web-banner">
-                🌐 <strong>Chế độ Web (Vercel):</strong> Radar hiển thị dữ liệu snapshot mới nhất từ <code>challenger-track.json</code> ngay cả khi key cá nhân hết hạn. Bạn vẫn có thể dán Riot Key cá nhân ở trên để cập nhật riêng Watchlist tuyển thủ trên trình duyệt này.
+                🌐 <strong>Chế độ Web:</strong> Mặc định hiển thị dữ liệu snapshot mới nhất từ <code>challenger-track.json</code> ngay cả khi key hết hạn. Khi dán Riot API Key cá nhân ở trên, bạn có thể bấm <strong>Quét Radar Top BXH</strong> trực tiếp ngay trên trình duyệt (tự chia nhỏ lượt gọi + lưu cache trên máy).
               </div>`
             : ''
         }
@@ -298,9 +302,16 @@
         ${
           scanJob.running
             ? `<div class="td-progress-wrap">
-                <div class="flex-between" style="font-size:12.5px;margin-bottom:5px;">
+                <div class="flex-between" style="font-size:12.5px;margin-bottom:5px;gap:8px;flex-wrap:wrap;">
                   <span>${escapeHtml(prog.message || 'Đang đồng bộ dữ liệu từ Riot...')}</span>
-                  <span class="td-mono-chip">API: ${Number(prog.apiCalls || 0)} • Cache hit: ${Number(prog.cachedHits || 0)}</span>
+                  <div class="flex-row" style="gap:6px;">
+                    <span class="td-mono-chip">API: ${Number(prog.apiCalls || 0)} • Cache hit: ${Number(prog.cachedHits || 0)}</span>
+                    ${
+                      window.TFT_WEB_ADAPTER?.isWebMode || s.isWebFallback
+                        ? `<button id="btnStopRadarScan" type="button" class="btn-sm btn-danger" ${scanJob.cancelled ? 'disabled' : ''}>■ Dừng quét</button>`
+                        : ''
+                    }
+                  </div>
                 </div>
                 <div class="td-progress-track">
                   <div class="td-progress-fill" style="width:${pct}%"></div>
@@ -782,6 +793,22 @@
           }
         } catch (err) {
           H().showToast(err.message || 'Không thể bắt đầu quét Radar.', 'danger');
+          if (/chưa nhập mã/i.test(String(err?.message || ''))) {
+            root.querySelector('#tdRiotKeyInput')?.focus();
+          }
+        }
+      });
+    }
+
+    const stopBtn = root.querySelector('#btnStopRadarScan');
+    if (stopBtn) {
+      stopBtn.addEventListener('click', async () => {
+        stopBtn.disabled = true;
+        try {
+          const res = await H().apiJson('/api/challenger/radar/cancel', { method: 'POST' });
+          if (res?.scanJob) local.state.scanJob = res.scanJob;
+        } catch {
+          // Ignore safely if backend does not support cancel
         }
       });
     }

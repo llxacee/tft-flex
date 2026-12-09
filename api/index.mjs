@@ -13,10 +13,10 @@ import sampleData from '../lib/sampleData.js';
 import qrSvg from '../lib/qrSvg.js';
 import storage from '../lib/storage.js';
 
-function readBundledChallengerFallback() {
+function readBundledFallbackJson(filename, defaultValue) {
   const candidates = [
-    path.join(process.cwd(), 'public', 'fallback-data', 'challenger-track.json'),
-    path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', 'public', 'fallback-data', 'challenger-track.json'),
+    path.join(process.cwd(), 'public', 'fallback-data', filename),
+    path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', 'public', 'fallback-data', filename),
   ];
   for (const p of candidates) {
     try {
@@ -26,7 +26,16 @@ function readBundledChallengerFallback() {
       }
     } catch {}
   }
-  return { updatedAt: null, patch: '', radarByRegion: {}, watchlist: [] };
+  return defaultValue;
+}
+
+function readBundledChallengerFallback() {
+  return readBundledFallbackJson('challenger-track.json', {
+    updatedAt: null,
+    patch: '',
+    radarByRegion: {},
+    watchlist: [],
+  });
 }
 
 const VERTEX_EXPRESS_BASE = 'https://aiplatform.googleapis.com/v1/publishers/google/models';
@@ -150,7 +159,7 @@ function applyCorsHeaders(req, res) {
   const allowedOrigin = resolveAllowedOrigin(req.headers?.origin);
   res.setHeader('Access-Control-Allow-Origin', allowedOrigin);
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Riot-Api-Key');
   res.setHeader('Access-Control-Max-Age', '86400');
   res.setHeader('Vary', 'Origin');
 }
@@ -239,12 +248,15 @@ function sendJson(res, payload, status = 200, cdnCacheSeconds = 0) {
   res.status(status).send(JSON.stringify(payload));
 }
 
-async function readJsonBody(req) {
+async function readJsonBody(req, maxBytes = 5 * 1024 * 1024) {
   if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
     return req.body;
   }
   if (typeof req.body === 'string') {
     if (!req.body.trim()) return {};
+    if (Buffer.byteLength(req.body, 'utf8') > maxBytes) {
+      throw new Error('Dữ liệu gửi lên vượt quá giới hạn cho phép.');
+    }
     try {
       return JSON.parse(req.body);
     } catch {
@@ -252,8 +264,14 @@ async function readJsonBody(req) {
     }
   }
   const chunks = [];
+  let totalBytes = 0;
   for await (const chunk of req) {
-    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    totalBytes += buf.length;
+    if (totalBytes > maxBytes) {
+      throw new Error('Dữ liệu gửi lên vượt quá giới hạn cho phép.');
+    }
+    chunks.push(buf);
   }
   const raw = Buffer.concat(chunks).toString('utf8');
   if (!raw || !raw.trim()) return {};
@@ -262,6 +280,38 @@ async function readJsonBody(req) {
   } catch {
     throw new Error('Định dạng dữ liệu gửi lên không hợp lệ.');
   }
+}
+
+function extractRiotApiKey(req, body) {
+  const headerKey = req.headers?.['x-riot-api-key'];
+  if (typeof headerKey === 'string' && headerKey.trim()) return headerKey.trim();
+  if (typeof body?.riotApiKey === 'string' && body.riotApiKey.trim()) return body.riotApiKey.trim();
+  return '';
+}
+
+function sendRiotStepError(res, err, fallbackMsg) {
+  const isExpired = err?.code === 'key_expired' || err?.status === 401 || err?.status === 403;
+  const isRateLimit = err?.code === 'rate_limit' || err?.status === 429;
+  const isMissing = err?.code === 'missing_key';
+  const status = isExpired ? 401 : isRateLimit ? 429 : 400;
+  const code = isExpired
+    ? 'key_expired'
+    : isRateLimit
+      ? 'rate_limit'
+      : isMissing
+        ? 'missing_key'
+        : err?.code || 'riot_error';
+  return sendJson(
+    res,
+    {
+      ok: false,
+      code,
+      retryAfterSec: isRateLimit ? Number(err?.retryAfterSec) || 10 : 0,
+      error: err?.message || fallbackMsg,
+    },
+    status,
+    0
+  );
 }
 
 async function ensureGameData(force = false) {
@@ -281,10 +331,22 @@ async function ensureGameData(force = false) {
       }
     } catch {}
   }
-  const fresh = await cdragon.syncGameData();
-  memCache.gameData = fresh;
-  memCache.gameDataAt = Date.now();
-  return fresh;
+  try {
+    const fresh = await cdragon.syncGameData();
+    memCache.gameData = fresh;
+    memCache.gameDataAt = Date.now();
+    return fresh;
+  } catch (err) {
+    if (!force) {
+      const bundled = readBundledFallbackJson('game-data.json', null);
+      if (bundled?.synced) {
+        memCache.gameData = bundled;
+        memCache.gameDataAt = Date.now();
+        return bundled;
+      }
+    }
+    throw err;
+  }
 }
 
 async function ensureLiveMetaComps(force = false) {
@@ -708,10 +770,125 @@ export default async function handler(req, res) {
 
     if (pathname === '/api/challenger/key' && method === 'POST') {
       const body = await readJsonBody(req);
-      const apiKey = String(body.riotApiKey || '').trim();
+      const apiKey = extractRiotApiKey(req, body);
       const region = challengerTrack.normalizeRegion(body.region || 'VN2');
       const keyStatus = await riotApi.checkRiotKeyStatus({ apiKey, region });
       return sendJson(res, { ok: keyStatus.ok, keyStatus }, 200, 0);
+    }
+
+    if (pathname === '/api/challenger/radar/step-league' && method === 'POST') {
+      const body = await readJsonBody(req);
+      const apiKey = extractRiotApiKey(req, body);
+      if (!apiKey) {
+        return sendJson(res, { ok: false, code: 'missing_key', error: 'Bạn chưa nhập mã kết nối Riot (RGAPI-...).' }, 400, 0);
+      }
+      const region = challengerTrack.normalizeRegion(body.region || 'VN2');
+      const topCount = Math.min(20, Math.max(5, Number(body.topCount) || 15));
+      try {
+        const league = await riotApi.fetchChallengerLeague({ apiKey, region, limit: topCount });
+        return sendJson(
+          res,
+          {
+            ok: true,
+            region: league.region,
+            tier: league.tier,
+            entries: league.entries || [],
+          },
+          200,
+          0
+        );
+      } catch (err) {
+        return sendRiotStepError(res, err, 'Không thể lấy danh sách BXH Riot.');
+      }
+    }
+
+    if (pathname === '/api/challenger/radar/step-match-ids' && method === 'POST') {
+      const body = await readJsonBody(req);
+      const apiKey = extractRiotApiKey(req, body);
+      if (!apiKey) {
+        return sendJson(res, { ok: false, code: 'missing_key', error: 'Bạn chưa nhập mã kết nối Riot (RGAPI-...).' }, 400, 0);
+      }
+      const region = challengerTrack.normalizeRegion(body.region || 'VN2');
+      const puuids = (Array.isArray(body.puuids) ? body.puuids : [])
+        .map((p) => String(p || '').trim())
+        .filter(Boolean)
+        .slice(0, 3);
+      if (!puuids.length) {
+        return sendJson(res, { ok: true, matchIds: [], apiCalls: 0 }, 200, 0);
+      }
+      const matchesPerPlayer = Math.min(12, Math.max(3, Number(body.matchesPerPlayer) || 6));
+      const windowHours = Math.min(72, Math.max(12, Number(body.windowHours) || 48));
+      const startTimeSec = Math.floor((Date.now() - windowHours * 3600 * 1000) / 1000);
+      try {
+        const seen = new Set();
+        const matchIds = [];
+        let apiCalls = 0;
+        for (const puuid of puuids) {
+          const ids = await riotApi.fetchMatchIdsByPuuid({
+            apiKey,
+            puuid,
+            region,
+            count: matchesPerPlayer,
+            startTimeSec,
+          });
+          apiCalls += 1;
+          for (const id of ids) {
+            if (id && !seen.has(id)) {
+              seen.add(id);
+              matchIds.push(id);
+            }
+          }
+        }
+        return sendJson(res, { ok: true, matchIds, apiCalls }, 200, 0);
+      } catch (err) {
+        return sendRiotStepError(res, err, 'Không thể lấy danh sách trận từ Riot.');
+      }
+    }
+
+    if (pathname === '/api/challenger/radar/step-match-detail' && method === 'POST') {
+      const body = await readJsonBody(req);
+      const apiKey = extractRiotApiKey(req, body);
+      if (!apiKey) {
+        return sendJson(res, { ok: false, code: 'missing_key', error: 'Bạn chưa nhập mã kết nối Riot (RGAPI-...).' }, 400, 0);
+      }
+      const region = challengerTrack.normalizeRegion(body.region || 'VN2');
+      const matchId = String(body.matchId || '').trim();
+      if (!matchId) {
+        return sendJson(res, { ok: false, error: 'Thiếu matchId cần tải.' }, 400, 0);
+      }
+      try {
+        const raw = await riotApi.fetchMatchDetail({ apiKey, matchId, region });
+        const compact = challengerTrack.compactMatchDetail(raw, region);
+        return sendJson(res, { ok: true, match: compact }, 200, 0);
+      } catch (err) {
+        return sendRiotStepError(res, err, 'Không thể tải chi tiết trận từ Riot.');
+      }
+    }
+
+    if (pathname === '/api/challenger/radar/aggregate' && method === 'POST') {
+      const body = await readJsonBody(req, 5 * 1024 * 1024);
+      const region = challengerTrack.normalizeRegion(body.region || 'VN2');
+      const windowHours = Math.min(72, Math.max(12, Number(body.windowHours) || 48));
+      const topPlayers = Array.isArray(body.topPlayers) ? body.topPlayers : [];
+      const matches = Array.isArray(body.matches) ? body.matches : [];
+      const cachedHits = Number(body.cachedHits) || 0;
+      const apiCalls = Number(body.apiCalls) || 0;
+      const gameData = await ensureGameData(false);
+      const metaComps =
+        Array.isArray(body.comps) && body.comps.length
+          ? body.comps
+          : await ensureLiveMetaComps(false).catch(() => []);
+      const radar = challengerTrack.aggregateRadarMatches({
+        region,
+        windowHours,
+        topPlayers,
+        matches,
+        gameData,
+        metaComps,
+        cachedHits,
+        apiCalls,
+      });
+      return sendJson(res, { ok: true, radar }, 200, 0);
     }
 
     if (pathname === '/api/challenger/watchlist/add' && method === 'POST') {

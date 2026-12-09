@@ -704,6 +704,472 @@
     return options.body;
   }
 
+  // ==================== WEB CHUNKED RADAR SCANNER & INDEXEDDB CACHE ====================
+  const WEB_MATCH_DB_NAME = 'tft_flex_match_cache';
+  const WEB_MATCH_STORE = 'matches';
+  const WEB_MATCH_MAX_AGE_MS = 7 * 24 * 3600 * 1000;
+  const WEB_MATCH_MAX_ENTRIES = 400;
+  const memMatchCache = new Map();
+  let webMatchDbPromise = null;
+
+  function openWebMatchDb() {
+    if (typeof window === 'undefined' || !window.indexedDB) {
+      return Promise.resolve(null);
+    }
+    if (webMatchDbPromise) return webMatchDbPromise;
+    webMatchDbPromise = new Promise((resolve) => {
+      try {
+        const req = window.indexedDB.open(WEB_MATCH_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(WEB_MATCH_STORE)) {
+            db.createObjectStore(WEB_MATCH_STORE, { keyPath: 'matchId' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+    return webMatchDbPromise;
+  }
+
+  function isMatchCacheFresh(entry) {
+    if (!entry || !Array.isArray(entry.participants)) return false;
+    const ts = Number(entry.gameDatetime) || Number(entry.cachedAt) || 0;
+    if (!ts) return true;
+    return Date.now() - ts <= WEB_MATCH_MAX_AGE_MS;
+  }
+
+  async function getWebCachedMatch(matchId) {
+    if (!matchId) return null;
+    if (memMatchCache.has(matchId)) {
+      const m = memMatchCache.get(matchId);
+      if (isMatchCacheFresh(m)) return m;
+      memMatchCache.delete(matchId);
+    }
+    const db = await openWebMatchDb();
+    if (!db) return null;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(WEB_MATCH_STORE, 'readonly');
+        const req = tx.objectStore(WEB_MATCH_STORE).get(matchId);
+        req.onsuccess = () => {
+          const val = req.result || null;
+          if (val && isMatchCacheFresh(val)) {
+            memMatchCache.set(matchId, val);
+            resolve(val);
+          } else {
+            resolve(null);
+          }
+        };
+        req.onerror = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+  }
+
+  async function putWebCachedMatch(match) {
+    if (!match || !match.matchId) return;
+    const entry = { ...match, cachedAt: match.cachedAt || Date.now() };
+    memMatchCache.set(entry.matchId, entry);
+    if (memMatchCache.size > WEB_MATCH_MAX_ENTRIES) {
+      const oldestKey = memMatchCache.keys().next().value;
+      if (oldestKey) memMatchCache.delete(oldestKey);
+    }
+    const db = await openWebMatchDb();
+    if (!db) return;
+    await new Promise((resolve) => {
+      try {
+        const tx = db.transaction(WEB_MATCH_STORE, 'readwrite');
+        tx.objectStore(WEB_MATCH_STORE).put(entry);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch {
+        resolve();
+      }
+    });
+  }
+
+  async function pruneAndCountWebCachedMatches() {
+    const db = await openWebMatchDb();
+    if (!db) return memMatchCache.size;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(WEB_MATCH_STORE, 'readwrite');
+        const store = tx.objectStore(WEB_MATCH_STORE);
+        const req = store.getAll();
+        req.onsuccess = () => {
+          const all = Array.isArray(req.result) ? req.result : [];
+          const fresh = [];
+          for (const item of all) {
+            if (!isMatchCacheFresh(item)) {
+              if (item?.matchId) store.delete(item.matchId);
+            } else {
+              fresh.push(item);
+            }
+          }
+          if (fresh.length > WEB_MATCH_MAX_ENTRIES) {
+            fresh.sort(
+              (a, b) =>
+                (Number(b.gameDatetime) || Number(b.cachedAt) || 0) -
+                (Number(a.gameDatetime) || Number(a.cachedAt) || 0)
+            );
+            for (const extra of fresh.slice(WEB_MATCH_MAX_ENTRIES)) {
+              if (extra?.matchId) store.delete(extra.matchId);
+            }
+            resolve(WEB_MATCH_MAX_ENTRIES);
+          } else {
+            resolve(fresh.length);
+          }
+        };
+        req.onerror = () => resolve(memMatchCache.size);
+      } catch {
+        resolve(memMatchCache.size);
+      }
+    });
+  }
+
+  async function countWebCachedMatches() {
+    const db = await openWebMatchDb();
+    if (!db) return memMatchCache.size;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(WEB_MATCH_STORE, 'readonly');
+        const req = tx.objectStore(WEB_MATCH_STORE).count();
+        req.onsuccess = () => resolve(Number(req.result) || 0);
+        req.onerror = () => resolve(memMatchCache.size);
+      } catch {
+        resolve(memMatchCache.size);
+      }
+    });
+  }
+
+  const webRadarJob = {
+    running: false,
+    cancelled: false,
+    abortController: null,
+    region: '',
+    progress: null,
+    lastError: '',
+    startedAt: null,
+    finishedAt: null,
+    cachedCount: 0,
+  };
+
+  function sleepAbortable(ms, signal) {
+    if (ms <= 0) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      if (signal?.aborted) {
+        const abortErr = new Error('Đã dừng quét Radar.');
+        abortErr.name = 'AbortError';
+        return reject(abortErr);
+      }
+      const timer = setTimeout(() => {
+        if (signal) signal.removeEventListener('abort', onAbort);
+        resolve();
+      }, ms);
+      const onAbort = () => {
+        clearTimeout(timer);
+        const abortErr = new Error('Đã dừng quét Radar.');
+        abortErr.name = 'AbortError';
+        reject(abortErr);
+      };
+      if (signal) signal.addEventListener('abort', onAbort, { once: true });
+    });
+  }
+
+  async function callVercelRadarStep(pathname, payload, apiKey, signal, timeoutMs = 20000) {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const onParentAbort = () => controller?.abort();
+    if (signal && controller) {
+      if (signal.aborted) controller.abort();
+      else signal.addEventListener('abort', onParentAbort, { once: true });
+    }
+    const timer = controller && timeoutMs > 0 ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+      const res = await fetch(resolveRemoteApiUrl(pathname), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(apiKey ? { 'X-Riot-Api-Key': apiKey } : {}),
+        },
+        body: JSON.stringify(payload),
+        ...(controller ? { signal: controller.signal } : {}),
+      });
+      const text = await res.text().catch(() => '');
+      let data = {};
+      if (text) {
+        try {
+          data = JSON.parse(text);
+        } catch {
+          throw new Error('Phản hồi máy chủ không đúng định dạng.');
+        }
+      }
+      if (!res.ok) {
+        const err = new Error(data.error || data.message || `Lỗi máy chủ (${res.status})`);
+        err.status = res.status;
+        err.code = data.code || (res.status === 401 || res.status === 403 ? 'key_expired' : res.status === 429 ? 'rate_limit' : 'step_error');
+        err.retryAfterSec = Number(data.retryAfterSec) || (res.status === 429 ? 10 : 0);
+        throw err;
+      }
+      return data;
+    } catch (err) {
+      if (signal?.aborted || err?.name === 'AbortError') {
+        const abortErr = new Error(signal?.aborted ? 'Đã dừng quét Radar.' : 'Máy chủ phản hồi quá chậm.');
+        abortErr.name = signal?.aborted ? 'AbortError' : 'TimeoutError';
+        throw abortErr;
+      }
+      throw err;
+    } finally {
+      if (timer) clearTimeout(timer);
+      if (signal && controller) signal.removeEventListener('abort', onParentAbort);
+    }
+  }
+
+  async function callStepWithRateLimitRetry(fn, signal, updateMsg) {
+    let attempt = 0;
+    while (true) {
+      try {
+        return await fn();
+      } catch (err) {
+        if (signal?.aborted || err?.name === 'AbortError') throw err;
+        if (err?.code === 'rate_limit' || err?.status === 429) {
+          if (attempt >= 2) throw err;
+          attempt += 1;
+          const waitSec = Math.min(30, Math.max(2, Number(err?.retryAfterSec) || 10));
+          updateMsg(`Đang chạm giới hạn Riot (429), tự chờ ${waitSec}s rồi thử lại...`);
+          await sleepAbortable(waitSec * 1000, signal);
+          continue;
+        }
+        throw err;
+      }
+    }
+  }
+
+  function startWebChunkedRadarScan({ apiKey, region, topCount, windowHours, matchesPerPlayer, networkFetchJson }) {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const signal = controller ? controller.signal : null;
+    webRadarJob.running = true;
+    webRadarJob.cancelled = false;
+    webRadarJob.abortController = controller;
+    webRadarJob.region = region;
+    webRadarJob.lastError = '';
+    webRadarJob.startedAt = new Date().toISOString();
+    webRadarJob.finishedAt = null;
+    webRadarJob.progress = {
+      region,
+      stage: 'league',
+      message: `Đang lấy Top ${topCount} BXH (${region})...`,
+      done: 0,
+      total: topCount,
+      apiCalls: 0,
+      cachedHits: 0,
+    };
+
+    const setProgress = (patch) => {
+      webRadarJob.progress = { ...webRadarJob.progress, ...patch };
+    };
+
+    (async () => {
+      let apiCalls = 0;
+      let cachedHits = 0;
+      try {
+        const leagueRes = await callStepWithRateLimitRetry(
+          () =>
+            callVercelRadarStep(
+              '/api/challenger/radar/step-league',
+              { region, topCount },
+              apiKey,
+              signal,
+              20000
+            ),
+          signal,
+          (msg) => setProgress({ message: msg })
+        );
+        apiCalls += 1;
+        const topPlayers = Array.isArray(leagueRes?.entries) ? leagueRes.entries : [];
+        if (!topPlayers.length) {
+          throw new Error(`Không tìm thấy danh sách xếp hạng cao cho máy chủ ${region}.`);
+        }
+
+        await sleepAbortable(1300, signal);
+
+        const matchIdSet = new Set();
+        const BATCH_SIZE = 2;
+        for (let i = 0; i < topPlayers.length; i += BATCH_SIZE) {
+          if (webRadarJob.cancelled) throw Object.assign(new Error('Đã dừng quét Radar.'), { name: 'AbortError' });
+          const batch = topPlayers.slice(i, i + BATCH_SIZE);
+          setProgress({
+            stage: 'match_ids',
+            message: `Đang lấy danh sách trận (${Math.min(i + batch.length, topPlayers.length)}/${topPlayers.length})...`,
+            done: i,
+            total: topPlayers.length,
+            apiCalls,
+            cachedHits,
+          });
+          const idsRes = await callStepWithRateLimitRetry(
+            () =>
+              callVercelRadarStep(
+                '/api/challenger/radar/step-match-ids',
+                {
+                  region,
+                  puuids: batch.map((p) => p.puuid),
+                  matchesPerPlayer,
+                  windowHours,
+                },
+                apiKey,
+                signal,
+                20000
+              ),
+            signal,
+            (msg) => setProgress({ message: msg })
+          );
+          const batchCalls = Math.max(1, Number(idsRes?.apiCalls) || batch.length);
+          apiCalls += batchCalls;
+          for (const id of Array.isArray(idsRes?.matchIds) ? idsRes.matchIds : []) {
+            if (id) matchIdSet.add(id);
+          }
+          await sleepAbortable(1300 * Math.max(1, batchCalls), signal);
+        }
+
+        const uniqueMatchIds = Array.from(matchIdSet);
+        const collectedMatches = [];
+        for (let i = 0; i < uniqueMatchIds.length; i++) {
+          if (webRadarJob.cancelled) throw Object.assign(new Error('Đã dừng quét Radar.'), { name: 'AbortError' });
+          const matchId = uniqueMatchIds[i];
+          setProgress({
+            stage: 'matches',
+            message: `Đang tải & phân tích trận (${i + 1}/${uniqueMatchIds.length}, cache: ${cachedHits})...`,
+            done: i,
+            total: uniqueMatchIds.length,
+            apiCalls,
+            cachedHits,
+          });
+
+          let matchObj = await getWebCachedMatch(matchId);
+          if (matchObj) {
+            cachedHits += 1;
+            collectedMatches.push(matchObj);
+          } else {
+            const detailRes = await callStepWithRateLimitRetry(
+              () =>
+                callVercelRadarStep(
+                  '/api/challenger/radar/step-match-detail',
+                  { region, matchId },
+                  apiKey,
+                  signal,
+                  20000
+                ),
+              signal,
+              (msg) => setProgress({ message: msg })
+            );
+            apiCalls += 1;
+            if (detailRes?.match && Array.isArray(detailRes.match.participants)) {
+              matchObj = detailRes.match;
+              await putWebCachedMatch(matchObj);
+              collectedMatches.push(matchObj);
+              webRadarJob.cachedCount = Math.max(webRadarJob.cachedCount, memMatchCache.size);
+            }
+            if (i + 1 < uniqueMatchIds.length) {
+              await sleepAbortable(1300, signal);
+            }
+          }
+        }
+
+        if (webRadarJob.cancelled) throw Object.assign(new Error('Đã dừng quét Radar.'), { name: 'AbortError' });
+
+        setProgress({
+          stage: 'aggregate',
+          message: `Đang tổng hợp ${collectedMatches.length} trận đấu...`,
+          done: uniqueMatchIds.length,
+          total: uniqueMatchIds.length,
+          apiCalls,
+          cachedHits,
+        });
+
+        const comps = await getMergedComps(networkFetchJson).catch(() => []);
+        const compactComps = comps.map((c) => ({
+          id: c.id,
+          name: c.name,
+          carries: c.carries,
+          board: c.board,
+        }));
+
+        const aggRes = await callVercelRadarStep(
+          '/api/challenger/radar/aggregate',
+          {
+            region,
+            windowHours,
+            topPlayers,
+            matches: collectedMatches,
+            cachedHits,
+            apiCalls,
+            comps: compactComps,
+          },
+          '',
+          signal,
+          30000
+        );
+
+        const localTrack = readStore(KEYS.challengerTrack, {}) || {};
+        localTrack.radarByRegion = localTrack.radarByRegion && typeof localTrack.radarByRegion === 'object' ? localTrack.radarByRegion : {};
+        if (aggRes?.radar) {
+          localTrack.radarByRegion[region] = aggRes.radar;
+          localTrack.updatedAt = aggRes.radar.scannedAt || new Date().toISOString();
+        }
+        localTrack.keyStatus = {
+          status: 'valid',
+          message: 'Riot API Key đang hoạt động tốt.',
+          lastCheckedAt: new Date().toISOString(),
+          retryAfterSec: 0,
+        };
+        writeStore(KEYS.challengerTrack, localTrack);
+
+        webRadarJob.cachedCount = await pruneAndCountWebCachedMatches();
+        setProgress({
+          stage: 'done',
+          message: `Hoàn tất quét Top ${topPlayers.length} (${region}): ${collectedMatches.length} trận.`,
+          done: uniqueMatchIds.length,
+          total: uniqueMatchIds.length,
+          apiCalls,
+          cachedHits,
+        });
+      } catch (err) {
+        if (webRadarJob.cancelled || err?.name === 'AbortError') {
+          webRadarJob.lastError = '';
+          setProgress({
+            stage: 'cancelled',
+            message: 'Đã dừng quét Radar. Các trận đã tải đã được lưu trong cache.',
+            apiCalls,
+            cachedHits,
+          });
+        } else {
+          webRadarJob.lastError = err?.message || 'Không thể quét Radar Thách Đấu.';
+          if (err?.code === 'key_expired' || err?.status === 401 || err?.status === 403 || err?.code === 'rate_limit' || err?.status === 429) {
+            const localTrack = readStore(KEYS.challengerTrack, {}) || {};
+            localTrack.keyStatus = {
+              status: err?.code === 'rate_limit' || err?.status === 429 ? 'rate_limited' : 'expired',
+              message: webRadarJob.lastError,
+              lastCheckedAt: new Date().toISOString(),
+              retryAfterSec: Number(err?.retryAfterSec) || 0,
+            };
+            writeStore(KEYS.challengerTrack, localTrack);
+          }
+        }
+        try {
+          webRadarJob.cachedCount = await pruneAndCountWebCachedMatches();
+        } catch {}
+      } finally {
+        webRadarJob.running = false;
+        webRadarJob.abortController = null;
+        webRadarJob.finishedAt = new Date().toISOString();
+      }
+    })();
+  }
+
   async function handleApiJson(url, options = {}, rawNetworkFetchJson) {
     const networkFetchJson = (targetUrl, fetchOpts) =>
       rawNetworkFetchJson(resolveRemoteApiUrl(targetUrl), fetchOpts);
@@ -1176,7 +1642,8 @@
       };
     }
 
-    // 8a. Challenger Radar & Watchlist (Web reads /fallback-data/challenger-track.json + localStorage overrides)
+    // 8a. Challenger Radar & Watchlist (Web reads /fallback-data/challenger-track.json + localStorage + IndexedDB Chunked Scanner)
+    // IndexedDB helpers & Web Chunked Radar orchestrator are defined on window.TFT_WEB_ADAPTER helpers below.
     if (pathname === '/api/challenger/state' && method === 'GET') {
       const secrets = getSecretsRaw();
       const localTrack = readStore(KEYS.challengerTrack, {}) || {};
@@ -1184,6 +1651,21 @@
       try {
         fallback = await fetchStaticFallback('challenger-track.json');
       } catch {}
+
+      const mergedRadarByRegion = {};
+      const fbRadar = fallback.radarByRegion && typeof fallback.radarByRegion === 'object' ? fallback.radarByRegion : {};
+      const lcRadar = localTrack.radarByRegion && typeof localTrack.radarByRegion === 'object' ? localTrack.radarByRegion : {};
+      for (const reg of new Set([...Object.keys(fbRadar), ...Object.keys(lcRadar)])) {
+        const a = fbRadar[reg];
+        const b = lcRadar[reg];
+        if (a && b) {
+          const tsA = Date.parse(a.scannedAt || 0) || 0;
+          const tsB = Date.parse(b.scannedAt || 0) || 0;
+          mergedRadarByRegion[reg] = tsB >= tsA ? b : a;
+        } else {
+          mergedRadarByRegion[reg] = b || a;
+        }
+      }
 
       const deletedSet = new Set(Array.isArray(localTrack.deletedIds) ? localTrack.deletedIds : []);
       const customList = Array.isArray(localTrack.watchlist) ? localTrack.watchlist : [];
@@ -1195,11 +1677,18 @@
         if (p?.id) mergedMap.set(p.id, p);
       }
 
+      const cachedMatchCount = await countWebCachedMatches();
+      webRadarJob.cachedCount = cachedMatchCount;
+
+      const fbUpdatedTs = Date.parse(fallback.updatedAt || 0) || 0;
+      const lcUpdatedTs = Date.parse(localTrack.updatedAt || 0) || 0;
+      const latestUpdatedAt = lcUpdatedTs >= fbUpdatedTs ? (localTrack.updatedAt || fallback.updatedAt) : fallback.updatedAt;
+
       const hasRiotKey = Boolean(secrets.riotApiKey);
       const keyStatus = !hasRiotKey
         ? {
             status: 'missing',
-            message: 'Chế độ Web đang xem dữ liệu snapshot. Dán Riot Key cá nhân nếu muốn tự cập nhật Watchlist.',
+            message: 'Chế độ Web đang xem dữ liệu snapshot. Dán Riot Key cá nhân để quét Radar trực tiếp hoặc cập nhật Watchlist.',
             lastCheckedAt: null,
             retryAfterSec: 0,
           }
@@ -1213,15 +1702,21 @@
       return {
         ok: true,
         isWebFallback: true,
-        updatedAt: fallback.updatedAt || null,
+        updatedAt: latestUpdatedAt || null,
         patch: fallback.patch || '',
-        radarByRegion: fallback.radarByRegion || {},
+        radarByRegion: mergedRadarByRegion,
         watchlist: Array.from(mergedMap.values()),
-        cachedMatchCount: 0,
+        cachedMatchCount,
         hasRiotKey,
         maskedRiotKey: maskApiKey(secrets.riotApiKey),
         keyStatus,
-        scanJob: { running: false, progress: null },
+        scanJob: {
+          running: webRadarJob.running,
+          cancelled: webRadarJob.cancelled,
+          region: webRadarJob.region,
+          progress: webRadarJob.progress,
+          lastError: webRadarJob.lastError,
+        },
       };
     }
 
@@ -1229,9 +1724,15 @@
       const localTrack = readStore(KEYS.challengerTrack, {}) || {};
       return {
         ok: true,
-        scanJob: { running: false, progress: null },
+        scanJob: {
+          running: webRadarJob.running,
+          cancelled: webRadarJob.cancelled,
+          region: webRadarJob.region,
+          progress: webRadarJob.progress,
+          lastError: webRadarJob.lastError,
+        },
         keyStatus: localTrack.keyStatus || { status: 'unknown', message: '', lastCheckedAt: null, retryAfterSec: 0 },
-        cachedMatchCount: 0,
+        cachedMatchCount: webRadarJob.cachedCount,
       };
     }
 
@@ -1267,10 +1768,67 @@
       };
     }
 
+    if (pathname === '/api/challenger/radar/cancel' && method === 'POST') {
+      webRadarJob.cancelled = true;
+      if (webRadarJob.abortController) {
+        try {
+          webRadarJob.abortController.abort();
+        } catch {}
+      }
+      return {
+        ok: true,
+        cancelled: true,
+        scanJob: {
+          running: webRadarJob.running,
+          cancelled: true,
+          region: webRadarJob.region,
+          progress: webRadarJob.progress,
+          lastError: webRadarJob.lastError,
+        },
+      };
+    }
+
     if (pathname === '/api/challenger/radar/scan' && method === 'POST') {
-      throw new Error(
-        'Quét Radar toàn BXH Thách Đấu (60-90 giây) chỉ chạy trên bản Desktop do giới hạn timeout của máy chủ Web. Bản Web hiện tự động hiển thị snapshot mới nhất từ Desktop!'
-      );
+      if (webRadarJob.running) {
+        throw new Error('Đang có tiến trình quét Radar đang chạy, vui lòng đợi hoàn tất hoặc bấm Dừng quét.');
+      }
+      const secrets = getSecretsRaw();
+      const settings = getSettingsRaw();
+      const apiKey =
+        typeof body.riotApiKey === 'string' && body.riotApiKey.trim()
+          ? body.riotApiKey.trim()
+          : secrets.riotApiKey;
+      if (!apiKey) {
+        throw new Error('Bạn chưa nhập mã kết nối Riot (RGAPI-...). Hãy dán mã vào ô bên trên rồi bấm Lưu & Kiểm tra.');
+      }
+      if (typeof body.riotApiKey === 'string' && body.riotApiKey.trim()) {
+        saveSecretsRaw({ riotApiKey: apiKey });
+      }
+      const region = String(body.region || settings.riotRegion || 'VN2').trim().toUpperCase() || 'VN2';
+      const topCount = Math.min(20, Math.max(5, Number(body.topCount) || 15));
+      const windowHours = Math.min(72, Math.max(12, Number(body.windowHours) || 48));
+      const matchesPerPlayer = Math.min(12, Math.max(3, Number(body.matchesPerPlayer) || 6));
+
+      startWebChunkedRadarScan({
+        apiKey,
+        region,
+        topCount,
+        windowHours,
+        matchesPerPlayer,
+        networkFetchJson,
+      });
+
+      return {
+        ok: true,
+        async: true,
+        scanJob: {
+          running: webRadarJob.running,
+          cancelled: webRadarJob.cancelled,
+          region: webRadarJob.region,
+          progress: webRadarJob.progress,
+          lastError: webRadarJob.lastError,
+        },
+      };
     }
 
     if (

@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-09T03:37:11.146Z",
+  "updatedAt": "2026-12-09T03:48:19.149Z",
   "patch": "19.1",
   "radarByRegion": {
     "VN2": {
@@ -4636,6 +4636,3188 @@
     }
   },
   "watchlist": [
+    {
+      "id": "NA1:v0DXuVZuBIc_VS-pM7mqfll_1Mb4Dm6mZ4P2yjjIhDzoXdkLS_jJyDrnnk7zcc1WhtIq2MoEMYcxTA",
+      "region": "NA1",
+      "riotId": "Asta1#NNA1",
+      "puuid": "v0DXuVZuBIc_VS-pM7mqfll_1Mb4Dm6mZ4P2yjjIhDzoXdkLS_jJyDrnnk7zcc1WhtIq2MoEMYcxTA",
+      "rankText": "Cao Thủ • 101 LP",
+      "lp": 101,
+      "wins": 77,
+      "losses": 56,
+      "lastSyncedAt": "2026-12-09T03:48:19.149Z",
+      "stats": {
+        "games": 15,
+        "avp": 4.27,
+        "top4Rate": 53.3,
+        "winRate": 26.7,
+        "favoriteComps": [
+          {
+            "compId": "meta_academy_lli0lax4cx3j2wl",
+            "name": "JAXDD",
+            "count": 4,
+            "avp": 1.5,
+            "top4Rate": 100
+          },
+          {
+            "compId": "meta_academy_if68z1xlxcjte49",
+            "name": "Backstage Access",
+            "count": 2,
+            "avp": 4,
+            "top4Rate": 50
+          },
+          {
+            "compId": "meta_academy_cvk3b223c2gx8ac",
+            "name": "Renegade Reroll",
+            "count": 2,
+            "avp": 7,
+            "top4Rate": 0
+          },
+          {
+            "compId": "meta_academy_1b3zdi8e7eo0f70",
+            "name": "Goth Vladdies",
+            "count": 2,
+            "avp": 8,
+            "top4Rate": 0
+          }
+        ]
+      },
+      "recentMatches": [
+        {
+          "matchId": "NA1_5695003333",
+          "gameDatetime": "2026-12-09T02:59:29.687Z",
+          "queueId": 1100,
+          "mode": "Rank",
+          "placement": 1,
+          "level": 9,
+          "lastRound": 35,
+          "lastRoundLabel": "6-3",
+          "compId": "meta_academy_if68z1xlxcjte49",
+          "compName": "Backstage Access",
+          "traits": [
+            {
+              "apiName": "DA_RnB19",
+              "name": "R&B",
+              "numUnits": 2,
+              "tierCurrent": 2,
+              "style": 4,
+              "tierKey": "prismatic",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_RnB19.png"
+            },
+            {
+              "apiName": "DA_Rell19_UniqueTrait",
+              "name": "Phối Nhịp",
+              "numUnits": 1,
+              "tierCurrent": 1,
+              "style": 3,
+              "tierKey": "gold",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Rell19_UniqueTrait.png"
+            },
+            {
+              "apiName": "DA_Alistar19_UniqueTrait",
+              "name": "Đồng Quê",
+              "numUnits": 1,
+              "tierCurrent": 1,
+              "style": 3,
+              "tierKey": "gold",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Alistar19_UniqueTrait.png"
+            },
+            {
+              "apiName": "DA_DemonVision19",
+              "name": "Rock",
+              "numUnits": 3,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_DemonVision19.png"
+            },
+            {
+              "apiName": "DA_Arcanist19",
+              "name": "Pháp Sư",
+              "numUnits": 2,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Arcanist19.png"
+            }
+          ],
+          "augments": [],
+          "units": [
+            {
+              "characterId": "DA_Pyke19",
+              "apiName": "DA_Pyke19",
+              "name": "Pyke",
+              "cost": 5,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Pyke19.png",
+              "items": [
+                {
+                  "apiName": "DA_ThiefsGloves",
+                  "name": "Găng Đạo Tặc",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_ThiefsGloves.png"
+                },
+                {
+                  "apiName": "DA_NashorsTooth",
+                  "name": "Nanh Nashor",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_NashorsTooth.png"
+                },
+                {
+                  "apiName": "DA_HandOfJustice",
+                  "name": "Bàn Tay Công Lý",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_HandOfJustice.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Alistar19",
+              "apiName": "DA_Alistar19",
+              "name": "Alistar",
+              "cost": 4,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Alistar19.png",
+              "items": [
+                {
+                  "apiName": "DA_WarmogsArmor",
+                  "name": "Giáp Máu Warmog",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_WarmogsArmor.png"
+                },
+                {
+                  "apiName": "DA_ProtectorsVow",
+                  "name": "Lời Thề Hộ Vệ",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_ProtectorsVow.png"
+                },
+                {
+                  "apiName": "DA_ProtectorsVow",
+                  "name": "Lời Thề Hộ Vệ",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_ProtectorsVow.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Locke19",
+              "apiName": "DA_Locke19",
+              "name": "Locke",
+              "cost": 4,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Locke19.png",
+              "items": [
+                {
+                  "apiName": "DA_ThiefsGloves",
+                  "name": "Găng Đạo Tặc",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_ThiefsGloves.png"
+                },
+                {
+                  "apiName": "DA_WarmogsArmor",
+                  "name": "Giáp Máu Warmog",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_WarmogsArmor.png"
+                },
+                {
+                  "apiName": "DA_Morellonomicon",
+                  "name": "Quỷ Thư Morello",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Morellonomicon.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Aurora19",
+              "apiName": "DA_Aurora19",
+              "name": "Aurora",
+              "cost": 4,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Aurora19.png",
+              "items": [
+                {
+                  "apiName": "DA_StrikersFlail",
+                  "name": "Chùy Đoản Côn",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_StrikersFlail.png"
+                },
+                {
+                  "apiName": "DA_SpearOfShojin",
+                  "name": "Ngọn Giáo Shojin",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_SpearOfShojin.png"
+                },
+                {
+                  "apiName": "DA_JeweledGauntlet",
+                  "name": "Găng Bảo Thạch",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_JeweledGauntlet.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Galio19",
+              "apiName": "DA_Galio19",
+              "name": "Galio",
+              "cost": 3,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Galio19.png",
+              "items": [
+                {
+                  "apiName": "DA_ThiefsGloves",
+                  "name": "Găng Đạo Tặc",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_ThiefsGloves.png"
+                },
+                {
+                  "apiName": "DA_HextechGunblade",
+                  "name": "Kiếm Súng Hextech",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_HextechGunblade.png"
+                },
+                {
+                  "apiName": "DA_BlueBuff",
+                  "name": "Bùa Xanh",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_BlueBuff.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Rell19",
+              "apiName": "DA_Rell19",
+              "name": "Rell",
+              "cost": 5,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Rell19.png",
+              "items": [
+                {
+                  "apiName": "DA_GargoyleStoneplate",
+                  "name": "Thú Tượng Thạch Giáp",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_GargoyleStoneplate.png"
+                },
+                {
+                  "apiName": "DA_IonicSpark",
+                  "name": "Nỏ Sét",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_IonicSpark.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Mel19",
+              "apiName": "DA_Mel19",
+              "name": "Mel",
+              "cost": 4,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Mel19.png",
+              "items": [
+                {
+                  "apiName": "DA_RedBuff",
+                  "name": "Bùa Đỏ",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_RedBuff.png"
+                },
+                {
+                  "apiName": "DA_AdaptiveHelm",
+                  "name": "Mũ Thích Nghi",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_AdaptiveHelm.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Bard19",
+              "apiName": "DA_Bard19",
+              "name": "Bard",
+              "cost": 3,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Bard19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_Swain19",
+              "apiName": "DA_Swain19",
+              "name": "Swain",
+              "cost": 3,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Swain19.png",
+              "items": []
+            }
+          ]
+        },
+        {
+          "matchId": "NA1_5694968150",
+          "gameDatetime": "2026-12-09T02:15:54.163Z",
+          "queueId": 1100,
+          "mode": "Rank",
+          "placement": 2,
+          "level": 9,
+          "lastRound": 37,
+          "lastRoundLabel": "6-5",
+          "compId": "meta_academy_lli0lax4cx3j2wl",
+          "compName": "JAXDD",
+          "traits": [
+            {
+              "apiName": "DA_Bodyguard19",
+              "name": "Vệ Sĩ",
+              "numUnits": 6,
+              "tierCurrent": 3,
+              "style": 4,
+              "tierKey": "prismatic",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Bodyguard19.png"
+            },
+            {
+              "apiName": "DA_EDM19",
+              "name": "EDM",
+              "numUnits": 2,
+              "tierCurrent": 1,
+              "style": 4,
+              "tierKey": "prismatic",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_EDM19.png"
+            },
+            {
+              "apiName": "DA_Seraphine19_SuperstarTrait",
+              "name": "Siêu Sao",
+              "numUnits": 1,
+              "tierCurrent": 1,
+              "style": 3,
+              "tierKey": "gold",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Seraphine19_SuperstarTrait.png"
+            },
+            {
+              "apiName": "DA_KDA19",
+              "name": "K/DA",
+              "numUnits": 5,
+              "tierCurrent": 2,
+              "style": 2,
+              "tierKey": "silver",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_KDA19.png"
+            },
+            {
+              "apiName": "DA_Arcanist19",
+              "name": "Pháp Sư",
+              "numUnits": 2,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Arcanist19.png"
+            }
+          ],
+          "augments": [],
+          "units": [
+            {
+              "characterId": "DA_Jax19",
+              "apiName": "DA_Jax19",
+              "name": "Jax",
+              "cost": 2,
+              "tier": 3,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Jax19.png",
+              "items": [
+                {
+                  "apiName": "DA_HextechGunblade",
+                  "name": "Kiếm Súng Hextech",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_HextechGunblade.png"
+                },
+                {
+                  "apiName": "DA_TitansResolve",
+                  "name": "Quyền Năng Khổng Lồ",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_TitansResolve.png"
+                },
+                {
+                  "apiName": "DA_SpearOfShojin",
+                  "name": "Ngọn Giáo Shojin",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_SpearOfShojin.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Nasus19",
+              "apiName": "DA_Nasus19",
+              "name": "Nasus",
+              "cost": 2,
+              "tier": 3,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Nasus19.png",
+              "items": [
+                {
+                  "apiName": "DA_SpiritVisage",
+                  "name": "Giáp Tâm Linh",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_SpiritVisage.png"
+                },
+                {
+                  "apiName": "DA_WarmogsArmor",
+                  "name": "Giáp Máu Warmog",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_WarmogsArmor.png"
+                },
+                {
+                  "apiName": "DA_TitansResolve",
+                  "name": "Quyền Năng Khổng Lồ",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_TitansResolve.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Seraphine19_Indie",
+              "apiName": "DA_Seraphine19_Indie",
+              "name": "Seraphine",
+              "cost": 2,
+              "tier": 3,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Seraphine19_Indie.png",
+              "items": [
+                {
+                  "apiName": "DA_JeweledGauntlet",
+                  "name": "Găng Bảo Thạch",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_JeweledGauntlet.png"
+                },
+                {
+                  "apiName": "DA_Morellonomicon",
+                  "name": "Quỷ Thư Morello",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Morellonomicon.png"
+                },
+                {
+                  "apiName": "DA_NashorsTooth",
+                  "name": "Nanh Nashor",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_NashorsTooth.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Lillia19",
+              "apiName": "DA_Lillia19",
+              "name": "Lillia",
+              "cost": 1,
+              "tier": 3,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Lillia19.png",
+              "items": [
+                {
+                  "apiName": "DA_GargoyleStoneplate",
+                  "name": "Thú Tượng Thạch Giáp",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_GargoyleStoneplate.png"
+                },
+                {
+                  "apiName": "DA_DragonsClaw",
+                  "name": "Vuốt Rồng",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_DragonsClaw.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Vladimir19",
+              "apiName": "DA_Vladimir19",
+              "name": "Vladimir",
+              "cost": 5,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Vladimir19.png",
+              "items": [
+                {
+                  "apiName": "DA_JeweledGauntlet",
+                  "name": "Găng Bảo Thạch",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_JeweledGauntlet.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Vi19",
+              "apiName": "DA_Vi19",
+              "name": "Vi",
+              "cost": 5,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Vi19.png",
+              "items": [
+                {
+                  "apiName": "DA_Bodyguard19_Emblem",
+                  "name": "Ấn Vệ Sĩ",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Bodyguard19_Emblem.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Leona19",
+              "apiName": "DA_Leona19",
+              "name": "Leona",
+              "cost": 4,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Leona19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_KSante19",
+              "apiName": "DA_KSante19",
+              "name": "K'Sante",
+              "cost": 3,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_KSante19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_Annie19",
+              "apiName": "DA_Annie19",
+              "name": "Annie",
+              "cost": 2,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Annie19.png",
+              "items": []
+            }
+          ]
+        },
+        {
+          "matchId": "NA1_5694938001",
+          "gameDatetime": "2026-12-09T01:33:54.861Z",
+          "queueId": 1100,
+          "mode": "Rank",
+          "placement": 2,
+          "level": 9,
+          "lastRound": 38,
+          "lastRoundLabel": "6-6",
+          "compId": "meta_academy_lli0lax4cx3j2wl",
+          "compName": "JAXDD",
+          "traits": [
+            {
+              "apiName": "DA_Bodyguard19",
+              "name": "Vệ Sĩ",
+              "numUnits": 6,
+              "tierCurrent": 3,
+              "style": 4,
+              "tierKey": "prismatic",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Bodyguard19.png"
+            },
+            {
+              "apiName": "DA_EDM19",
+              "name": "EDM",
+              "numUnits": 2,
+              "tierCurrent": 1,
+              "style": 4,
+              "tierKey": "prismatic",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_EDM19.png"
+            },
+            {
+              "apiName": "DA_Seraphine19_SuperstarTrait",
+              "name": "Siêu Sao",
+              "numUnits": 1,
+              "tierCurrent": 1,
+              "style": 3,
+              "tierKey": "gold",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Seraphine19_SuperstarTrait.png"
+            },
+            {
+              "apiName": "DA_Arcanist19",
+              "name": "Pháp Sư",
+              "numUnits": 2,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Arcanist19.png"
+            },
+            {
+              "apiName": "DA_Virtuosos19",
+              "name": "Cổ Điển",
+              "numUnits": 2,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Virtuosos19.png"
+            }
+          ],
+          "augments": [],
+          "units": [
+            {
+              "characterId": "DA_Vi19",
+              "apiName": "DA_Vi19",
+              "name": "Vi",
+              "cost": 5,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Vi19.png",
+              "items": [
+                {
+                  "apiName": "DA_EdgeOfNight",
+                  "name": "Áo Choàng Bóng Tối",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_EdgeOfNight.png"
+                },
+                {
+                  "apiName": "DA_TitansResolve",
+                  "name": "Quyền Năng Khổng Lồ",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_TitansResolve.png"
+                },
+                {
+                  "apiName": "DA_Bloodthirster",
+                  "name": "Huyết Kiếm",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Bloodthirster.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Jax19",
+              "apiName": "DA_Jax19",
+              "name": "Jax",
+              "cost": 2,
+              "tier": 3,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Jax19.png",
+              "items": [
+                {
+                  "apiName": "DA_TitansResolve",
+                  "name": "Quyền Năng Khổng Lồ",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_TitansResolve.png"
+                },
+                {
+                  "apiName": "DA_SpearOfShojin",
+                  "name": "Ngọn Giáo Shojin",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_SpearOfShojin.png"
+                },
+                {
+                  "apiName": "DA_Bloodthirster",
+                  "name": "Huyết Kiếm",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Bloodthirster.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Seraphine19_Indie",
+              "apiName": "DA_Seraphine19_Indie",
+              "name": "Seraphine",
+              "cost": 2,
+              "tier": 3,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Seraphine19_Indie.png",
+              "items": [
+                {
+                  "apiName": "DA_Bodyguard19_Emblem",
+                  "name": "Ấn Vệ Sĩ",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Bodyguard19_Emblem.png"
+                },
+                {
+                  "apiName": "DA_RedBuff",
+                  "name": "Bùa Đỏ",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_RedBuff.png"
+                },
+                {
+                  "apiName": "DA_VoidStaff",
+                  "name": "Trượng Hư Vô",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_VoidStaff.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Nasus19",
+              "apiName": "DA_Nasus19",
+              "name": "Nasus",
+              "cost": 2,
+              "tier": 3,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Nasus19.png",
+              "items": [
+                {
+                  "apiName": "DA_ProtectorsVow",
+                  "name": "Lời Thề Hộ Vệ",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_ProtectorsVow.png"
+                },
+                {
+                  "apiName": "DA_Crownguard",
+                  "name": "Vương Miện Hoàng Gia",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Crownguard.png"
+                },
+                {
+                  "apiName": "DA_SteadfastHeart",
+                  "name": "Trái Tim Kiên Định",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_SteadfastHeart.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Leona19",
+              "apiName": "DA_Leona19",
+              "name": "Leona",
+              "cost": 4,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Leona19.png",
+              "items": [
+                {
+                  "apiName": "DA_Oceansong19_Emblem",
+                  "name": "Ấn Beach Pop",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Oceansong19_Emblem.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Kennen19",
+              "apiName": "DA_Kennen19",
+              "name": "Kennen",
+              "cost": 1,
+              "tier": 3,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kennen19.png",
+              "items": [
+                {
+                  "apiName": "DA_GargoyleStoneplate",
+                  "name": "Thú Tượng Thạch Giáp",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_GargoyleStoneplate.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Vladimir19",
+              "apiName": "DA_Vladimir19",
+              "name": "Vladimir",
+              "cost": 5,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Vladimir19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_Mel19",
+              "apiName": "DA_Mel19",
+              "name": "Mel",
+              "cost": 4,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Mel19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_KSante19",
+              "apiName": "DA_KSante19",
+              "name": "K'Sante",
+              "cost": 3,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_KSante19.png",
+              "items": []
+            }
+          ]
+        },
+        {
+          "matchId": "NA1_5694917326",
+          "gameDatetime": "2026-12-09T01:11:17.324Z",
+          "queueId": 1100,
+          "mode": "Rank",
+          "placement": 8,
+          "level": 9,
+          "lastRound": 20,
+          "lastRoundLabel": "4-2",
+          "compId": "meta_academy_1b3zdi8e7eo0f70",
+          "compName": "Goth Vladdies",
+          "traits": [
+            {
+              "apiName": "DA_MissFortune19_UniqueTrait",
+              "name": "8-Bit",
+              "numUnits": 1,
+              "tierCurrent": 1,
+              "style": 3,
+              "tierKey": "gold",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_MissFortune19_UniqueTrait.png"
+            },
+            {
+              "apiName": "DA_Bodyguard19",
+              "name": "Vệ Sĩ",
+              "numUnits": 3,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Bodyguard19.png"
+            },
+            {
+              "apiName": "DA_Collab19",
+              "name": "Collab",
+              "numUnits": 3,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Collab19.png"
+            },
+            {
+              "apiName": "DA_Arcanist19",
+              "name": "Pháp Sư",
+              "numUnits": 2,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Arcanist19.png"
+            },
+            {
+              "apiName": "DA_Frontman19",
+              "name": "Hát Chính",
+              "numUnits": 2,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Frontman19.png"
+            }
+          ],
+          "augments": [],
+          "units": [
+            {
+              "characterId": "DA_Vladimir19",
+              "apiName": "DA_Vladimir19",
+              "name": "Vladimir",
+              "cost": 5,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Vladimir19.png",
+              "items": [
+                {
+                  "apiName": "DA_BlueBuff",
+                  "name": "Bùa Xanh",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_BlueBuff.png"
+                },
+                {
+                  "apiName": "DA_AdaptiveHelm",
+                  "name": "Mũ Thích Nghi",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_AdaptiveHelm.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_MissFortune19",
+              "apiName": "DA_MissFortune19",
+              "name": "Miss Fortune",
+              "cost": 5,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_MissFortune19.png",
+              "items": [
+                {
+                  "apiName": "DA_GuinsoosRageblade",
+                  "name": "Cuồng Đao Guinsoo",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_GuinsoosRageblade.png"
+                },
+                {
+                  "apiName": "DA_LastWhisper",
+                  "name": "Cung Xanh",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_LastWhisper.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Swain19",
+              "apiName": "DA_Swain19",
+              "name": "Swain",
+              "cost": 3,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Swain19.png",
+              "items": [
+                {
+                  "apiName": "DA_GargoyleStoneplate",
+                  "name": "Thú Tượng Thạch Giáp",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_GargoyleStoneplate.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_MissFortune19",
+              "apiName": "DA_MissFortune19",
+              "name": "Miss Fortune",
+              "cost": 5,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_MissFortune19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_KSante19",
+              "apiName": "DA_KSante19",
+              "name": "K'Sante",
+              "cost": 3,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_KSante19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_Gragas19",
+              "apiName": "DA_Gragas19",
+              "name": "Gragas",
+              "cost": 2,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Gragas19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_Jax19",
+              "apiName": "DA_Jax19",
+              "name": "Jax",
+              "cost": 2,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Jax19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_Renekton19",
+              "apiName": "DA_Renekton19",
+              "name": "Renekton",
+              "cost": 2,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Renekton19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_Nasus19",
+              "apiName": "DA_Nasus19",
+              "name": "Nasus",
+              "cost": 2,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Nasus19.png",
+              "items": []
+            }
+          ]
+        },
+        {
+          "matchId": "NA1_5694729753",
+          "gameDatetime": "2026-12-08T17:43:01.781Z",
+          "queueId": 1100,
+          "mode": "Rank",
+          "placement": 8,
+          "level": 7,
+          "lastRound": 21,
+          "lastRoundLabel": "4-3",
+          "compId": "meta_academy_cvk3b223c2gx8ac",
+          "compName": "Renegade Reroll",
+          "traits": [
+            {
+              "apiName": "DA_KDA19",
+              "name": "K/DA",
+              "numUnits": 8,
+              "tierCurrent": 3,
+              "style": 2,
+              "tierKey": "silver",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_KDA19.png"
+            },
+            {
+              "apiName": "DA_TrueDamage19",
+              "name": "True Damage",
+              "numUnits": 3,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_TrueDamage19.png"
+            },
+            {
+              "apiName": "DA_Renegade19",
+              "name": "Ngoại Đạo",
+              "numUnits": 2,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Renegade19.png"
+            },
+            {
+              "apiName": "DA_Bodyguard19",
+              "name": "Vệ Sĩ",
+              "numUnits": 2,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Bodyguard19.png"
+            },
+            {
+              "apiName": "DA_Juggernaut19",
+              "name": "Dũng Sĩ",
+              "numUnits": 2,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Juggernaut19.png"
+            }
+          ],
+          "augments": [],
+          "units": [
+            {
+              "characterId": "DA_Qiyana19",
+              "apiName": "DA_Qiyana19",
+              "name": "Qiyana",
+              "cost": 2,
+              "tier": 3,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Qiyana19.png",
+              "items": [
+                {
+                  "apiName": "DA_HandOfJustice",
+                  "name": "Bàn Tay Công Lý",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_HandOfJustice.png"
+                },
+                {
+                  "apiName": "DA_Deathblade",
+                  "name": "Kiếm Tử Thần",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Deathblade.png"
+                },
+                {
+                  "apiName": "DA_HandOfJustice",
+                  "name": "Bàn Tay Công Lý",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_HandOfJustice.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Gragas19",
+              "apiName": "DA_Gragas19",
+              "name": "Gragas",
+              "cost": 2,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Gragas19.png",
+              "items": [
+                {
+                  "apiName": "DA_GargoyleStoneplate",
+                  "name": "Thú Tượng Thạch Giáp",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_GargoyleStoneplate.png"
+                },
+                {
+                  "apiName": "DA_BrambleVest",
+                  "name": "Áo Choàng Gai",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_BrambleVest.png"
+                },
+                {
+                  "apiName": "DA_Component_NegatronCloak",
+                  "name": "Áo Choàng Bạc",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Component_NegatronCloak.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Kennen19",
+              "apiName": "DA_Kennen19",
+              "name": "Kennen",
+              "cost": 1,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kennen19.png",
+              "items": [
+                {
+                  "apiName": "DA_ThiefsGloves",
+                  "name": "Găng Đạo Tặc",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_ThiefsGloves.png"
+                },
+                {
+                  "apiName": "DA_SpiritVisage",
+                  "name": "Giáp Tâm Linh",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_SpiritVisage.png"
+                },
+                {
+                  "apiName": "DA_LastWhisper",
+                  "name": "Cung Xanh",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_LastWhisper.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Evelynn19",
+              "apiName": "DA_Evelynn19",
+              "name": "Evelynn",
+              "cost": 3,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Evelynn19.png",
+              "items": [
+                {
+                  "apiName": "DA_SpearOfShojin",
+                  "name": "Ngọn Giáo Shojin",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_SpearOfShojin.png"
+                },
+                {
+                  "apiName": "DA_Artifact_ZhonyasParadox",
+                  "name": "Lưỡng Cực Zhonya",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Artifact_ZhonyasParadox.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Ekko19",
+              "apiName": "DA_Ekko19",
+              "name": "Ekko",
+              "cost": 3,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Ekko19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_Kaisa19",
+              "apiName": "DA_Kaisa19",
+              "name": "Kai'Sa",
+              "cost": 3,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kaisa19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_Lillia19",
+              "apiName": "DA_Lillia19",
+              "name": "Lillia",
+              "cost": 1,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Lillia19.png",
+              "items": []
+            }
+          ]
+        },
+        {
+          "matchId": "NA1_5694708256",
+          "gameDatetime": "2026-12-08T16:59:32.709Z",
+          "queueId": 1100,
+          "mode": "Rank",
+          "placement": 1,
+          "level": 9,
+          "lastRound": 35,
+          "lastRoundLabel": "6-3",
+          "compId": "meta_academy_lli0lax4cx3j2wl",
+          "compName": "JAXDD",
+          "traits": [
+            {
+              "apiName": "DA_Bodyguard19",
+              "name": "Vệ Sĩ",
+              "numUnits": 6,
+              "tierCurrent": 3,
+              "style": 4,
+              "tierKey": "prismatic",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Bodyguard19.png"
+            },
+            {
+              "apiName": "DA_EDM19",
+              "name": "EDM",
+              "numUnits": 2,
+              "tierCurrent": 1,
+              "style": 4,
+              "tierKey": "prismatic",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_EDM19.png"
+            },
+            {
+              "apiName": "DA_Seraphine19_SuperstarTrait",
+              "name": "Siêu Sao",
+              "numUnits": 1,
+              "tierCurrent": 1,
+              "style": 3,
+              "tierKey": "gold",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Seraphine19_SuperstarTrait.png"
+            },
+            {
+              "apiName": "DA_KDA19",
+              "name": "K/DA",
+              "numUnits": 4,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_KDA19.png"
+            },
+            {
+              "apiName": "DA_Virtuosos19",
+              "name": "Cổ Điển",
+              "numUnits": 2,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Virtuosos19.png"
+            }
+          ],
+          "augments": [],
+          "units": [
+            {
+              "characterId": "DA_Nasus19",
+              "apiName": "DA_Nasus19",
+              "name": "Nasus",
+              "cost": 2,
+              "tier": 3,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Nasus19.png",
+              "items": [
+                {
+                  "apiName": "DA_TitansResolve",
+                  "name": "Quyền Năng Khổng Lồ",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_TitansResolve.png"
+                },
+                {
+                  "apiName": "DA_Crownguard",
+                  "name": "Vương Miện Hoàng Gia",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Crownguard.png"
+                },
+                {
+                  "apiName": "DA_SpiritVisage",
+                  "name": "Giáp Tâm Linh",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_SpiritVisage.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Seraphine19_Indie",
+              "apiName": "DA_Seraphine19_Indie",
+              "name": "Seraphine",
+              "cost": 2,
+              "tier": 3,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Seraphine19_Indie.png",
+              "items": [
+                {
+                  "apiName": "DA_Item_Artifact_TalismanOfAscension",
+                  "name": "Bùa Thăng Hoa",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Item_Artifact_TalismanOfAscension.png"
+                },
+                {
+                  "apiName": "DA_VoidStaff",
+                  "name": "Trượng Hư Vô",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_VoidStaff.png"
+                },
+                {
+                  "apiName": "DA_AdaptiveHelm",
+                  "name": "Mũ Thích Nghi",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_AdaptiveHelm.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Jax19",
+              "apiName": "DA_Jax19",
+              "name": "Jax",
+              "cost": 2,
+              "tier": 3,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Jax19.png",
+              "items": [
+                {
+                  "apiName": "DA_TitansResolve",
+                  "name": "Quyền Năng Khổng Lồ",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_TitansResolve.png"
+                },
+                {
+                  "apiName": "DA_Bloodthirster",
+                  "name": "Huyết Kiếm",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Bloodthirster.png"
+                },
+                {
+                  "apiName": "DA_SpearOfShojin",
+                  "name": "Ngọn Giáo Shojin",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_SpearOfShojin.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Vi19",
+              "apiName": "DA_Vi19",
+              "name": "Vi",
+              "cost": 5,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Vi19.png",
+              "items": [
+                {
+                  "apiName": "DA_Component_BFSword",
+                  "name": "Kiếm B.F.",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Component_BFSword.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Vladimir19",
+              "apiName": "DA_Vladimir19",
+              "name": "Vladimir",
+              "cost": 5,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Vladimir19.png",
+              "items": [
+                {
+                  "apiName": "DA_Morellonomicon",
+                  "name": "Quỷ Thư Morello",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Morellonomicon.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Lillia19",
+              "apiName": "DA_Lillia19",
+              "name": "Lillia",
+              "cost": 1,
+              "tier": 3,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Lillia19.png",
+              "items": [
+                {
+                  "apiName": "DA_GargoyleStoneplate",
+                  "name": "Thú Tượng Thạch Giáp",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_GargoyleStoneplate.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Leona19",
+              "apiName": "DA_Leona19",
+              "name": "Leona",
+              "cost": 4,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Leona19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_KSante19",
+              "apiName": "DA_KSante19",
+              "name": "K'Sante",
+              "cost": 3,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_KSante19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_Kennen19",
+              "apiName": "DA_Kennen19",
+              "name": "Kennen",
+              "cost": 1,
+              "tier": 3,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kennen19.png",
+              "items": []
+            }
+          ]
+        },
+        {
+          "matchId": "NA1_5694703877",
+          "gameDatetime": "2026-12-08T16:18:14.205Z",
+          "queueId": 1100,
+          "mode": "Rank",
+          "placement": 5,
+          "level": 9,
+          "lastRound": 31,
+          "lastRoundLabel": "5-6",
+          "compId": "meta_academy_nqdceleutfzq8w5",
+          "compName": "Vayne Graves",
+          "traits": [
+            {
+              "apiName": "DA_TwistedFate19_UniqueTrait",
+              "name": "Tango",
+              "numUnits": 1,
+              "tierCurrent": 1,
+              "style": 3,
+              "tierKey": "gold",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_TwistedFate19_UniqueTrait.png"
+            },
+            {
+              "apiName": "DA_Juggernaut19",
+              "name": "Dũng Sĩ",
+              "numUnits": 4,
+              "tierCurrent": 2,
+              "style": 2,
+              "tierKey": "silver",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Juggernaut19.png"
+            },
+            {
+              "apiName": "DA_Trickshot19",
+              "name": "Xạ Thuật Sư",
+              "numUnits": 3,
+              "tierCurrent": 2,
+              "style": 2,
+              "tierKey": "silver",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Trickshot19.png"
+            },
+            {
+              "apiName": "DA_DemonVision19",
+              "name": "Rock",
+              "numUnits": 3,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_DemonVision19.png"
+            },
+            {
+              "apiName": "DA_OceanSong19",
+              "name": "Beach Pop",
+              "numUnits": 3,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_OceanSong19.png"
+            }
+          ],
+          "augments": [],
+          "units": [
+            {
+              "characterId": "DA_Pyke19",
+              "apiName": "DA_Pyke19",
+              "name": "Pyke",
+              "cost": 5,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Pyke19.png",
+              "items": [
+                {
+                  "apiName": "DA_ThiefsGloves",
+                  "name": "Găng Đạo Tặc",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_ThiefsGloves.png"
+                },
+                {
+                  "apiName": "DA_KrakensFury",
+                  "name": "Thịnh Nộ Thủy Quái",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_KrakensFury.png"
+                },
+                {
+                  "apiName": "DA_TitansResolve",
+                  "name": "Quyền Năng Khổng Lồ",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_TitansResolve.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_TwistedFate19",
+              "apiName": "DA_TwistedFate19",
+              "name": "Twisted Fate",
+              "cost": 5,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_TwistedFate19.png",
+              "items": [
+                {
+                  "apiName": "DA_GuinsoosRageblade",
+                  "name": "Cuồng Đao Guinsoo",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_GuinsoosRageblade.png"
+                },
+                {
+                  "apiName": "DA_Artifact_GamblersBlade",
+                  "name": "Kiếm Của Tay Bạc",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Artifact_GamblersBlade.png"
+                },
+                {
+                  "apiName": "DA_EdgeOfNight",
+                  "name": "Áo Choàng Bóng Tối",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_EdgeOfNight.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Vayne19",
+              "apiName": "DA_Vayne19",
+              "name": "Vayne",
+              "cost": 4,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Vayne19.png",
+              "items": [
+                {
+                  "apiName": "DA_GuinsoosRageblade",
+                  "name": "Cuồng Đao Guinsoo",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_GuinsoosRageblade.png"
+                },
+                {
+                  "apiName": "DA_LastWhisper",
+                  "name": "Cung Xanh",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_LastWhisper.png"
+                },
+                {
+                  "apiName": "DA_Component_BFSword",
+                  "name": "Kiếm B.F.",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Component_BFSword.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Graves19",
+              "apiName": "DA_Graves19",
+              "name": "Graves",
+              "cost": 4,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Graves19.png",
+              "items": [
+                {
+                  "apiName": "DA_Deathblade",
+                  "name": "Kiếm Tử Thần",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Deathblade.png"
+                },
+                {
+                  "apiName": "DA_Artifact_HellfireHatchet",
+                  "name": "Rìu Hỏa Ngục",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Artifact_HellfireHatchet.png"
+                },
+                {
+                  "apiName": "DA_HandOfJusticeRadiant",
+                  "name": "Bàn Tay Công Lý Ánh Sáng",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_HandOfJusticeRadiant.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Zac19",
+              "apiName": "DA_Zac19",
+              "name": "Zac",
+              "cost": 4,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Zac19.png",
+              "items": [
+                {
+                  "apiName": "DA_ProtectorsVow",
+                  "name": "Lời Thề Hộ Vệ",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_ProtectorsVow.png"
+                },
+                {
+                  "apiName": "DA_SpiritVisage",
+                  "name": "Giáp Tâm Linh",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_SpiritVisage.png"
+                },
+                {
+                  "apiName": "DA_Crownguard",
+                  "name": "Vương Miện Hoàng Gia",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Crownguard.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Yorick19",
+              "apiName": "DA_Yorick19",
+              "name": "Yorick",
+              "cost": 4,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Yorick19.png",
+              "items": [
+                {
+                  "apiName": "DA_TitansResolve",
+                  "name": "Quyền Năng Khổng Lồ",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_TitansResolve.png"
+                },
+                {
+                  "apiName": "DA_GargoyleStoneplate",
+                  "name": "Thú Tượng Thạch Giáp",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_GargoyleStoneplate.png"
+                },
+                {
+                  "apiName": "DA_Artifact_MogulsMail",
+                  "name": "Giáp Đại Hãn",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Artifact_MogulsMail.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Olaf19",
+              "apiName": "DA_Olaf19",
+              "name": "Olaf",
+              "cost": 1,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Olaf19.png",
+              "items": [
+                {
+                  "apiName": "DA_BrambleVest",
+                  "name": "Áo Choàng Gai",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_BrambleVest.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Taric19",
+              "apiName": "DA_Taric19",
+              "name": "Taric",
+              "cost": 1,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Taric19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_Gnar19",
+              "apiName": "DA_Gnar19",
+              "name": "Gnar",
+              "cost": 1,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Gnar19.png",
+              "items": []
+            }
+          ]
+        },
+        {
+          "matchId": "NA1_5694685545",
+          "gameDatetime": "2026-12-08T15:39:29.832Z",
+          "queueId": 1100,
+          "mode": "Rank",
+          "placement": 4,
+          "level": 9,
+          "lastRound": 33,
+          "lastRoundLabel": "6-1",
+          "compId": "meta_comp_430000",
+          "compName": "Cổ Điển Thresh (Fast 8)",
+          "traits": [
+            {
+              "apiName": "DA_Virtuosos19",
+              "name": "Cổ Điển",
+              "numUnits": 4,
+              "tierCurrent": 2,
+              "style": 2,
+              "tierKey": "silver",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Virtuosos19.png"
+            },
+            {
+              "apiName": "DA_Jazz19",
+              "name": "Jazz",
+              "numUnits": 3,
+              "tierCurrent": 2,
+              "style": 2,
+              "tierKey": "silver",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Jazz19.png"
+            },
+            {
+              "apiName": "DA_Arcanist19",
+              "name": "Pháp Sư",
+              "numUnits": 2,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Arcanist19.png"
+            },
+            {
+              "apiName": "DA_Hitmaker19",
+              "name": "Hitmaker",
+              "numUnits": 2,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Hitmaker19.png"
+            },
+            {
+              "apiName": "DA_Bodyguard19",
+              "name": "Vệ Sĩ",
+              "numUnits": 2,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Bodyguard19.png"
+            }
+          ],
+          "augments": [],
+          "units": [
+            {
+              "characterId": "DA_Smeech19",
+              "apiName": "DA_Smeech19",
+              "name": "Smeech",
+              "cost": 7,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Smeech19.png",
+              "items": [
+                {
+                  "apiName": "DA_Hitmaker19_Emblem",
+                  "name": "Ấn Hitmaker",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Hitmaker19_Emblem.png"
+                },
+                {
+                  "apiName": "DA_RedBuff",
+                  "name": "Bùa Đỏ",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_RedBuff.png"
+                },
+                {
+                  "apiName": "DA_SteraksGage",
+                  "name": "Móng Vuốt Sterak",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_SteraksGage.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Vladimir19",
+              "apiName": "DA_Vladimir19",
+              "name": "Vladimir",
+              "cost": 5,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Vladimir19.png",
+              "items": [
+                {
+                  "apiName": "DA_RabadonsDeathcap",
+                  "name": "Mũ Phù Thủy Rabadon",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_RabadonsDeathcap.png"
+                },
+                {
+                  "apiName": "DA_JeweledGauntlet",
+                  "name": "Găng Bảo Thạch",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_JeweledGauntlet.png"
+                },
+                {
+                  "apiName": "DA_AdaptiveHelm",
+                  "name": "Mũ Thích Nghi",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_AdaptiveHelm.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Jhin19",
+              "apiName": "DA_Jhin19",
+              "name": "Jhin",
+              "cost": 4,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Jhin19.png",
+              "items": [
+                {
+                  "apiName": "DA_GuinsoosRageblade",
+                  "name": "Cuồng Đao Guinsoo",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_GuinsoosRageblade.png"
+                },
+                {
+                  "apiName": "DA_InfinityEdge",
+                  "name": "Vô Cực Kiếm",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_InfinityEdge.png"
+                },
+                {
+                  "apiName": "DA_Artifact_GoldCollector",
+                  "name": "Đại Bác Hải Tặc",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Artifact_GoldCollector.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Thresh19",
+              "apiName": "DA_Thresh19",
+              "name": "Thresh",
+              "cost": 4,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Thresh19.png",
+              "items": [
+                {
+                  "apiName": "DA_ProtectorsVow",
+                  "name": "Lời Thề Hộ Vệ",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_ProtectorsVow.png"
+                },
+                {
+                  "apiName": "DA_SpiritVisage",
+                  "name": "Giáp Tâm Linh",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_SpiritVisage.png"
+                },
+                {
+                  "apiName": "DA_Evenshroud",
+                  "name": "Giáp Vai Nguyệt Thần",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Evenshroud.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Mel19",
+              "apiName": "DA_Mel19",
+              "name": "Mel",
+              "cost": 4,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Mel19.png",
+              "items": [
+                {
+                  "apiName": "DA_RabadonsDeathcap",
+                  "name": "Mũ Phù Thủy Rabadon",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_RabadonsDeathcap.png"
+                },
+                {
+                  "apiName": "DA_Component_NeedlesslyLargeRod",
+                  "name": "Gậy Quá Khổ",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Component_NeedlesslyLargeRod.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_KSante19",
+              "apiName": "DA_KSante19",
+              "name": "K'Sante",
+              "cost": 3,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_KSante19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_Galio19",
+              "apiName": "DA_Galio19",
+              "name": "Galio",
+              "cost": 3,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Galio19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_Nasus19",
+              "apiName": "DA_Nasus19",
+              "name": "Nasus",
+              "cost": 2,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Nasus19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_Lucian19",
+              "apiName": "DA_Lucian19",
+              "name": "Lucian",
+              "cost": 2,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Lucian19.png",
+              "items": []
+            }
+          ]
+        },
+        {
+          "matchId": "NA1_5694684328",
+          "gameDatetime": "2026-12-08T15:09:50.255Z",
+          "queueId": 1100,
+          "mode": "Rank",
+          "placement": 8,
+          "level": 9,
+          "lastRound": 24,
+          "lastRoundLabel": "4-6",
+          "compId": "meta_academy_1b3zdi8e7eo0f70",
+          "compName": "Goth Vladdies",
+          "traits": [
+            {
+              "apiName": "DA_Jazz19",
+              "name": "Jazz",
+              "numUnits": 4,
+              "tierCurrent": 3,
+              "style": 4,
+              "tierKey": "prismatic",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Jazz19.png"
+            },
+            {
+              "apiName": "DA_Arcanist19",
+              "name": "Pháp Sư",
+              "numUnits": 2,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Arcanist19.png"
+            },
+            {
+              "apiName": "DA_Hitmaker19",
+              "name": "Hitmaker",
+              "numUnits": 2,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Hitmaker19.png"
+            },
+            {
+              "apiName": "DA_Bodyguard19",
+              "name": "Vệ Sĩ",
+              "numUnits": 2,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Bodyguard19.png"
+            },
+            {
+              "apiName": "DA_Frontman19",
+              "name": "Hát Chính",
+              "numUnits": 2,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Frontman19.png"
+            }
+          ],
+          "augments": [],
+          "units": [
+            {
+              "characterId": "DA_Smeech19",
+              "apiName": "DA_Smeech19",
+              "name": "Smeech",
+              "cost": 7,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Smeech19.png",
+              "items": [
+                {
+                  "apiName": "DA_ThiefsGloves",
+                  "name": "Găng Đạo Tặc",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_ThiefsGloves.png"
+                },
+                {
+                  "apiName": "DA_SunfireCape",
+                  "name": "Áo Choàng Lửa",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_SunfireCape.png"
+                },
+                {
+                  "apiName": "DA_GargoyleStoneplate",
+                  "name": "Thú Tượng Thạch Giáp",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_GargoyleStoneplate.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Vladimir19",
+              "apiName": "DA_Vladimir19",
+              "name": "Vladimir",
+              "cost": 5,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Vladimir19.png",
+              "items": [
+                {
+                  "apiName": "DA_SpearOfShojin",
+                  "name": "Ngọn Giáo Shojin",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_SpearOfShojin.png"
+                },
+                {
+                  "apiName": "DA_HextechGunblade",
+                  "name": "Kiếm Súng Hextech",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_HextechGunblade.png"
+                },
+                {
+                  "apiName": "DA_Morellonomicon",
+                  "name": "Quỷ Thư Morello",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Morellonomicon.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Lucian19",
+              "apiName": "DA_Lucian19",
+              "name": "Lucian",
+              "cost": 2,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Lucian19.png",
+              "items": [
+                {
+                  "apiName": "DA_SpearOfShojin",
+                  "name": "Ngọn Giáo Shojin",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_SpearOfShojin.png"
+                },
+                {
+                  "apiName": "DA_Component_RecurveBow",
+                  "name": "Cung Gỗ",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Component_RecurveBow.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Galio19",
+              "apiName": "DA_Galio19",
+              "name": "Galio",
+              "cost": 3,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Galio19.png",
+              "items": [
+                {
+                  "apiName": "DA_GargoyleStoneplate",
+                  "name": "Thú Tượng Thạch Giáp",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_GargoyleStoneplate.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Kayn19",
+              "apiName": "DA_Kayn19",
+              "name": "Kayn",
+              "cost": 1,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kayn19.png",
+              "items": [
+                {
+                  "apiName": "DA_Hitmaker19_Emblem",
+                  "name": "Ấn Hitmaker",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Hitmaker19_Emblem.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Swain19",
+              "apiName": "DA_Swain19",
+              "name": "Swain",
+              "cost": 3,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Swain19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_KSante19",
+              "apiName": "DA_KSante19",
+              "name": "K'Sante",
+              "cost": 3,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_KSante19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_Bard19",
+              "apiName": "DA_Bard19",
+              "name": "Bard",
+              "cost": 3,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Bard19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_Nasus19",
+              "apiName": "DA_Nasus19",
+              "name": "Nasus",
+              "cost": 2,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Nasus19.png",
+              "items": []
+            }
+          ]
+        },
+        {
+          "matchId": "NA1_5694666330",
+          "gameDatetime": "2026-12-08T13:26:37.943Z",
+          "queueId": 1100,
+          "mode": "Rank",
+          "placement": 7,
+          "level": 8,
+          "lastRound": 28,
+          "lastRoundLabel": "5-3",
+          "compId": "meta_academy_if68z1xlxcjte49",
+          "compName": "Backstage Access",
+          "traits": [
+            {
+              "apiName": "DA_Alistar19_UniqueTrait",
+              "name": "Đồng Quê",
+              "numUnits": 1,
+              "tierCurrent": 1,
+              "style": 3,
+              "tierKey": "gold",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Alistar19_UniqueTrait.png"
+            },
+            {
+              "apiName": "DA_Renegade19",
+              "name": "Ngoại Đạo",
+              "numUnits": 3,
+              "tierCurrent": 2,
+              "style": 2,
+              "tierKey": "silver",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Renegade19.png"
+            },
+            {
+              "apiName": "DA_DemonVision19",
+              "name": "Rock",
+              "numUnits": 3,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_DemonVision19.png"
+            },
+            {
+              "apiName": "DA_Arcanist19",
+              "name": "Pháp Sư",
+              "numUnits": 2,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Arcanist19.png"
+            },
+            {
+              "apiName": "DA_Frontman19",
+              "name": "Hát Chính",
+              "numUnits": 2,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Frontman19.png"
+            }
+          ],
+          "augments": [],
+          "units": [
+            {
+              "characterId": "DA_Alistar19",
+              "apiName": "DA_Alistar19",
+              "name": "Alistar",
+              "cost": 4,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Alistar19.png",
+              "items": [
+                {
+                  "apiName": "DA_GargoyleStoneplate",
+                  "name": "Thú Tượng Thạch Giáp",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_GargoyleStoneplate.png"
+                },
+                {
+                  "apiName": "DA_ProtectorsVow",
+                  "name": "Lời Thề Hộ Vệ",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_ProtectorsVow.png"
+                },
+                {
+                  "apiName": "DA_ProtectorsVow",
+                  "name": "Lời Thề Hộ Vệ",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_ProtectorsVow.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Locke19",
+              "apiName": "DA_Locke19",
+              "name": "Locke",
+              "cost": 4,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Locke19.png",
+              "items": [
+                {
+                  "apiName": "DA_ThiefsGloves",
+                  "name": "Găng Đạo Tặc",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_ThiefsGloves.png"
+                },
+                {
+                  "apiName": "DA_ArchangelsStaff",
+                  "name": "Quyền Trượng Thiên Thần",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_ArchangelsStaff.png"
+                },
+                {
+                  "apiName": "DA_Morellonomicon",
+                  "name": "Quỷ Thư Morello",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Morellonomicon.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Aurora19",
+              "apiName": "DA_Aurora19",
+              "name": "Aurora",
+              "cost": 4,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Aurora19.png",
+              "items": [
+                {
+                  "apiName": "DA_SpearOfShojin",
+                  "name": "Ngọn Giáo Shojin",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_SpearOfShojin.png"
+                },
+                {
+                  "apiName": "DA_RabadonsDeathcap",
+                  "name": "Mũ Phù Thủy Rabadon",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_RabadonsDeathcap.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Pyke19",
+              "apiName": "DA_Pyke19",
+              "name": "Pyke",
+              "cost": 5,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Pyke19.png",
+              "items": [
+                {
+                  "apiName": "DA_TitansResolve",
+                  "name": "Quyền Năng Khổng Lồ",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_TitansResolve.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Mel19",
+              "apiName": "DA_Mel19",
+              "name": "Mel",
+              "cost": 4,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Mel19.png",
+              "items": [
+                {
+                  "apiName": "DA_Morellonomicon",
+                  "name": "Quỷ Thư Morello",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Morellonomicon.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Swain19",
+              "apiName": "DA_Swain19",
+              "name": "Swain",
+              "cost": 3,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Swain19.png",
+              "items": [
+                {
+                  "apiName": "DA_Crownguard",
+                  "name": "Vương Miện Hoàng Gia",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Crownguard.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Bard19",
+              "apiName": "DA_Bard19",
+              "name": "Bard",
+              "cost": 3,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Bard19.png",
+              "items": [
+                {
+                  "apiName": "DA_Renegade19_Emblem",
+                  "name": "Ấn Ngoại Đạo",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Renegade19_Emblem.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Galio19",
+              "apiName": "DA_Galio19",
+              "name": "Galio",
+              "cost": 3,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Galio19.png",
+              "items": []
+            }
+          ]
+        },
+        {
+          "matchId": "NA1_5694663312",
+          "gameDatetime": "2026-12-08T12:58:40.079Z",
+          "queueId": 1100,
+          "mode": "Rank",
+          "placement": 8,
+          "level": 7,
+          "lastRound": 24,
+          "lastRoundLabel": "4-6",
+          "compId": "meta_comp_430011",
+          "compName": "Phi Thường Malzahar (Reroll Cấp 7)",
+          "traits": [
+            {
+              "apiName": "DA_Amumu19_UniqueTrait",
+              "name": "Emo",
+              "numUnits": 1,
+              "tierCurrent": 1,
+              "style": 3,
+              "tierKey": "gold",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Amumu19_UniqueTrait.png"
+            },
+            {
+              "apiName": "DA_Malzahar19_UniqueTrait",
+              "name": "Nhạc Sĩ",
+              "numUnits": 1,
+              "tierCurrent": 1,
+              "style": 3,
+              "tierKey": "gold",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Malzahar19_UniqueTrait.png"
+            },
+            {
+              "apiName": "DA_Juggernaut19",
+              "name": "Dũng Sĩ",
+              "numUnits": 2,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Juggernaut19.png"
+            },
+            {
+              "apiName": "DA_Prodigy19",
+              "name": "Phi Thường",
+              "numUnits": 2,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Prodigy19.png"
+            }
+          ],
+          "augments": [],
+          "units": [
+            {
+              "characterId": "DA_Ekko19",
+              "apiName": "DA_Ekko19",
+              "name": "Ekko",
+              "cost": 3,
+              "tier": 3,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Ekko19.png",
+              "items": [
+                {
+                  "apiName": "DA_SteraksGage",
+                  "name": "Móng Vuốt Sterak",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_SteraksGage.png"
+                },
+                {
+                  "apiName": "DA_GargoyleStoneplate",
+                  "name": "Thú Tượng Thạch Giáp",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_GargoyleStoneplate.png"
+                },
+                {
+                  "apiName": "DA_AdaptiveHelm",
+                  "name": "Mũ Thích Nghi",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_AdaptiveHelm.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Malzahar19",
+              "apiName": "DA_Malzahar19",
+              "name": "Malzahar",
+              "cost": 3,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Malzahar19.png",
+              "items": [
+                {
+                  "apiName": "DA_RedBuff",
+                  "name": "Bùa Đỏ",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_RedBuff.png"
+                },
+                {
+                  "apiName": "DA_GiantSlayer",
+                  "name": "Diệt Khổng Lồ",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_GiantSlayer.png"
+                },
+                {
+                  "apiName": "DA_JeweledGauntlet",
+                  "name": "Găng Bảo Thạch",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_JeweledGauntlet.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Amumu19",
+              "apiName": "DA_Amumu19",
+              "name": "Amumu",
+              "cost": 3,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Amumu19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_Braum19",
+              "apiName": "DA_Braum19",
+              "name": "Braum",
+              "cost": 3,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Braum19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_Amumu19",
+              "apiName": "DA_Amumu19",
+              "name": "Amumu",
+              "cost": 3,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Amumu19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_Malzahar19",
+              "apiName": "DA_Malzahar19",
+              "name": "Malzahar",
+              "cost": 3,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Malzahar19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_Ekko19",
+              "apiName": "DA_Ekko19",
+              "name": "Ekko",
+              "cost": 3,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Ekko19.png",
+              "items": []
+            }
+          ]
+        },
+        {
+          "matchId": "NA1_5694639664",
+          "gameDatetime": "2026-12-08T10:36:31.051Z",
+          "queueId": 1100,
+          "mode": "Rank",
+          "placement": 1,
+          "level": 9,
+          "lastRound": 35,
+          "lastRoundLabel": "6-3",
+          "compId": "meta_academy_lli0lax4cx3j2wl",
+          "compName": "JAXDD",
+          "traits": [
+            {
+              "apiName": "DA_Bodyguard19",
+              "name": "Vệ Sĩ",
+              "numUnits": 6,
+              "tierCurrent": 3,
+              "style": 4,
+              "tierKey": "prismatic",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Bodyguard19.png"
+            },
+            {
+              "apiName": "DA_EDM19",
+              "name": "EDM",
+              "numUnits": 2,
+              "tierCurrent": 1,
+              "style": 4,
+              "tierKey": "prismatic",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_EDM19.png"
+            },
+            {
+              "apiName": "DA_Seraphine19_SuperstarTrait",
+              "name": "Siêu Sao",
+              "numUnits": 1,
+              "tierCurrent": 1,
+              "style": 3,
+              "tierKey": "gold",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Seraphine19_SuperstarTrait.png"
+            },
+            {
+              "apiName": "DA_KDA19",
+              "name": "K/DA",
+              "numUnits": 5,
+              "tierCurrent": 2,
+              "style": 2,
+              "tierKey": "silver",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_KDA19.png"
+            },
+            {
+              "apiName": "DA_Arcanist19",
+              "name": "Pháp Sư",
+              "numUnits": 2,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Arcanist19.png"
+            }
+          ],
+          "augments": [],
+          "units": [
+            {
+              "characterId": "DA_Seraphine19_Indie",
+              "apiName": "DA_Seraphine19_Indie",
+              "name": "Seraphine",
+              "cost": 2,
+              "tier": 3,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Seraphine19_Indie.png",
+              "items": [
+                {
+                  "apiName": "DA_NashorsTooth",
+                  "name": "Nanh Nashor",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_NashorsTooth.png"
+                },
+                {
+                  "apiName": "DA_JeweledGauntlet",
+                  "name": "Găng Bảo Thạch",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_JeweledGauntlet.png"
+                },
+                {
+                  "apiName": "DA_Artifact_EternalPact",
+                  "name": "Khế Ước Vĩnh Hằng",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Artifact_EternalPact.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Jax19",
+              "apiName": "DA_Jax19",
+              "name": "Jax",
+              "cost": 2,
+              "tier": 3,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Jax19.png",
+              "items": [
+                {
+                  "apiName": "DA_HextechGunblade",
+                  "name": "Kiếm Súng Hextech",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_HextechGunblade.png"
+                },
+                {
+                  "apiName": "DA_TitansResolve",
+                  "name": "Quyền Năng Khổng Lồ",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_TitansResolve.png"
+                },
+                {
+                  "apiName": "DA_SpearOfShojin",
+                  "name": "Ngọn Giáo Shojin",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_SpearOfShojin.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Nasus19",
+              "apiName": "DA_Nasus19",
+              "name": "Nasus",
+              "cost": 2,
+              "tier": 3,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Nasus19.png",
+              "items": [
+                {
+                  "apiName": "DA_SunfireCape",
+                  "name": "Áo Choàng Lửa",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_SunfireCape.png"
+                },
+                {
+                  "apiName": "DA_TitansResolve",
+                  "name": "Quyền Năng Khổng Lồ",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_TitansResolve.png"
+                },
+                {
+                  "apiName": "DA_GargoyleStoneplate",
+                  "name": "Thú Tượng Thạch Giáp",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_GargoyleStoneplate.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Vladimir19",
+              "apiName": "DA_Vladimir19",
+              "name": "Vladimir",
+              "cost": 5,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Vladimir19.png",
+              "items": [
+                {
+                  "apiName": "DA_VoidStaff",
+                  "name": "Trượng Hư Vô",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_VoidStaff.png"
+                },
+                {
+                  "apiName": "DA_Component_TearOfTheGoddess",
+                  "name": "Nước Mắt Nữ Thần",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Component_TearOfTheGoddess.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Lillia19",
+              "apiName": "DA_Lillia19",
+              "name": "Lillia",
+              "cost": 1,
+              "tier": 3,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Lillia19.png",
+              "items": [
+                {
+                  "apiName": "DA_TacticiansCrown",
+                  "name": "Vương Miện Chiến Thuật",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_TacticiansCrown.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Vi19",
+              "apiName": "DA_Vi19",
+              "name": "Vi",
+              "cost": 5,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Vi19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_Leona19",
+              "apiName": "DA_Leona19",
+              "name": "Leona",
+              "cost": 4,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Leona19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_Mel19",
+              "apiName": "DA_Mel19",
+              "name": "Mel",
+              "cost": 4,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Mel19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_KSante19",
+              "apiName": "DA_KSante19",
+              "name": "K'Sante",
+              "cost": 3,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_KSante19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_Kennen19",
+              "apiName": "DA_Kennen19",
+              "name": "Kennen",
+              "cost": 1,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kennen19.png",
+              "items": []
+            }
+          ]
+        },
+        {
+          "matchId": "NA1_5694633276",
+          "gameDatetime": "2026-12-08T09:55:35.683Z",
+          "queueId": 1100,
+          "mode": "Rank",
+          "placement": 2,
+          "level": 9,
+          "lastRound": 38,
+          "lastRoundLabel": "6-6",
+          "compId": "meta_academy_53ccuie3gqjfijo",
+          "compName": "AD Juggs (Vayne)",
+          "traits": [
+            {
+              "apiName": "DA_Trickshot19",
+              "name": "Xạ Thuật Sư",
+              "numUnits": 4,
+              "tierCurrent": 3,
+              "style": 4,
+              "tierKey": "prismatic",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Trickshot19.png"
+            },
+            {
+              "apiName": "DA_KDA19",
+              "name": "K/DA",
+              "numUnits": 10,
+              "tierCurrent": 4,
+              "style": 2,
+              "tierKey": "silver",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_KDA19.png"
+            },
+            {
+              "apiName": "DA_Juggernaut19",
+              "name": "Dũng Sĩ",
+              "numUnits": 4,
+              "tierCurrent": 2,
+              "style": 2,
+              "tierKey": "silver",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Juggernaut19.png"
+            },
+            {
+              "apiName": "DA_Pentakill19",
+              "name": "Pentakill",
+              "numUnits": 3,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Pentakill19.png"
+            },
+            {
+              "apiName": "DA_Illbeats19",
+              "name": "Illbeats",
+              "numUnits": 2,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Illbeats19.png"
+            }
+          ],
+          "augments": [],
+          "units": [
+            {
+              "characterId": "DA_Yorick19",
+              "apiName": "DA_Yorick19",
+              "name": "Yorick",
+              "cost": 4,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Yorick19.png",
+              "items": [
+                {
+                  "apiName": "DA_ThiefsGloves",
+                  "name": "Găng Đạo Tặc",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_ThiefsGloves.png"
+                },
+                {
+                  "apiName": "DA_SteraksGage",
+                  "name": "Móng Vuốt Sterak",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_SteraksGage.png"
+                },
+                {
+                  "apiName": "DA_SteadfastHeart",
+                  "name": "Trái Tim Kiên Định",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_SteadfastHeart.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Braum19",
+              "apiName": "DA_Braum19",
+              "name": "Braum",
+              "cost": 3,
+              "tier": 3,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Braum19.png",
+              "items": [
+                {
+                  "apiName": "DA_SpiritVisage",
+                  "name": "Giáp Tâm Linh",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_SpiritVisage.png"
+                },
+                {
+                  "apiName": "DA_SteadfastHeart",
+                  "name": "Trái Tim Kiên Định",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_SteadfastHeart.png"
+                },
+                {
+                  "apiName": "DA_GargoyleStoneplate",
+                  "name": "Thú Tượng Thạch Giáp",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_GargoyleStoneplate.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Kaisa19",
+              "apiName": "DA_Kaisa19",
+              "name": "Kai'Sa",
+              "cost": 3,
+              "tier": 3,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kaisa19.png",
+              "items": [
+                {
+                  "apiName": "DA_GuinsoosRageblade",
+                  "name": "Cuồng Đao Guinsoo",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_GuinsoosRageblade.png"
+                },
+                {
+                  "apiName": "DA_Deathblade",
+                  "name": "Kiếm Tử Thần",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Deathblade.png"
+                },
+                {
+                  "apiName": "DA_InfinityEdge",
+                  "name": "Vô Cực Kiếm",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_InfinityEdge.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Draven19",
+              "apiName": "DA_Draven19",
+              "name": "Draven",
+              "cost": 3,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Draven19.png",
+              "items": [
+                {
+                  "apiName": "DA_LastWhisper",
+                  "name": "Cung Xanh",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_LastWhisper.png"
+                },
+                {
+                  "apiName": "DA_HextechGunblade",
+                  "name": "Kiếm Súng Hextech",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_HextechGunblade.png"
+                },
+                {
+                  "apiName": "DA_KDA19_Emblem",
+                  "name": "Ấn K/DA",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_KDA19_Emblem.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Gnar19",
+              "apiName": "DA_Gnar19",
+              "name": "Gnar",
+              "cost": 1,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Gnar19.png",
+              "items": [
+                {
+                  "apiName": "DA_KDA19_Emblem",
+                  "name": "Ấn K/DA",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_KDA19_Emblem.png"
+                },
+                {
+                  "apiName": "DA_Component_TearOfTheGoddess",
+                  "name": "Nước Mắt Nữ Thần",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Component_TearOfTheGoddess.png"
+                },
+                {
+                  "apiName": "DA_Morellonomicon",
+                  "name": "Quỷ Thư Morello",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Morellonomicon.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Leona19",
+              "apiName": "DA_Leona19",
+              "name": "Leona",
+              "cost": 4,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Leona19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_Vayne19",
+              "apiName": "DA_Vayne19",
+              "name": "Vayne",
+              "cost": 4,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Vayne19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_Gragas19",
+              "apiName": "DA_Gragas19",
+              "name": "Gragas",
+              "cost": 2,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Gragas19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_Olaf19",
+              "apiName": "DA_Olaf19",
+              "name": "Olaf",
+              "cost": 1,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Olaf19.png",
+              "items": []
+            }
+          ]
+        },
+        {
+          "matchId": "NA1_5694621434",
+          "gameDatetime": "2026-12-08T09:17:50.762Z",
+          "queueId": 1100,
+          "mode": "Rank",
+          "placement": 6,
+          "level": 7,
+          "lastRound": 28,
+          "lastRoundLabel": "5-3",
+          "compId": "meta_academy_cvk3b223c2gx8ac",
+          "compName": "Renegade Reroll",
+          "traits": [
+            {
+              "apiName": "DA_KDA19",
+              "name": "K/DA",
+              "numUnits": 13,
+              "tierCurrent": 5,
+              "style": 2,
+              "tierKey": "silver",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_KDA19.png"
+            },
+            {
+              "apiName": "DA_TrueDamage19",
+              "name": "True Damage",
+              "numUnits": 3,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_TrueDamage19.png"
+            },
+            {
+              "apiName": "DA_Renegade19",
+              "name": "Ngoại Đạo",
+              "numUnits": 2,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Renegade19.png"
+            },
+            {
+              "apiName": "DA_Bodyguard19",
+              "name": "Vệ Sĩ",
+              "numUnits": 2,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Bodyguard19.png"
+            },
+            {
+              "apiName": "DA_Juggernaut19",
+              "name": "Dũng Sĩ",
+              "numUnits": 2,
+              "tierCurrent": 1,
+              "style": 1,
+              "tierKey": "bronze",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Juggernaut19.png"
+            }
+          ],
+          "augments": [],
+          "units": [
+            {
+              "characterId": "DA_Gragas19",
+              "apiName": "DA_Gragas19",
+              "name": "Gragas",
+              "cost": 2,
+              "tier": 3,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Gragas19.png",
+              "items": [
+                {
+                  "apiName": "DA_SunfireCape",
+                  "name": "Áo Choàng Lửa",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_SunfireCape.png"
+                },
+                {
+                  "apiName": "DA_SpiritVisage",
+                  "name": "Giáp Tâm Linh",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_SpiritVisage.png"
+                },
+                {
+                  "apiName": "DA_Crownguard",
+                  "name": "Vương Miện Hoàng Gia",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Crownguard.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Qiyana19",
+              "apiName": "DA_Qiyana19",
+              "name": "Qiyana",
+              "cost": 2,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Qiyana19.png",
+              "items": [
+                {
+                  "apiName": "DA_DeathbladeRadiant",
+                  "name": "Kiếm Tử Thần Ánh Sáng",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_DeathbladeRadiant.png"
+                },
+                {
+                  "apiName": "DA_EdgeOfNight",
+                  "name": "Áo Choàng Bóng Tối",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_EdgeOfNight.png"
+                },
+                {
+                  "apiName": "DA_GiantSlayer",
+                  "name": "Diệt Khổng Lồ",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_GiantSlayer.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Ekko19",
+              "apiName": "DA_Ekko19",
+              "name": "Ekko",
+              "cost": 3,
+              "tier": 3,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Ekko19.png",
+              "items": [
+                {
+                  "apiName": "DA_KDA19_Emblem",
+                  "name": "Ấn K/DA",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_KDA19_Emblem.png"
+                },
+                {
+                  "apiName": "DA_GargoyleStoneplate",
+                  "name": "Thú Tượng Thạch Giáp",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_GargoyleStoneplate.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Evelynn19",
+              "apiName": "DA_Evelynn19",
+              "name": "Evelynn",
+              "cost": 3,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Evelynn19.png",
+              "items": [
+                {
+                  "apiName": "DA_VoidStaff",
+                  "name": "Trượng Hư Vô",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_VoidStaff.png"
+                },
+                {
+                  "apiName": "DA_NashorsTooth",
+                  "name": "Nanh Nashor",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_NashorsTooth.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Kaisa19",
+              "apiName": "DA_Kaisa19",
+              "name": "Kai'Sa",
+              "cost": 3,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kaisa19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_Lillia19",
+              "apiName": "DA_Lillia19",
+              "name": "Lillia",
+              "cost": 1,
+              "tier": 3,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Lillia19.png",
+              "items": []
+            },
+            {
+              "characterId": "DA_Kennen19",
+              "apiName": "DA_Kennen19",
+              "name": "Kennen",
+              "cost": 1,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kennen19.png",
+              "items": []
+            }
+          ]
+        },
+        {
+          "matchId": "NA1_5694608390",
+          "gameDatetime": "2026-12-08T08:36:11.826Z",
+          "queueId": 1100,
+          "mode": "Rank",
+          "placement": 1,
+          "level": 9,
+          "lastRound": 37,
+          "lastRoundLabel": "6-5",
+          "compId": "meta_academy_d7yjn5my9c3y5y0",
+          "compName": "Slayer Viego",
+          "traits": [
+            {
+              "apiName": "DA_Mosher19",
+              "name": "Đồ Tể",
+              "numUnits": 6,
+              "tierCurrent": 3,
+              "style": 4,
+              "tierKey": "prismatic",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Mosher19.png"
+            },
+            {
+              "apiName": "DA_TwistedFate19_UniqueTrait",
+              "name": "Tango",
+              "numUnits": 1,
+              "tierCurrent": 1,
+              "style": 3,
+              "tierKey": "gold",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_TwistedFate19_UniqueTrait.png"
+            },
+            {
+              "apiName": "DA_Garen19_UniqueTrait",
+              "name": "Synthwave",
+              "numUnits": 1,
+              "tierCurrent": 1,
+              "style": 3,
+              "tierKey": "gold",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Garen19_UniqueTrait.png"
+            },
+            {
+              "apiName": "DA_Alistar19_UniqueTrait",
+              "name": "Đồng Quê",
+              "numUnits": 1,
+              "tierCurrent": 1,
+              "style": 3,
+              "tierKey": "gold",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_Alistar19_UniqueTrait.png"
+            },
+            {
+              "apiName": "DA_MissFortune19_UniqueTrait",
+              "name": "8-Bit",
+              "numUnits": 1,
+              "tierCurrent": 1,
+              "style": 3,
+              "tierKey": "gold",
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-trait/DA_MissFortune19_UniqueTrait.png"
+            }
+          ],
+          "augments": [],
+          "units": [
+            {
+              "characterId": "DA_MissFortune19",
+              "apiName": "DA_MissFortune19",
+              "name": "Miss Fortune",
+              "cost": 5,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_MissFortune19.png",
+              "items": [
+                {
+                  "apiName": "DA_Mosher19_Emblem",
+                  "name": "Ấn Đồ Tể",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Mosher19_Emblem.png"
+                },
+                {
+                  "apiName": "DA_LastWhisper",
+                  "name": "Cung Xanh",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_LastWhisper.png"
+                },
+                {
+                  "apiName": "DA_StrikersFlail",
+                  "name": "Chùy Đoản Côn",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_StrikersFlail.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_TwistedFate19",
+              "apiName": "DA_TwistedFate19",
+              "name": "Twisted Fate",
+              "cost": 5,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_TwistedFate19.png",
+              "items": [
+                {
+                  "apiName": "DA_ThiefsGloves",
+                  "name": "Găng Đạo Tặc",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_ThiefsGloves.png"
+                },
+                {
+                  "apiName": "DA_SunfireCape",
+                  "name": "Áo Choàng Lửa",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_SunfireCape.png"
+                },
+                {
+                  "apiName": "DA_InfinityEdge",
+                  "name": "Vô Cực Kiếm",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_InfinityEdge.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Alistar19",
+              "apiName": "DA_Alistar19",
+              "name": "Alistar",
+              "cost": 4,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Alistar19.png",
+              "items": [
+                {
+                  "apiName": "DA_ThiefsGloves",
+                  "name": "Găng Đạo Tặc",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_ThiefsGloves.png"
+                },
+                {
+                  "apiName": "DA_Quicksilver",
+                  "name": "Áo Choàng Thủy Ngân",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Quicksilver.png"
+                },
+                {
+                  "apiName": "DA_SteadfastHeart",
+                  "name": "Trái Tim Kiên Định",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_SteadfastHeart.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Garen19",
+              "apiName": "DA_Garen19",
+              "name": "Garen",
+              "cost": 4,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Garen19.png",
+              "items": [
+                {
+                  "apiName": "DA_GargoyleStoneplate",
+                  "name": "Thú Tượng Thạch Giáp",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_GargoyleStoneplate.png"
+                },
+                {
+                  "apiName": "DA_SteraksGage",
+                  "name": "Móng Vuốt Sterak",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_SteraksGage.png"
+                },
+                {
+                  "apiName": "DA_TitansResolve",
+                  "name": "Quyền Năng Khổng Lồ",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_TitansResolve.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Yone19",
+              "apiName": "DA_Yone19",
+              "name": "Yone",
+              "cost": 4,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Yone19.png",
+              "items": [
+                {
+                  "apiName": "DA_SteraksGage",
+                  "name": "Móng Vuốt Sterak",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_SteraksGage.png"
+                },
+                {
+                  "apiName": "DA_EdgeOfNight",
+                  "name": "Áo Choàng Bóng Tối",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_EdgeOfNight.png"
+                },
+                {
+                  "apiName": "DA_InfinityEdge",
+                  "name": "Vô Cực Kiếm",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_InfinityEdge.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Yasuo19",
+              "apiName": "DA_Yasuo19",
+              "name": "Yasuo",
+              "cost": 4,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Yasuo19.png",
+              "items": [
+                {
+                  "apiName": "DA_ThiefsGloves",
+                  "name": "Găng Đạo Tặc",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_ThiefsGloves.png"
+                },
+                {
+                  "apiName": "DA_NashorsTooth",
+                  "name": "Nanh Nashor",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_NashorsTooth.png"
+                },
+                {
+                  "apiName": "DA_SunfireCape",
+                  "name": "Áo Choàng Lửa",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_SunfireCape.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Aphelios19",
+              "apiName": "DA_Aphelios19",
+              "name": "Aphelios",
+              "cost": 5,
+              "tier": 1,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Aphelios19.png",
+              "items": [
+                {
+                  "apiName": "DA_Mosher19_Emblem",
+                  "name": "Ấn Đồ Tể",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Mosher19_Emblem.png"
+                },
+                {
+                  "apiName": "DA_KrakensFury",
+                  "name": "Thịnh Nộ Thủy Quái",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_KrakensFury.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Viego19",
+              "apiName": "DA_Viego19",
+              "name": "Viego",
+              "cost": 3,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Viego19.png",
+              "items": [
+                {
+                  "apiName": "DA_BrambleVest",
+                  "name": "Áo Choàng Gai",
+                  "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_BrambleVest.png"
+                }
+              ]
+            },
+            {
+              "characterId": "DA_Kayn19",
+              "apiName": "DA_Kayn19",
+              "name": "Kayn",
+              "cost": 1,
+              "tier": 2,
+              "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kayn19.png",
+              "items": [
+                {
+                  "apiName": "DA_RanduinsOmen",
+                  "name": "RanduinsOmen",
+                  "iconPath": ""
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
     {
       "id": "NA1:DxH759HA8DYG68ivuodiOZ0tqq-h63AZzxjRskMXvEqvcY9jbzG_DxFq5vy65JYP3vPGlt9SYP73rA",
       "region": "NA1",
