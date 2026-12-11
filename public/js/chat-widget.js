@@ -119,7 +119,7 @@
         const tier = c.tier || c.metaStats?.tier ? `Tier ${c.tier || c.metaStats.tier}` : '';
         const avp = hasReal ? `AVP ${avpVal}` : '';
         const top4 = hasReal && top4Val != null ? `Top4 ${top4Val}%` : '';
-        const src = !hasReal && c.source === 'TFTAcademy' ? 'TFT Academy' : '';
+        const src = !hasReal && c.source === 'TFTAcademy' ? 'Giáo án chuẩn' : '';
         const lvl = c.metaStats?.levelling || '';
         const statsStr = [tier, avp, top4, src, lvl].filter(Boolean).join(', ');
         const cond = c.condition ? ` | Chốt khi: ${String(c.condition).slice(0, 90)}` : '';

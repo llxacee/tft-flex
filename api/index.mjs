@@ -9,7 +9,7 @@ import traitSolver from '../lib/traitSolver.js';
 import gemini from '../lib/gemini.js';
 import riotApi from '../lib/riotApi.js';
 import challengerTrack from '../lib/challengerTrack.js';
-import sampleData from '../lib/sampleData.js';
+import fallbackLoader from '../lib/fallbackLoader.js';
 import qrSvg from '../lib/qrSvg.js';
 import storage from '../lib/storage.js';
 
@@ -362,7 +362,7 @@ async function ensureLiveMetaComps(force = false) {
       return memCache.metaComps;
     }
     if (force) throw err;
-    comps = sampleData.buildSampleComps(gameData);
+    comps = fallbackLoader.readFallbackMetaComps();
   }
   memCache.metaComps = comps;
   memCache.metaCompsAt = Date.now();

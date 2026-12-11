@@ -46,8 +46,10 @@
     aiLoading: false,
     summaryResult: null,
     summaryLoading: false,
-    reviewOpen: true,
+    reviewOpen: false,
     review: defaultReviewState(),
+    historyFilter: 'all',
+    historyModeFilter: 'ALL',
     riotSyncLoading: false,
     riotSyncCount: 10,
     riotDraftId: '',
@@ -92,6 +94,73 @@
     local.review.carryItems = rvCarry.length ? rvCarry.slice(0, 3) : (m.riotData?.carryItems || []).slice(0, 3);
     local.review.tankItems = rvTank.length ? rvTank.slice(0, 3) : (m.riotData?.tankItems || []).slice(0, 3);
     local.reviewOpen = true;
+  }
+
+  function analyzeRiotDiagnostics(m) {
+    const rd = m?.riotData;
+    if (!rd) return [];
+    const r = Number(m.rank) || 0;
+    const issues = [];
+    const units = Array.isArray(rd.units) ? rd.units : [];
+
+    if (Number(rd.goldLeft) >= 20 && r >= 5) {
+      issues.push({
+        level: 'danger',
+        label: `Dư ${rd.goldLeft}v lúc chết`,
+      });
+    }
+
+    const compLower = String(m.compName || '').toLowerCase();
+    const isFastComp = /fast\s*8|fast\s*9|lên\s*8|lên\s*9/i.test(compLower);
+    if (r >= 6 && Number(rd.level) > 0 && Number(rd.level) <= 7 && (isFastComp || Number(rd.lastRound) >= 22)) {
+      issues.push({
+        level: 'warn',
+        label: `Chết sớm ở Cấp ${rd.level}`,
+      });
+    }
+
+    if (units.length >= 4 && r >= 5) {
+      const maxItemsOnUnit = units.reduce((mx, u) => Math.max(mx, Array.isArray(u.items) ? u.items.length : 0), 0);
+      if (maxItemsOnUnit < 3) {
+        issues.push({
+          level: 'warn',
+          label: 'Thiếu carry đủ 3 đồ',
+        });
+      }
+      const upgraded = units.filter((u) => Number(u.tier) >= 2).length;
+      if (upgraded / units.length < 0.45) {
+        issues.push({
+          level: 'warn',
+          label: `Đội hình mỏng (${upgraded}/${units.length} tướng 2★+)`,
+        });
+      }
+    }
+
+    return issues;
+  }
+
+  function buildCompPerformanceStats(matches) {
+    const map = new Map();
+    for (const m of matches || []) {
+      const name = String(m.compName || '').trim();
+      if (!name || /không rõ/i.test(name)) continue;
+      const r = Number(m.rank);
+      if (!Number.isFinite(r) || r < 1 || r > 8) continue;
+      if (!map.has(name)) {
+        map.set(name, { name, games: 0, top4: 0, rankSum: 0 });
+      }
+      const rec = map.get(name);
+      rec.games += 1;
+      if (r <= 4) rec.top4 += 1;
+      rec.rankSum += r;
+    }
+    return Array.from(map.values())
+      .map((x) => ({
+        ...x,
+        avp: Number((x.rankSum / x.games).toFixed(2)),
+        top4Pct: Math.round((x.top4 / x.games) * 100),
+      }))
+      .sort((a, b) => b.games - a.games || a.avp - b.avp);
   }
 
   function renderRiotBoardHtml(riotData, maxUnits = 9, showNames = false) {
@@ -853,10 +922,9 @@
                 <div style="margin-bottom:8px;">${escapeHtml(m.aiAnalysis.turningPoint)}</div>
                 <div style="color:#6ee7b7;font-weight:700;">2. Phương án giảm thiểu rủi ro tối ưu:</div>
                 <div style="margin-bottom:8px;">${escapeHtml(m.aiAnalysis.mitigation)}</div>
-                <div style="color:#fde047;font-weight:700;">3. Luật Chống Ngu:</div>
-                <div class="flex-between" style="margin-top:4px;">
+                <div style="color:#fde047;font-weight:700;">3. Bài học cần nhớ cho trận sau:</div>
+                <div style="margin-top:4px;">
                   <strong>"${escapeHtml(m.aiAnalysis.rule)}"</strong>
-                  <button id="mdPinRule" class="btn-sm btn-primary">📌 Ghim luật</button>
                 </div>
               </div>`
             : ''
@@ -1217,7 +1285,6 @@
                   <strong style="color:#fda4af; font-size:15px;">🔬 KHÁM NGHIỆM BOT 4 (Top ${local.rank})</strong>
                   <div class="flex-row">
                     <button id="cnAddErrorTag" class="btn-sm">+ Thêm thẻ lỗi</button>
-                    <button id="cnEditProtocols" class="btn-sm">✏️ Sửa phác đồ</button>
                   </div>
                 </div>
 
@@ -1301,9 +1368,8 @@
                     <div class="card stack-sm" style="background:var(--bg-elevated);border-color:rgba(6,182,212,0.5);">
                       <div><strong style="color:#fda4af;">1. Bước ngoặt sai lầm chí mạng:</strong><br/>${escapeHtml(local.aiResult.turningPoint)}</div>
                       <div><strong style="color:#6ee7b7;">2. Phương án giảm thiểu rủi ro tối ưu:</strong><br/>${escapeHtml(local.aiResult.mitigation)}</div>
-                      <div class="flex-between" style="background:var(--bg-root);padding:8px 10px;border-radius:8px;border:1px solid rgba(234,179,8,0.4);">
-                        <div><strong style="color:#fde047;">3. Luật Chống Ngu:</strong> "${escapeHtml(local.aiResult.rule)}"</div>
-                        <button id="cnPinAiRule" class="btn-sm btn-primary">📌 Ghim lên thanh cảnh báo</button>
+                      <div style="background:var(--bg-root);padding:8px 10px;border-radius:8px;border:1px solid rgba(234,179,8,0.4);">
+                        <div><strong style="color:#fde047;">3. Bài học cần nhớ cho trận sau:</strong> "${escapeHtml(local.aiResult.rule)}"</div>
                       </div>
                     </div>
                   `
@@ -1347,6 +1413,55 @@
               </div>
             </div>
 
+            ${(() => {
+              const recent15 = matches.slice(0, 15);
+              if (!recent15.length) return '';
+              const dots = recent15
+                .map((m) => {
+                  const r = Number(m.rank);
+                  const bg = r <= 4 ? 'rgba(16,185,129,0.22)' : r === 5 ? 'rgba(245,158,11,0.22)' : 'rgba(244,63,94,0.22)';
+                  const bd = r <= 4 ? '#10b981' : r === 5 ? '#f59e0b' : '#f43f5e';
+                  const clr = r <= 4 ? '#6ee7b7' : r === 5 ? '#fde047' : '#fda4af';
+                  return `<button type="button" data-cn-view="${escapeHtml(m.id)}" title="#${r} • ${escapeHtml(m.compName || 'Không rõ bài')}" style="min-width:28px;height:26px;padding:0 5px;border-radius:4px;border:1px solid ${bd};background:${bg};color:${clr};font-family:var(--font-mono);font-weight:800;font-size:12px;cursor:pointer;">#${r}</button>`;
+                })
+                .join('');
+              return `
+                <div class="stack-sm" style="gap:6px;">
+                  <div class="muted" style="font-size:12px;">Xu hướng ${recent15.length} trận gần nhất (mới nhất bên trái — bấm để xem):</div>
+                  <div class="flex-row" style="gap:5px;flex-wrap:wrap;">${dots}</div>
+                </div>
+              `;
+            })()}
+
+            ${(() => {
+              const compStats = buildCompPerformanceStats(matches);
+              const multi = compStats.filter((x) => x.games >= 2);
+              const list = (multi.length ? multi : compStats).slice(0, 5);
+              if (!list.length) return '';
+              return `
+                <div class="stack-sm" style="gap:6px;">
+                  <div class="muted" style="font-size:12px;font-weight:600;">📊 Hiệu suất theo bài hay chơi:</div>
+                  <div class="stack-sm" style="gap:4px;">
+                    ${list
+                      .map((x) => {
+                        const avpC = x.avp <= 4.0 ? '#6ee7b7' : x.avp <= 4.8 ? '#fde047' : '#fda4af';
+                        return `
+                          <div class="flex-between" style="background:var(--bg-elevated);padding:6px 9px;border-radius:5px;font-size:12.5px;">
+                            <strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:56%;">${escapeHtml(x.name)}</strong>
+                            <div class="flex-row" style="gap:8px;font-family:var(--font-mono);font-size:12px;">
+                              <span class="muted">${x.games} trận</span>
+                              <span style="color:#6ee7b7;">Top4 ${x.top4Pct}%</span>
+                              <strong style="color:${avpC};">AVP ${x.avp}</strong>
+                            </div>
+                          </div>
+                        `;
+                      })
+                      .join('')}
+                  </div>
+                </div>
+              `;
+            })()}
+
             ${
               local.summaryResult
                 ? `
@@ -1356,9 +1471,8 @@
                 ${(local.summaryResult.principles || [])
                   .map(
                     (p, i) => `
-                  <div class="flex-between" style="background:var(--bg-root);padding:7px 9px;border-radius:7px;">
+                  <div style="background:var(--bg-root);padding:7px 9px;border-radius:7px;">
                     <span style="font-size:13px;"><strong>#${i + 1}:</strong> ${escapeHtml(p)}</span>
-                    <button class="btn-sm btn-primary" data-cn-pin-principle="${i}">📌 Ghim</button>
                   </div>
                 `
                   )
@@ -1370,17 +1484,49 @@
           </div>
 
           <div class="card stack-sm">
-            <div class="card-title">
-              <span>🗂️ Lịch sử trận gần đây (${totalGames} • Bot 4: ${bot4Matches.length})</span>
+            ${(() => {
+              const filteredMatches = matches.filter((m) => {
+                const r = Number(m.rank);
+                if (local.historyFilter === 'top4' && r > 4) return false;
+                if (local.historyFilter === 'bot4' && r < 5) return false;
+                if (local.historyFilter === 'riot' && !m.riotData) return false;
+                if (local.historyModeFilter !== 'ALL' && m.mode !== local.historyModeFilter) return false;
+                return true;
+              });
+              return `
+            <div class="card-title" style="flex-wrap:wrap;gap:8px;">
+              <span>🗂️ Lịch sử trận (${filteredMatches.length}/${totalGames} • Bot 4: ${bot4Matches.length})</span>
+              <select id="cnHistoryModeFilter" style="width:auto;padding:4px 8px;font-size:12px;">
+                ${['ALL', 'Rank', 'Scrim', 'Giải', 'Cặp Đôi', 'Thường']
+                  .map(
+                    (md) =>
+                      `<option value="${md}" ${local.historyModeFilter === md ? 'selected' : ''}>${md === 'ALL' ? 'Mọi chế độ' : md}</option>`
+                  )
+                  .join('')}
+              </select>
+            </div>
+            <div class="pill-row" style="margin-bottom:4px;">
+              ${[
+                { id: 'all', label: `Tất cả (${totalGames})` },
+                { id: 'top4', label: `Top 4 (${top4Count})` },
+                { id: 'bot4', label: `Bot 4 (${bot4Matches.length})` },
+                { id: 'riot', label: '🎮 Có Riot' },
+              ]
+                .map(
+                  (f) =>
+                    `<button type="button" class="pill-btn ${local.historyFilter === f.id ? 'active' : ''}" data-cn-hist-filter="${f.id}">${f.label}</button>`
+                )
+                .join('')}
             </div>
             <div class="stack-sm" style="max-height:520px; overflow-y:auto;">
               ${
-                matches.length
-                  ? matches
+                filteredMatches.length
+                  ? filteredMatches
                       .map((m) => {
                         const r = Number(m.rank);
                         const color = r <= 4 ? '#6ee7b7' : r === 5 ? '#fcd34d' : '#fda4af';
                         const mr = m.matchReview;
+                        const autoDiags = analyzeRiotDiagnostics(m);
                         return `
                         <div class="card" style="background:var(--bg-elevated); padding:10px;">
                           <div class="flex-between">
@@ -1389,10 +1535,15 @@
                               <strong>${escapeHtml(m.compName || 'Không rõ bài')}</strong>
                               <span class="badge-sample">${escapeHtml(m.mode)}</span>
                               ${m.riotData ? `<span class="riot-badge">🎮 Riot</span>` : ''}
-                              ${m.riotData?.goldLeft >= 20 && r >= 6 ? `<span class="riot-warn-pill">Dư ${m.riotData.goldLeft}v lúc chết!</span>` : ''}
+                              ${autoDiags
+                                .map(
+                                  (d) =>
+                                    `<span class="riot-warn-pill" style="${d.level === 'warn' ? 'background:rgba(245,158,11,0.16);border-color:rgba(245,158,11,0.45);color:#fde047;' : ''}">${escapeHtml(d.label)}</span>`
+                                )
+                                .join('')}
                             </div>
                             <div class="flex-row">
-                              <button class="btn-sm" data-cn-edit-match="${escapeHtml(m.id)}" title="Nạp vào khung Mổ băng bên trái">✏️ Mổ băng</button>
+                              <button class="btn-sm" data-cn-edit-match="${escapeHtml(m.id)}" title="Nạp vào khung phân tích bên trái">✏️ Phân tích</button>
                               <button class="btn-sm" data-cn-view="${escapeHtml(m.id)}">Xem</button>
                               <button class="btn-sm btn-danger" data-cn-del-match="${escapeHtml(m.id)}">Xóa</button>
                             </div>
@@ -1421,9 +1572,11 @@
                       `;
                       })
                       .join('')
-                  : `<div class="muted" style="padding:20px;text-align:center;">Chưa có trận đấu nào được lưu.</div>`
+                  : `<div class="muted" style="padding:20px;text-align:center;">Không có trận đấu nào khớp bộ lọc hiện tại.</div>`
               }
             </div>
+              `;
+            })()}
           </div>
         </div>
       </div>
@@ -1608,7 +1761,7 @@
       );
 
       document.getElementById('cnAddErrorTag').addEventListener('click', openAddErrorTagModal);
-      document.getElementById('cnEditProtocols').addEventListener('click', openEditProtocolsModal);
+      document.getElementById('cnEditProtocols')?.addEventListener('click', openEditProtocolsModal);
 
       const handlePasteEvent = (e) => {
         const items = e.clipboardData?.items || [];
@@ -1739,6 +1892,21 @@
         if (text) pinRule(text);
       })
     );
+
+    root.querySelectorAll('[data-cn-hist-filter]').forEach((b) =>
+      b.addEventListener('click', () => {
+        local.historyFilter = b.dataset.cnHistFilter || 'all';
+        render();
+      })
+    );
+
+    const histModeEl = document.getElementById('cnHistoryModeFilter');
+    if (histModeEl) {
+      histModeEl.addEventListener('change', (e) => {
+        local.historyModeFilter = e.target.value || 'ALL';
+        render();
+      });
+    }
 
     root.querySelectorAll('[data-cn-edit-match]').forEach((b) =>
       b.addEventListener('click', () => {

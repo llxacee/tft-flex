@@ -631,7 +631,7 @@
                           <div class="flex-row" style="margin-top:5px;">
                             ${badge}
                             ${cPcMeta ? `<span class="power-badge ${cPcMeta.className}" style="font-size:10px;padding:1px 7px;">${cPcMeta.shortLabel}</span>` : ''}
-                            ${hasRealStats ? `<span class="muted">Top4 ${ms.top4}% • ${escapeHtml(ms.levelling || '')}${c.academyTier ? ` • Pro ${escapeHtml(c.academyTier)}` : ''}</span>` : ms ? `<span class="muted">TFT Academy • ${escapeHtml(ms.levelling || `${(c.board || []).length} tướng`)}</span>` : `<span class="muted">${(c.board || []).length} tướng</span>`}
+                            ${hasRealStats ? `<span class="muted">Top4 ${ms.top4}% • ${escapeHtml(ms.levelling || '')}${c.academyTier ? ` • Pro ${escapeHtml(c.academyTier)}` : ''}</span>` : ms ? `<span class="muted">${escapeHtml(ms.levelling || `${(c.board || []).length} tướng`)}</span>` : `<span class="muted">${(c.board || []).length} tướng</span>`}
                           </div>
                           ${renderCompPreview(c)}
                           ${
@@ -750,7 +750,7 @@
                     d.metaStats && d.metaStats.avp != null && Number(d.metaStats.count || 0) > 0
                       ? `<span class="badge-sample" style="color:#6ee7b7;">${getCompTier(d) ? `Tier ${escapeHtml(getCompTier(d))} • ` : ''}AVP ${d.metaStats.avp} • Top4 ${d.metaStats.top4}% • Win ${d.metaStats.winrate}%${d.academyTier ? ` • Pro ${escapeHtml(d.academyTier)}` : ''}</span>`
                       : d.metaStats
-                      ? `<span class="badge-sample" style="color:${(getCompTier(d)) === 'X' ? '#c084fc' : '#fde047'};">Tier ${escapeHtml(getCompTier(d) || 'A')} • TFT Academy (${escapeHtml(d.metaStats.levelling || 'Pro')})</span>`
+                      ? `<span class="badge-sample" style="color:${(getCompTier(d)) === 'X' ? '#c084fc' : '#fde047'};">Tier ${escapeHtml(getCompTier(d) || 'A')} • ${escapeHtml(d.metaStats.levelling || 'Giáo án chuẩn')}</span>`
                       : ''
                   }
                 </div>

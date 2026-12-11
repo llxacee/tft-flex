@@ -6,7 +6,7 @@ const crypto = require('crypto');
 const { spawn, spawnSync } = require('child_process');
 const storage = require('./lib/storage');
 const cdragon = require('./lib/cdragon');
-const { buildSampleComps } = require('./lib/sampleData');
+const { readFallbackMetaComps } = require('./lib/fallbackLoader');
 const gemini = require('./lib/gemini');
 const traitSolver = require('./lib/traitSolver');
 const metaSync = require('./lib/metaSync');
@@ -286,7 +286,7 @@ async function ensureSamplesIfNeeded(gameData) {
   try {
     freshMeta = await metaSync.fetchLiveMetaComps(gameData);
   } catch {
-    freshMeta = buildSampleComps(gameData);
+    freshMeta = readFallbackMetaComps();
   }
   const userIds = new Set(userComps.map((c) => c.id));
   const merged = [...userComps, ...freshMeta.filter((c) => !userIds.has(c.id))];
@@ -845,7 +845,7 @@ async function handleApi(req, res, parsedUrl) {
     if (metaOnly.length) {
       return sendJson(res, 200, metaOnly);
     }
-    const freshMeta = await metaSync.fetchLiveMetaComps(data).catch(() => buildSampleComps(data));
+    const freshMeta = await metaSync.fetchLiveMetaComps(data).catch(() => readFallbackMetaComps());
     return sendJson(res, 200, freshMeta);
   }
 
@@ -1345,6 +1345,7 @@ async function handleApi(req, res, parsedUrl) {
 
     const runScan = async () => {
       challengerScanJob.running = true;
+      challengerScanJob.cancelRequested = false;
       challengerScanJob.region = region;
       challengerScanJob.lastError = '';
       challengerScanJob.startedAt = new Date().toISOString();
@@ -1370,15 +1371,26 @@ async function handleApi(req, res, parsedUrl) {
           onProgress: (prog) => {
             challengerScanJob.progress = prog;
           },
+          shouldCancel: () => Boolean(challengerScanJob.cancelRequested),
         });
         challengerScanJob.finishedAt = new Date().toISOString();
         return result;
       } catch (err) {
-        challengerScanJob.lastError = err?.message || 'Lỗi quét Radar Thách Đấu.';
+        if (err?.code === 'scan_cancelled') {
+          challengerScanJob.lastError = '';
+          challengerScanJob.progress = {
+            ...(challengerScanJob.progress || {}),
+            stage: 'cancelled',
+            message: 'Đã dừng quét Radar theo yêu cầu.',
+          };
+        } else {
+          challengerScanJob.lastError = err?.message || 'Lỗi quét Radar Thách Đấu.';
+        }
         challengerScanJob.finishedAt = new Date().toISOString();
         throw err;
       } finally {
         challengerScanJob.running = false;
+        challengerScanJob.cancelRequested = false;
       }
     };
 
@@ -1401,6 +1413,22 @@ async function handleApi(req, res, parsedUrl) {
     return sendJson(res, 202, {
       ok: true,
       async: true,
+      scanJob: { ...challengerScanJob },
+    });
+  }
+
+  if (pathname === '/api/challenger/radar/cancel' && method === 'POST') {
+    if (challengerScanJob.running) {
+      challengerScanJob.cancelRequested = true;
+      challengerScanJob.progress = {
+        ...(challengerScanJob.progress || {}),
+        stage: 'cancelling',
+        message: 'Đang dừng tiến trình quét Radar...',
+      };
+    }
+    return sendJson(res, 200, {
+      ok: true,
+      cancelled: true,
       scanJob: { ...challengerScanJob },
     });
   }

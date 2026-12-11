@@ -559,6 +559,10 @@ function renderHeaderPatch() {
 }
 
 function renderTuHuyetBar() {
+  const errBar = document.getElementById('topErrorsBar');
+  const rulesBar = document.getElementById('pinnedRulesBar');
+  if (!errBar && !rulesBar) return;
+
   const { matches, mistakes } = window.TFT_HUB.state;
   const tagMap = new Map((mistakes.errorTags || []).map((t) => [t.id, t]));
   const counts = new Map();
@@ -575,31 +579,33 @@ function renderTuHuyetBar() {
     .sort((a, b) => b[1] - a[1])
     .slice(0, 3);
 
-  const errBar = document.getElementById('topErrorsBar');
-  if (top3.length === 0) {
-    errBar.innerHTML = `<span class="tuhuyet-title">🔥 Top 3 tử huyệt gần đây:</span><span class="muted">Chưa ghi nhận lỗi Bot 4 nào</span>`;
-  } else {
-    const pills = top3
-      .map(([id, cnt]) => {
-        const tag = tagMap.get(id);
-        const label = tag ? tag.label : id;
-        return `<span class="error-pill">${escapeHtml(label)} <span class="error-pill-count">${cnt}x</span></span>`;
-      })
-      .join('');
-    errBar.innerHTML = `<span class="tuhuyet-title">🔥 Top 3 tử huyệt gần đây:</span>${pills}`;
+  if (errBar) {
+    if (top3.length === 0) {
+      errBar.innerHTML = `<span class="tuhuyet-title">🔥 Top 3 lỗi hay gặp:</span><span class="muted">Chưa ghi nhận lỗi Bot 4 nào</span>`;
+    } else {
+      const pills = top3
+        .map(([id, cnt]) => {
+          const tag = tagMap.get(id);
+          const label = tag ? tag.label : id;
+          return `<span class="error-pill">${escapeHtml(label)} <span class="error-pill-count">${cnt}x</span></span>`;
+        })
+        .join('');
+      errBar.innerHTML = `<span class="tuhuyet-title">🔥 Top 3 lỗi hay gặp:</span>${pills}`;
+    }
   }
 
-  const rulesBar = document.getElementById('pinnedRulesBar');
-  const rules = mistakes.pinnedRules || [];
-  if (rules.length === 0) {
-    rulesBar.innerHTML = `<span class="muted">Chưa ghim câu nhắc nào</span>`;
-  } else {
-    rulesBar.innerHTML = rules
-      .map(
-        (rule, idx) =>
-          `<span class="rule-chip">${escapeHtml(rule)}<button type="button" data-unpin-idx="${idx}" title="Gỡ luật">×</button></span>`
-      )
-      .join('');
+  if (rulesBar) {
+    const rules = mistakes.pinnedRules || [];
+    if (rules.length === 0) {
+      rulesBar.innerHTML = `<span class="muted">Chưa có ghi chú nào</span>`;
+    } else {
+      rulesBar.innerHTML = rules
+        .map(
+          (rule, idx) =>
+            `<span class="rule-chip">${escapeHtml(rule)}<button type="button" data-unpin-idx="${idx}" title="Gỡ ghi chú">×</button></span>`
+        )
+        .join('');
+    }
   }
 }
 
@@ -638,7 +644,7 @@ async function unpinRule(idx) {
 }
 
 const NAV_TAB_GROUPS = {
-  trongtran: ['chotbai', 'roll', 'giaitoche'],
+  trongtran: ['chotbai', 'loi', 'roll', 'giaitoche'],
   giaoan: ['meta', 'tier', 'thachdau', 'phienban'],
   tracuu: ['tuong', 'thongke'],
   mobang: ['chongngu'],
@@ -696,25 +702,7 @@ function renderAllTabs() {
 }
 
 function triggerCooldownModal() {
-  const modal = document.getElementById('cooldownModal');
-  const timerEl = document.getElementById('cooldownTimer');
-  modal.classList.remove('hidden');
-  if (window.TFT_HUB.cooldownInterval) clearInterval(window.TFT_HUB.cooldownInterval);
-  let secondsLeft = 600;
-  const renderClock = () => {
-    const m = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
-    const s = String(secondsLeft % 60).padStart(2, '0');
-    timerEl.textContent = `${m}:${s}`;
-  };
-  renderClock();
-  window.TFT_HUB.cooldownInterval = setInterval(() => {
-    secondsLeft = Math.max(0, secondsLeft - 1);
-    renderClock();
-    if (secondsLeft === 0) {
-      clearInterval(window.TFT_HUB.cooldownInterval);
-      window.TFT_HUB.cooldownInterval = null;
-    }
-  }, 1000);
+  showToast('Bạn vừa có 2 trận Top 7–8 liên tiếp — nghỉ vài phút lấy lại bình tĩnh trước khi tìm trận mới nhé!', 'danger');
 }
 
 function updateSettingsUi() {
@@ -913,7 +901,7 @@ function openAppUpdateModal() {
       </div>
       <div class="muted" style="font-size:13.5px;line-height:1.55;">
         Phiên bản hiện tại: <strong>v${escapeHtml(info.currentVersion)}</strong> → Bản mới: <strong style="color:#6ee7b7;">v${escapeHtml(info.latestVersion)}</strong><br/>
-        Gói cập nhật siêu nhẹ: <strong>${escapeHtml(sizeTxt)}</strong> (không cần tải lại bộ chạy, giữ nguyên 100% giáo án, Luật Chống Ngu và lịch sử trận).
+        Gói cập nhật siêu nhẹ: <strong>${escapeHtml(sizeTxt)}</strong> (không cần tải lại bộ chạy, giữ nguyên 100% giáo án, phân tích sau trận và lịch sử trận).
       </div>
       ${notesHtml}
       <div id="appUpdateProgress" class="muted hidden" style="font-weight:700;color:#67e8f9;"></div>
@@ -1273,19 +1261,26 @@ async function bootstrap() {
     });
   }
 
-  document.getElementById('quickPinForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const input = document.getElementById('quickPinInput');
-    await pinRule(input.value);
-    input.value = '';
-  });
+  const quickPinForm = document.getElementById('quickPinForm');
+  if (quickPinForm) {
+    quickPinForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('quickPinInput');
+      if (!input) return;
+      await pinRule(input.value);
+      input.value = '';
+    });
+  }
 
-  document.getElementById('pinnedRulesBar').addEventListener('click', async (e) => {
-    const btn = e.target.closest('[data-unpin-idx]');
-    if (btn) {
-      await unpinRule(Number(btn.dataset.unpinIdx));
-    }
-  });
+  const pinnedRulesBar = document.getElementById('pinnedRulesBar');
+  if (pinnedRulesBar) {
+    pinnedRulesBar.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-unpin-idx]');
+      if (btn) {
+        await unpinRule(Number(btn.dataset.unpinIdx));
+      }
+    });
+  }
 
   // Settings Modal
   document.getElementById('btnOpenSettings').addEventListener('click', openSettingsModal);

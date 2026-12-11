@@ -231,7 +231,7 @@
                            <span class="badge-sample" style="color:#6ee7b7;">Top4 ${ms.top4}%</span>
                            <span class="badge-sample">${escapeHtml(ms.levelling || '')}</span>`
                         : ms
-                        ? `<span class="badge-sample" style="color:${avpClr};">Tier ${escapeHtml(cTier || 'A')} • TFT Academy</span>
+                        ? `<span class="badge-sample" style="color:${avpClr};">Tier ${escapeHtml(cTier || 'A')}</span>
                            <span class="badge-sample">${escapeHtml(ms.levelling || '')}</span>`
                         : '';
 

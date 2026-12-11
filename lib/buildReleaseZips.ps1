@@ -40,7 +40,7 @@ function Copy-AppCoreFiles {
   Copy-Item -LiteralPath (Join-Path $projectDir 'lib') -Destination (Join-Path $DestRoot 'lib') -Recurse -Force
 
   # Remove local packaging & auto-release scripts from release packages
-  foreach ($excluded in @('buildShareZip.ps1', 'buildReleaseZips.ps1', 'autoRelease.js', 'autoUpdateRunner.ps1', 'runAutoUpdateHidden.vbs')) {
+  foreach ($excluded in @('buildReleaseZips.ps1')) {
     $p = Join-Path $DestRoot ("lib\" + $excluded)
     if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force }
   }
@@ -114,7 +114,7 @@ try {
   if (Test-Path -LiteralPath $fullZipOut) { Remove-Item -LiteralPath $fullZipOut -Force }
   [System.IO.Compression.ZipFile]::CreateFromDirectory($stageFullBase, $fullZipOut, [System.IO.Compression.CompressionLevel]::Optimal, $false)
 
-  $fullForbidden = @('secrets.json', 'user_matches.json', 'user_settings.json', 'user_tiers.json', 'user_mistakes.json', 'user_comps.json', 'screenshots/', 'hud_state.json', '.git/', '.netlify/')
+  $fullForbidden = @('secrets.json', 'user_matches.json', 'user_settings.json', 'user_tiers.json', 'user_mistakes.json', 'user_comps.json', 'screenshots/', 'hud_state.json', '.git/', '.vercel/', '.wrangler/')
   $fullEntries = Assert-ZipClean -ZipPath $fullZipOut -ForbiddenPatterns $fullForbidden
 
   # 2. Build TFT_FLEX_Patch.zip (Lightweight patch package - NO runtime/, NO data/, NO API keys, < 2 MB)
@@ -123,7 +123,7 @@ try {
   if (Test-Path -LiteralPath $patchZipOut) { Remove-Item -LiteralPath $patchZipOut -Force }
   [System.IO.Compression.ZipFile]::CreateFromDirectory($stagePatchRoot, $patchZipOut, [System.IO.Compression.CompressionLevel]::Optimal, $false)
 
-  $patchForbidden = @('^runtime/', 'node.exe', '^data/', 'secrets.json', 'user_matches.json', 'user_settings.json', 'user_tiers.json', 'user_mistakes.json', 'user_comps.json', 'screenshots/', 'hud_state.json', '.git/', '.netlify/')
+  $patchForbidden = @('^runtime/', 'node.exe', '^data/', 'secrets.json', 'user_matches.json', 'user_settings.json', 'user_tiers.json', 'user_mistakes.json', 'user_comps.json', 'screenshots/', 'hud_state.json', '.git/', '.vercel/', '.wrangler/')
   $patchEntries = Assert-ZipClean -ZipPath $patchZipOut -ForbiddenPatterns $patchForbidden
 
   $fullSizeMb = [Math]::Round((Get-Item -LiteralPath $fullZipOut).Length / 1MB, 2)

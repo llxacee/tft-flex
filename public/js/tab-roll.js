@@ -1,13 +1,13 @@
 (() => {
-  const BAG_SIZE = { 1: 30, 2: 25, 3: 18, 4: 10, 5: 9 };
-  const FALLBACK_UNIT_COUNT = { 1: 13, 2: 13, 3: 13, 4: 12, 5: 8 };
+  const BAG_SIZE = { 1: 30, 2: 25, 3: 18, 4: 10, 5: 9, 7: 9 };
+  const FALLBACK_UNIT_COUNT = { 1: 13, 2: 13, 3: 13, 4: 12, 5: 8, 7: 4 };
   const SHOP_ODDS = {
-    5: { 1: 0.45, 2: 0.33, 3: 0.2, 4: 0.02, 5: 0.0 },
-    6: { 1: 0.3, 2: 0.4, 3: 0.25, 4: 0.05, 5: 0.0 },
-    7: { 1: 0.16, 2: 0.3, 3: 0.43, 4: 0.1, 5: 0.01 },
-    8: { 1: 0.15, 2: 0.2, 3: 0.32, 4: 0.3, 5: 0.03 },
-    9: { 1: 0.1, 2: 0.17, 3: 0.25, 4: 0.33, 5: 0.15 },
-    10: { 1: 0.05, 2: 0.1, 3: 0.2, 4: 0.4, 5: 0.25 },
+    5: { 1: 0.45, 2: 0.33, 3: 0.2, 4: 0.02, 5: 0.0, 7: 0.0 },
+    6: { 1: 0.3, 2: 0.4, 3: 0.25, 4: 0.05, 5: 0.0, 7: 0.0 },
+    7: { 1: 0.16, 2: 0.3, 3: 0.43, 4: 0.1, 5: 0.01, 7: 0.01 },
+    8: { 1: 0.15, 2: 0.2, 3: 0.32, 4: 0.3, 5: 0.03, 7: 0.03 },
+    9: { 1: 0.1, 2: 0.17, 3: 0.25, 4: 0.33, 5: 0.15, 7: 0.15 },
+    10: { 1: 0.05, 2: 0.1, 3: 0.2, 4: 0.4, 5: 0.25, 7: 0.25 },
   };
 
   const local = {
@@ -80,10 +80,19 @@
     return '#f43f5e';
   }
 
+  function getAvailableCosts() {
+    const base = [1, 2, 3, 4, 5];
+    const champs = window.TFT_HUB.state.gameData?.champions || [];
+    if (champs.some((c) => Number(c.cost) === 7)) base.push(7);
+    return base;
+  }
+
   function render() {
     const root = document.getElementById('tab-roll');
     if (!root) return;
 
+    const availableCosts = getAvailableCosts();
+    if (!availableCosts.includes(local.cost)) local.cost = 4;
     const unitCount = getUnitCountForCost(local.cost);
     const bag = BAG_SIZE[local.cost];
     const maxOthers = Math.max(0, (unitCount - 1) * bag);
@@ -124,13 +133,18 @@
               <span class="muted">Tổng bể: <strong>${bag}</strong> bản sao / tướng (${unitCount} tướng bậc ${local.cost})</span>
             </div>
             <div class="pill-row">
-              ${[1, 2, 3, 4, 5]
+              ${availableCosts
                 .map(
                   (c) =>
                     `<button class="pill-btn ${local.cost === c ? 'active' : ''}" data-rl-cost="${c}">${c} Vàng</button>`
                 )
                 .join('')}
             </div>
+            ${
+              local.cost === 7
+                ? `<div class="muted" style="font-size:12px;">* Tướng 7 vàng dùng bể 9 bản sao và tỉ lệ cửa hàng tương đương bậc 5 vàng (từ Cấp 7 trở lên, sau khi đáp ứng điều kiện mở khóa nếu có).</div>`
+                : ''
+            }
           </div>
 
           <!-- Số bản sao đang bị giữ -->
