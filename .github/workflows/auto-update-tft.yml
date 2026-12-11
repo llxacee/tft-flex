@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   sync-and-deploy:
-    name: Kéo dữ liệu ĐTCL mới & cập nhật Web Netlify
+    name: Kéo dữ liệu ĐTCL mới & lưu lên GitHub
     runs-on: ubuntu-latest
 
     steps:
@@ -61,11 +61,3 @@ jobs:
             git commit -m "chore(data): tự động cập nhật dữ liệu ĐTCL (${{ steps.sync.outputs.patch_label }})"
             git push origin HEAD:main
           fi
-
-      - name: Đẩy bản Web mới lên Netlify (tft-flex.netlify.app)
-        if: steps.sync.outputs.data_changed == 'true'
-        env:
-          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
-        run: |
-          npx --yes netlify-cli deploy --prod --site "$NETLIFY_SITE_ID" --message "Auto-update TFT data (${{ steps.sync.outputs.patch_label }})"

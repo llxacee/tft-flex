@@ -1,6 +1,6 @@
 # DESIGN SYSTEM — TFT FLEX
 
-Tài liệu quy chuẩn giao diện cho ứng dụng **TFT FLEX** (Desktop Windows & Web tĩnh Netlify).
+Tài liệu quy chuẩn giao diện cho ứng dụng **TFT FLEX** (Desktop Windows & Web Vercel/Cloudflare).
 
 ## 1. Nhận diện & Thanh tiêu đề
 - **Tên hiển thị trên thanh tiêu đề**: `TFT FLEX`

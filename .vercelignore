@@ -1,7 +1,6 @@
 data/
 runtime/
 release/
-.netlify/
 .agent/
 .git/
 .github/

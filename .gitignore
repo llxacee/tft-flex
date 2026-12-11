@@ -66,8 +66,7 @@ TFT_FLEX_Patch.zip
 release/
 runtime/
 
-# Netlify & cấu hình nội bộ
-.netlify/
+# Cấu hình nội bộ
 .agent/
 
 # Tự động phát hành & nhật ký chạy ngầm
