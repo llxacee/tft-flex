@@ -119,8 +119,10 @@
 
     const paceCard = (title, icon, st, color) => {
       const share = st?.sharePct ?? 0;
-      const avp = st?.avgAvp ?? 4.5;
-      const avpClr = avp <= 4.15 ? '#6ee7b7' : avp <= 4.35 ? '#fde047' : '#fda4af';
+      const hasData = (st?.games || 0) > 0 && st?.avgAvp != null;
+      const avp = hasData ? Number(st.avgAvp) : null;
+      const avpClr = !hasData ? '#94a3b8' : avp <= 4.15 ? '#6ee7b7' : avp <= 4.35 ? '#fde047' : '#fda4af';
+      const top4Label = hasData && st?.top4Rate != null ? `${st.top4Rate}%` : '—';
       return `
         <div class="pace-card">
           <div class="flex-between">
@@ -129,8 +131,8 @@
           </div>
           <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(100, share)}%;background:${color};"></div></div>
           <div class="flex-between" style="font-size:12.5px;">
-            <span class="muted">Hạng TB (AVP): <strong style="color:${avpClr};">${Number(avp).toFixed(2)}</strong></span>
-            <span class="muted">Top 4: <strong style="color:#e2e8f0;">${st?.top4Rate ?? 50}%</strong></span>
+            <span class="muted">Hạng TB (AVP): <strong style="color:${avpClr};">${hasData ? avp.toFixed(2) : '—'}</strong></span>
+            <span class="muted">Top 4: <strong style="color:#e2e8f0;">${top4Label}</strong></span>
           </div>
           <div class="muted" style="font-size:11.5px;">${st?.strongCount ?? 0} bài mạnh (AVP ≤ 4.25) • ${formatNumber(st?.games || 0)} trận</div>
         </div>
