@@ -6,6 +6,7 @@ window.TFT_HUB = {
     unitStats: null,
     unitDetails: {},
     patchReport: null,
+    liveState: null,
     comps: [],
     tiers: { champions: {}, items: {}, augments: {}, emblems: {}, artifacts: {} },
     matches: [],
@@ -1537,7 +1538,7 @@ async function bootstrap() {
 
   // Load initial data
   try {
-    const [gd, comps, tiers, matches, mistakes, settings, itemStats, unitStats, patchReport] = await Promise.all([
+    const [gd, comps, tiers, matches, mistakes, settings, itemStats, unitStats, patchReport, liveSnap] = await Promise.all([
       apiJson('/api/game-data'),
       apiJson('/api/comps'),
       apiJson('/api/tiers'),
@@ -1547,6 +1548,7 @@ async function bootstrap() {
       apiJson('/api/item-stats').catch(() => null),
       apiJson('/api/unit-stats').catch(() => null),
       apiJson('/api/patch-analysis').catch(() => null),
+      apiJson('/api/live/state').catch(() => null),
     ]);
     window.TFT_HUB.state.gameData = gd;
     window.TFT_HUB.state.comps = comps;
@@ -1558,6 +1560,7 @@ async function bootstrap() {
     window.TFT_HUB.state.unitStats = unitStats;
     window.TFT_HUB.state.unitDetails = {};
     window.TFT_HUB.state.patchReport = patchReport;
+    window.TFT_HUB.state.liveState = liveSnap;
 
     updateSettingsUi();
     renderAllTabs();
@@ -1656,6 +1659,12 @@ window.TFT_HUB.helpers = {
   buildSmartBoardFromChampions,
   getPowerConditionMeta,
   getCompRerollTargets,
+  setLiveState(snap) {
+    window.TFT_HUB.state.liveState = snap;
+    if (window.TFT_HUB.tabs.chotbai?.applyLiveSnapshot) {
+      window.TFT_HUB.tabs.chotbai.applyLiveSnapshot(snap);
+    }
+  },
 };
 
 document.addEventListener('DOMContentLoaded', bootstrap);

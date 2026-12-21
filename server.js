@@ -6,7 +6,7 @@ const crypto = require('crypto');
 const { spawn, spawnSync } = require('child_process');
 const storage = require('./lib/storage');
 const cdragon = require('./lib/cdragon');
-const { readFallbackMetaComps } = require('./lib/fallbackLoader');
+const { readFallbackJson, readFallbackMetaComps } = require('./lib/fallbackLoader');
 const gemini = require('./lib/gemini');
 const traitSolver = require('./lib/traitSolver');
 const metaSync = require('./lib/metaSync');
@@ -17,6 +17,7 @@ const qrSvg = require('./lib/qrSvg');
 const patchAnalysis = require('./lib/patchAnalysis');
 const appUpdater = require('./lib/appUpdater');
 const challengerTrack = require('./lib/challengerTrack');
+const liveState = require('./lib/liveState');
 
 const challengerScanJob = {
   running: false,
@@ -30,8 +31,51 @@ const challengerScanJob = {
 const PORT = Number(process.env.PORT) || 3847;
 const HOST = '0.0.0.0';
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const HUD_STATE_PATH = path.join(storage.DATA_DIR, 'hud_state.json');
+const HUD_STATE_PATH = liveState.HUD_STATE_PATH;
 const SERVER_STARTED_AT_MS = Date.now();
+let fallbackGameDataCache = null;
+let fallbackItemStatsCache = null;
+let fallbackLootTablesCache = null;
+
+function getLiveContext() {
+  let comps = storage.getComps();
+  if (!Array.isArray(comps) || comps.length === 0) {
+    comps = readFallbackMetaComps();
+  }
+  let gameData = storage.getGameData();
+  if (!gameData || !gameData.synced) {
+    if (!fallbackGameDataCache) {
+      fallbackGameDataCache = readFallbackJson('game-data.json', {});
+    }
+    gameData = fallbackGameDataCache || {};
+  }
+  let cachedItemStats = storage.getItemStats();
+  if (!cachedItemStats || !cachedItemStats.synced) {
+    if (!fallbackItemStatsCache) {
+      fallbackItemStatsCache = readFallbackJson('item-stats.json', null);
+    }
+    cachedItemStats = fallbackItemStatsCache;
+  }
+  return { comps, gameData, itemStats: cachedItemStats };
+}
+
+function getLootTablesData() {
+  if (!fallbackLootTablesCache) {
+    fallbackLootTablesCache = readFallbackJson('loot-tables.json', {
+      setNumber: null,
+      setName: 'TFT',
+      patch: '',
+      tables: [],
+    });
+  }
+  return fallbackLootTablesCache;
+}
+
+function buildAndBroadcastLive() {
+  const snapshot = liveState.buildSnapshot(getLiveContext());
+  liveState.broadcast('live_update', snapshot);
+  return snapshot;
+}
 
 function getLanInfo() {
   const nets = os.networkInterfaces();
@@ -72,26 +116,11 @@ function getLanInfo() {
 }
 
 function readHudState() {
-  try {
-    if (fs.existsSync(HUD_STATE_PATH)) {
-      const parsed = JSON.parse(fs.readFileSync(HUD_STATE_PATH, 'utf8'));
-      const op = Math.min(100, Math.max(55, Number(parsed.opacity) || 96));
-      const pinned = parsed.pinned !== false;
-      return { opacity: op, pinned };
-    }
-  } catch {}
-  return { opacity: 96, pinned: true };
+  return liveState.readHudState();
 }
 
 function writeHudState(patch) {
-  const cur = readHudState();
-  const next = {
-    opacity: patch.opacity !== undefined ? Math.min(100, Math.max(55, Number(patch.opacity) || 96)) : cur.opacity,
-    pinned: patch.pinned !== undefined ? Boolean(patch.pinned) : cur.pinned,
-  };
-  storage.ensureDirs();
-  fs.writeFileSync(HUD_STATE_PATH, JSON.stringify(next, null, 2), 'utf8');
-  return next;
+  return liveState.writeHudState(patch);
 }
 
 function findAppBrowserExe() {
@@ -641,10 +670,48 @@ async function handleApi(req, res, parsedUrl) {
     });
   }
 
+  if (pathname === '/api/hud/stream' && method === 'GET') {
+    const initial = liveState.buildSnapshot(getLiveContext());
+    liveState.attachSseClient(req, res, initial);
+    return;
+  }
+
+  if (pathname === '/api/live/state' && method === 'GET') {
+    const snapshot = liveState.buildSnapshot(getLiveContext());
+    return sendJson(res, 200, { ok: true, ...snapshot });
+  }
+
+  if (pathname === '/api/live/pin' && method === 'POST') {
+    const body = await readBody(req).catch(() => ({}));
+    const compId = body.pinnedCompId !== undefined ? body.pinnedCompId : body.compId;
+    liveState.setPinnedComp(compId);
+    const snapshot = buildAndBroadcastLive();
+    return sendJson(res, 200, { ok: true, ...snapshot });
+  }
+
+  if (pathname === '/api/live/items' && method === 'POST') {
+    const body = await readBody(req).catch(() => ({}));
+    liveState.setOwnedState(body || {});
+    const snapshot = buildAndBroadcastLive();
+    return sendJson(res, 200, { ok: true, ...snapshot });
+  }
+
+  if (pathname === '/api/live/cv-event' && method === 'POST') {
+    const body = await readBody(req).catch(() => ({}));
+    liveState.applyCvEvent(body || {});
+    const snapshot = buildAndBroadcastLive();
+    return sendJson(res, 200, { ok: true, ...snapshot });
+  }
+
+  if (pathname === '/api/loot-tables' && method === 'GET') {
+    return sendJson(res, 200, { ok: true, ...getLootTablesData() });
+  }
+
   if (pathname === '/api/hud/state' && method === 'POST') {
     const body = await readBody(req);
     const hudState = writeHudState(body || {});
-    return sendJson(res, 200, { ok: true, hudState });
+    const snapshot = buildAndBroadcastLive();
+    return sendJson(res, 200, { ok: true, hudState, version: snapshot.version });
   }
 
   if (pathname === '/api/hud/launch' && method === 'POST') {

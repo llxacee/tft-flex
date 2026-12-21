@@ -36,6 +36,8 @@
     chatHistory: PREFIX + 'chat_history',
     patchAi: PREFIX + 'patch_ai',
     challengerTrack: PREFIX + 'challenger_track',
+    liveState: PREFIX + 'live_state',
+    hudState: PREFIX + 'hud_state',
   };
 
   const DEFAULT_ERROR_TAGS = [
@@ -2237,6 +2239,67 @@
       throw new Error('Tính năng tự cập nhật gói nhẹ chỉ dành cho bản Desktop Windows.');
     }
 
+    // 11b. Live State, Pivot Engine & Loot Tables (shared client calculator for Desktop 0ms & Web parity)
+    if (pathname === '/api/loot-tables' && method === 'GET') {
+      const data = await fetchStaticFallback('loot-tables.json').catch(() => null);
+      if (data && typeof data === 'object') {
+        return { ok: true, ...data };
+      }
+      return { ok: true, setNumber: null, setName: 'TFT', patch: '', tables: [] };
+    }
+
+    if (pathname === '/api/hud/state' && (method === 'GET' || method === 'POST')) {
+      const cur = readHudStateLocal();
+      const next = method === 'POST' ? writeHudStateLocal(body || {}) : cur;
+      return { ok: true, hudState: next, version: Number(getLiveStateLocal().version || 1) };
+    }
+
+    if (
+      (pathname === '/api/live/state' && method === 'GET') ||
+      (pathname === '/api/live/pin' && method === 'POST') ||
+      (pathname === '/api/live/items' && method === 'POST') ||
+      (pathname === '/api/live/cv-event' && method === 'POST')
+    ) {
+      let cur = getLiveStateLocal();
+      if (pathname === '/api/live/pin' && method === 'POST') {
+        const compId = body.pinnedCompId !== undefined ? body.pinnedCompId : body.compId;
+        cur.pinnedCompId = compId ? String(compId).trim() : null;
+        cur.version = Number(cur.version || 0) + 1;
+        cur.updatedAt = new Date().toISOString();
+        saveLiveStateLocal(cur);
+      } else if (pathname === '/api/live/items' && method === 'POST') {
+        cur = applyLiveItemsLocal(cur, body || {});
+        saveLiveStateLocal(cur);
+      } else if (pathname === '/api/live/cv-event' && method === 'POST') {
+        cur = applyCvEventLocal(cur, body || {});
+        saveLiveStateLocal(cur);
+      }
+
+      const gd = window.TFT_HUB?.state?.gameData || (await fetchStaticFallback('game-data.json').catch(() => ({}))) || {};
+      const comps =
+        Array.isArray(window.TFT_HUB?.state?.comps) && window.TFT_HUB.state.comps.length
+          ? window.TFT_HUB.state.comps
+          : await getMergedComps(networkFetchJson).catch(() => []);
+      const itemStats =
+        window.TFT_HUB?.state?.itemStats || (await fetchStaticFallback('item-stats.json').catch(() => null));
+      const hud = readHudStateLocal();
+      const evaluated = PIVOT_CALC.evaluateLiveState(cur, comps, gd, itemStats);
+      return {
+        ok: true,
+        version: Number(cur.version || 1),
+        updatedAt: cur.updatedAt || new Date().toISOString(),
+        pinnedCompId: cur.pinnedCompId || null,
+        ownedItems: cur.ownedItems,
+        ownedChamps: cur.ownedChamps,
+        overlaySettings: hud.overlaySettings,
+        widgetLayout: hud.widgetLayout,
+        hudOpacity: hud.opacity,
+        hudPinned: hud.pinned,
+        cvEvents: evaluated.cvEvents,
+        derived: evaluated.derived,
+      };
+    }
+
     if (pathname === '/api/ingame-info' && method === 'GET') {
       return {
         ok: true,
@@ -2245,6 +2308,7 @@
         lanUrl: window.location.origin,
         allLanUrls: [window.location.origin],
         qrSvg: '',
+        hudState: readHudStateLocal(),
       };
     }
 
@@ -2292,6 +2356,653 @@
     if (d.chat_history && Array.isArray(d.chat_history.messages)) saveChatHistoryLocal(d.chat_history.messages);
     return true;
   }
+
+  // =========================================================================
+  // Shared Pivot Calculator (matches lib/pivotEngine.js for 0ms UI & Web mode)
+  // =========================================================================
+  const DEFAULT_OVERLAY_SETTINGS = {
+    pinnedBoard: true,
+    matchItems: true,
+    augmentTier: true,
+    armoryTier: true,
+    carouselGuide: true,
+    shopHighlight: true,
+    starCue: true,
+    lootTable: false,
+    lockHotkey: 'Alt+L',
+    lockedClickThrough: false,
+    exclusiveFullscreenDetected: false,
+  };
+
+  const DEFAULT_WIDGET_LAYOUT = {
+    'pinned-comp': { x: 24, y: 20, opacity: 96, enabled: true },
+    'carousel-items': { x: 24, y: 180, opacity: 95, enabled: true },
+    'loot-table': { x: 24, y: 460, opacity: 95, enabled: false },
+  };
+
+  const PIVOT_SCORE_WEIGHTS = {
+    emblems: 35,
+    majorItems: 28,
+    components: 22,
+    champions: 15,
+  };
+
+  const PIVOT_TIER_ORDER = { S: 5, X: 4.5, A: 4, B: 3, C: 2, D: 1 };
+
+  function pvUniqueArr(val) {
+    if (!val) return [];
+    const list = Array.isArray(val) ? val : [val];
+    const seen = new Set();
+    const out = [];
+    for (const item of list) {
+      const s = String(item || '').trim();
+      if (!s || seen.has(s)) continue;
+      seen.add(s);
+      out.push(s);
+    }
+    return out;
+  }
+
+  function pvNormVi(str) {
+    return String(str || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/Đ/g, 'D')
+      .toLowerCase()
+      .trim();
+  }
+
+  function pvNormalizeOwnedItems(input) {
+    const src = input && typeof input === 'object' ? input : {};
+    return {
+      components: pvUniqueArr(src.components),
+      completed: pvUniqueArr(src.completed),
+      emblems: pvUniqueArr(src.emblems),
+      artifacts: pvUniqueArr(src.artifacts),
+      radiant: pvUniqueArr(src.radiant),
+    };
+  }
+
+  function pvBuildLookupMaps(gameData) {
+    const gd = gameData && typeof gameData === 'object' ? gameData : {};
+    const champMap = new Map();
+    const compMap = new Map();
+    const completedMap = new Map();
+    const emblemMap = new Map();
+    const artifactMap = new Map();
+    const radiantMap = new Map();
+    const augMap = new Map();
+    const traitMap = new Map();
+    const allItemsMap = new Map();
+    const radiantToBase = new Map();
+    const completedByNormName = new Map();
+
+    for (const c of gd.champions || []) if (c?.apiName) champMap.set(c.apiName, c);
+    for (const t of gd.traits || []) if (t?.apiName) traitMap.set(t.apiName, t);
+    for (const it of gd.components || []) {
+      if (!it?.apiName) continue;
+      compMap.set(it.apiName, it);
+      allItemsMap.set(it.apiName, { ...it, _cat: 'components' });
+    }
+    for (const it of gd.completedItems || []) {
+      if (!it?.apiName) continue;
+      completedMap.set(it.apiName, it);
+      allItemsMap.set(it.apiName, { ...it, _cat: 'completed' });
+      if (it.name) completedByNormName.set(pvNormVi(it.name), it.apiName);
+    }
+    for (const it of gd.emblems || []) {
+      if (!it?.apiName) continue;
+      emblemMap.set(it.apiName, it);
+      allItemsMap.set(it.apiName, { ...it, _cat: 'emblems' });
+    }
+    for (const it of gd.artifacts || []) {
+      if (!it?.apiName) continue;
+      artifactMap.set(it.apiName, it);
+      allItemsMap.set(it.apiName, { ...it, _cat: 'artifacts' });
+    }
+    for (const it of gd.radiantItems || []) {
+      if (!it?.apiName) continue;
+      radiantMap.set(it.apiName, it);
+      allItemsMap.set(it.apiName, { ...it, _cat: 'radiant' });
+      const strippedApi = String(it.apiName).replace(/_?Radiant$/i, '');
+      if (completedMap.has(strippedApi)) radiantToBase.set(it.apiName, strippedApi);
+      else if (it.name) {
+        const baseName = pvNormVi(String(it.name).replace(/\s*ánh sáng\s*/gi, ' '));
+        if (completedByNormName.has(baseName)) radiantToBase.set(it.apiName, completedByNormName.get(baseName));
+      }
+    }
+    for (const aug of gd.augments || []) if (aug?.apiName) augMap.set(aug.apiName, aug);
+    return { champMap, compMap, completedMap, emblemMap, artifactMap, radiantMap, augMap, traitMap, allItemsMap, radiantToBase };
+  }
+
+  function pvGetCompMetaInfo(comp) {
+    const ms = comp?.metaStats || null;
+    const hasRealStats = Boolean(ms && ms.avp != null && Number(ms.count || 0) > 0);
+    const rawTier = String(comp?.tier || comp?.academyTier || ms?.tier || '').toUpperCase();
+    let tier = rawTier;
+    if (!tier && hasRealStats) {
+      tier = ms.avp <= 4.1 ? 'S' : ms.avp <= 4.35 ? 'A' : ms.avp <= 4.55 ? 'B' : 'C';
+    }
+    return {
+      source: comp?.source || (hasRealStats ? 'MetaTFT' : 'TFTAcademy'),
+      tier: tier || (hasRealStats ? 'B' : 'A'),
+      hasRealStats,
+      avp: hasRealStats ? Number(ms.avp) : null,
+      top4: hasRealStats && ms.top4 != null ? Number(ms.top4) : null,
+      winrate: hasRealStats && ms.winrate != null ? Number(ms.winrate) : null,
+      count: hasRealStats ? Number(ms.count) : 0,
+      rankScore: Number(comp?.rankScore ?? ms?.rankScore ?? 0),
+      levelling: ms?.levelling || '',
+    };
+  }
+
+  function pvResolveBase(itemApi, maps) {
+    if (!itemApi) return '';
+    if (maps.completedMap.has(itemApi)) return itemApi;
+    if (maps.radiantToBase.has(itemApi)) return maps.radiantToBase.get(itemApi);
+    return '';
+  }
+
+  function pvInferCompNeeds(comp, maps) {
+    const emblems = new Set(pvUniqueArr(comp?.angleTriggers?.emblems));
+    const artifacts = new Set(pvUniqueArr(comp?.angleTriggers?.artifacts));
+    const augments = new Set(pvUniqueArr(comp?.angleTriggers?.augments));
+    const components = new Set(pvUniqueArr(comp?.angleTriggers?.components));
+    const completed = new Set();
+    const radiant = new Set();
+    const champions = new Set();
+    const carries = new Set(pvUniqueArr(comp?.carries));
+    const rerollTargets = new Set(pvUniqueArr(comp?.rerollTargets));
+    const traits = new Set();
+    const craftNeeds = [];
+    const seenKey = new Set();
+
+    const pushCraft = (itemApi, carryApi, priority) => {
+      const baseApi = pvResolveBase(itemApi, maps);
+      if (!baseApi) return;
+      const item = maps.completedMap.get(baseApi);
+      if (!item || !Array.isArray(item.composition) || item.composition.length < 2) return;
+      const key = `${baseApi}:${carryApi || ''}`;
+      if (seenKey.has(key)) return;
+      seenKey.add(key);
+      craftNeeds.push({
+        itemApi: baseApi,
+        itemName: item.name || baseApi,
+        composition: item.composition.slice(0, 2),
+        carryApi: carryApi || '',
+        carryName: carryApi ? maps.champMap.get(carryApi)?.name || '' : '',
+        priority,
+      });
+    };
+
+    for (const id of pvUniqueArr(comp?.bisItems)) {
+      if (maps.emblemMap.has(id)) emblems.add(id);
+      else if (maps.artifactMap.has(id)) artifacts.add(id);
+      else if (maps.radiantMap.has(id)) {
+        radiant.add(id);
+        const base = maps.radiantToBase.get(id);
+        if (base) completed.add(base);
+      } else if (maps.completedMap.has(id)) completed.add(id);
+      pushCraft(id, comp?.carries?.[0] || '', 3);
+    }
+    for (const id of pvUniqueArr(comp?.slamItems)) {
+      if (maps.emblemMap.has(id)) emblems.add(id);
+      else if (maps.artifactMap.has(id)) artifacts.add(id);
+      else if (maps.radiantMap.has(id)) {
+        radiant.add(id);
+        const base = maps.radiantToBase.get(id);
+        if (base) completed.add(base);
+      } else if (maps.completedMap.has(id)) completed.add(id);
+      pushCraft(id, comp?.carries?.[1] || comp?.carries?.[0] || '', 2);
+    }
+    for (const u of comp?.board || []) {
+      if (!u?.championApiName) continue;
+      champions.add(u.championApiName);
+      if (u.isCarry) carries.add(u.championApiName);
+      if (u.isThreeStar) rerollTargets.add(u.championApiName);
+      const ch = maps.champMap.get(u.championApiName);
+      for (const tr of ch?.traits || []) traits.add(tr);
+      const prio = u.isCarry ? 4 : u.isThreeStar ? 3 : 2;
+      for (const id of pvUniqueArr(u.items)) {
+        if (maps.emblemMap.has(id)) emblems.add(id);
+        else if (maps.artifactMap.has(id)) artifacts.add(id);
+        else if (maps.radiantMap.has(id)) {
+          radiant.add(id);
+          const base = maps.radiantToBase.get(id);
+          if (base) completed.add(base);
+        } else if (maps.completedMap.has(id)) completed.add(id);
+        pushCraft(id, u.championApiName, prio);
+      }
+    }
+    for (const id of carries) {
+      champions.add(id);
+      for (const tr of maps.champMap.get(id)?.traits || []) traits.add(tr);
+    }
+    for (const id of rerollTargets) champions.add(id);
+    for (const itemApi of completed) {
+      for (const cApi of maps.completedMap.get(itemApi)?.composition || []) components.add(cApi);
+    }
+    for (const embApi of emblems) {
+      for (const cApi of maps.emblemMap.get(embApi)?.composition || []) components.add(cApi);
+    }
+    craftNeeds.sort((a, b) => b.priority - a.priority);
+    return { emblems, completed, artifacts, radiant, components, champions, carries, rerollTargets, augments, traits, craftNeeds };
+  }
+
+  function pvCompareMeta(a, b) {
+    const ma = a.metaInfo;
+    const mb = b.metaInfo;
+    const ta = PIVOT_TIER_ORDER[ma.tier] || 0;
+    const tb = PIVOT_TIER_ORDER[mb.tier] || 0;
+    if (tb !== ta) return tb - ta;
+    if (ma.hasRealStats && mb.hasRealStats && ma.avp !== mb.avp) return ma.avp - mb.avp;
+    if (ma.hasRealStats !== mb.hasRealStats) return ma.hasRealStats ? -1 : 1;
+    return (mb.rankScore || 0) - (ma.rankScore || 0);
+  }
+
+  function pvScoreComp(comp, ownedItems, ownedChamps, maps) {
+    const owned = pvNormalizeOwnedItems(ownedItems);
+    const champs = pvUniqueArr(ownedChamps);
+    const needs = pvInferCompNeeds(comp, maps);
+    const metaInfo = pvGetCompMetaInfo(comp);
+
+    const selE = owned.emblems.length;
+    const selM = owned.completed.length + owned.artifacts.length + owned.radiant.length;
+    const selC = owned.components.length;
+    const selU = champs.length;
+    const totalSel = selE + selM + selC + selU;
+
+    const matched = { emblems: [], completed: [], artifacts: [], radiant: [], components: [], champions: [] };
+    for (const id of owned.emblems) if (needs.emblems.has(id)) matched.emblems.push(id);
+    for (const id of owned.completed) if (needs.completed.has(id)) matched.completed.push(id);
+    for (const id of owned.artifacts) if (needs.artifacts.has(id)) matched.artifacts.push(id);
+    for (const id of owned.radiant) {
+      const base = maps.radiantToBase.get(id);
+      if (needs.radiant.has(id) || (base && needs.completed.has(base))) matched.radiant.push(id);
+    }
+    for (const id of owned.components) if (needs.components.has(id)) matched.components.push(id);
+    for (const id of champs) if (needs.champions.has(id)) matched.champions.push(id);
+
+    const hitE = matched.emblems.length;
+    const hitM = matched.completed.length + matched.artifacts.length + matched.radiant.length;
+    const hitC = matched.components.length;
+    const hitU = matched.champions.length;
+    const matchedTotal = hitE + hitM + hitC + hitU;
+
+    let rawWeighted = 0;
+    let activeMax = 0;
+    if (selE > 0) { activeMax += PIVOT_SCORE_WEIGHTS.emblems; rawWeighted += PIVOT_SCORE_WEIGHTS.emblems * (hitE / selE); }
+    if (selM > 0) { activeMax += PIVOT_SCORE_WEIGHTS.majorItems; rawWeighted += PIVOT_SCORE_WEIGHTS.majorItems * (hitM / selM); }
+    if (selC > 0) { activeMax += PIVOT_SCORE_WEIGHTS.components; rawWeighted += PIVOT_SCORE_WEIGHTS.components * (hitC / selC); }
+    if (selU > 0) { activeMax += PIVOT_SCORE_WEIGHTS.champions; rawWeighted += PIVOT_SCORE_WEIGHTS.champions * (hitU / selU); }
+
+    let matchPct = 0;
+    if (totalSel > 0 && activeMax > 0 && matchedTotal > 0) {
+      matchPct = Math.min(100, Math.round(rawWeighted * 0.4 + ((rawWeighted / activeMax) * 100) * 0.6));
+    }
+
+    const parts = [];
+    if (hitE > 0) parts.push(`${hitE} Ấn chuẩn`);
+    if (hitM > 0) parts.push(`${hitM} Đồ lớn/Tạo tác/Ánh sáng`);
+    if (hitC > 0) parts.push(`${hitC} Mảnh ghép`);
+    if (hitU > 0) parts.push(`${hitU} Tướng khung`);
+
+    return {
+      comp,
+      id: comp.id,
+      name: comp.name,
+      source: metaInfo.source,
+      tier: metaInfo.tier,
+      avp: metaInfo.avp,
+      top4: metaInfo.top4,
+      winrate: metaInfo.winrate,
+      count: metaInfo.count,
+      hasRealStats: metaInfo.hasRealStats,
+      levelling: metaInfo.levelling,
+      matchPct,
+      rawWeighted: Math.round(rawWeighted * 10) / 10,
+      matchedTotal,
+      matched,
+      reason: parts.length ? parts.join(' • ') : totalSel > 0 ? 'Chưa khớp yếu tố đã chọn' : 'Gợi ý theo Meta hiện tại',
+      carries: pvUniqueArr(comp.carries),
+      bisItems: pvUniqueArr(comp.bisItems),
+      metaInfo,
+    };
+  }
+
+  function pvRankComps(comps, ownedItems, ownedChamps, maps) {
+    const owned = pvNormalizeOwnedItems(ownedItems);
+    const champs = pvUniqueArr(ownedChamps);
+    const totalSel =
+      owned.emblems.length + owned.completed.length + owned.artifacts.length + owned.radiant.length + owned.components.length + champs.length;
+    const list = (Array.isArray(comps) ? comps : []).map((c) => pvScoreComp(c, owned, champs, maps));
+    if (totalSel === 0) list.sort(pvCompareMeta);
+    else {
+      list.sort((a, b) => {
+        if (b.matchPct !== a.matchPct) return b.matchPct - a.matchPct;
+        if (b.rawWeighted !== a.rawWeighted) return b.rawWeighted - a.rawWeighted;
+        if (b.matchedTotal !== a.matchedTotal) return b.matchedTotal - a.matchedTotal;
+        return pvCompareMeta(a, b);
+      });
+    }
+    return list;
+  }
+
+  function pvBuildCarouselPriority(pinnedComp, ownedItems, maps, itemStats) {
+    const owned = pvNormalizeOwnedItems(ownedItems);
+    const ownedCompCounts = new Map();
+    for (const cApi of owned.components) ownedCompCounts.set(cApi, (ownedCompCounts.get(cApi) || 0) + 1);
+    const ownedCompleted = new Set(owned.completed);
+    for (const rad of owned.radiant) {
+      const base = maps.radiantToBase.get(rad);
+      if (base) ownedCompleted.add(base);
+    }
+    const itemStatsMap = new Map();
+    const statsList = Array.isArray(itemStats?.items) ? itemStats.items : Array.isArray(itemStats) ? itemStats : [];
+    for (const s of statsList) if (s?.apiName) itemStatsMap.set(s.apiName, s);
+
+    const allComponents = Array.from(maps.compMap.values());
+    if (!pinnedComp) {
+      return allComponents
+        .map((c) => ({
+          componentApi: c.apiName,
+          name: c.name,
+          iconPath: c.iconPath || '',
+          tier: /Spatula|FryingPan/i.test(c.apiName) ? 'A' : 'B',
+          score: /BFSword|RecurveBow|NeedlesslyLargeRod|ChainVest|GiantsBelt/i.test(c.apiName) ? 2 : 1,
+          canCraftNow: false,
+          craftTargetApi: '',
+          craftTarget: '',
+          carryApi: '',
+          carryName: '',
+          missingCount: 0,
+          reason: 'Chưa ghim đội hình — ưu tiên mảnh đa dụng',
+        }))
+        .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'vi'));
+    }
+
+    const needs = pvInferCompNeeds(pinnedComp, maps);
+    const compStats = new Map();
+    for (const c of allComponents) {
+      compStats.set(c.apiName, { componentApi: c.apiName, name: c.name, iconPath: c.iconPath || '', score: 0, missingCount: 0, canCraftNow: false, bestCraft: null, emblemHint: '' });
+    }
+    const missingEmblems = Array.from(needs.emblems)
+      .filter((id) => !owned.emblems.includes(id))
+      .map((id) => maps.emblemMap.get(id))
+      .filter(Boolean);
+    for (const emb of missingEmblems) {
+      for (const cApi of emb.composition || []) {
+        const slot = compStats.get(cApi);
+        if (!slot) continue;
+        slot.score += 5;
+        slot.missingCount += 1;
+        slot.emblemHint = emb.name;
+        if (!slot.bestCraft) {
+          slot.bestCraft = { priority: 5, itemApi: emb.apiName, itemName: emb.name, carryApi: pinnedComp.carries?.[0] || '', carryName: maps.champMap.get(pinnedComp.carries?.[0])?.name || '', canCraftNow: false };
+        }
+      }
+    }
+    if (missingEmblems.length > 0 && missingEmblems.every((e) => !Array.isArray(e.composition) || e.composition.length === 0)) {
+      const firstEmb = missingEmblems[0];
+      for (const slot of compStats.values()) {
+        if (/Spatula|FryingPan/i.test(slot.componentApi)) {
+          slot.score += 5;
+          slot.missingCount += 1;
+          slot.emblemHint = `Cơ hội ghép ${firstEmb.name}`;
+        }
+      }
+    }
+    for (const need of needs.craftNeeds) {
+      if (ownedCompleted.has(need.itemApi)) continue;
+      const [a, b] = need.composition;
+      const hasA = (ownedCompCounts.get(a) || 0) > 0;
+      const hasB = (ownedCompCounts.get(b) || 0) > 0;
+      const pairBonus = need.priority >= 3 ? 2 : 1;
+      const handleSide = (pickApi, otherApi, hasOther) => {
+        const slot = compStats.get(pickApi);
+        if (!slot) return;
+        const canFinishNow = pickApi === otherApi ? (ownedCompCounts.get(pickApi) || 0) >= 1 : hasOther;
+        const stat = itemStatsMap.get(need.itemApi);
+        const statBoost = stat && stat.avp != null && stat.avp <= 4.15 ? 0.6 : 0;
+        slot.score += need.priority + (canFinishNow ? 4 : 0) + pairBonus + statBoost;
+        slot.missingCount += 1;
+        if (canFinishNow) slot.canCraftNow = true;
+        const curBest = slot.bestCraft;
+        const candRank = (canFinishNow ? 10 : 0) + need.priority;
+        const curRank = curBest ? (curBest.canCraftNow ? 10 : 0) + curBest.priority : -1;
+        if (candRank > curRank) {
+          slot.bestCraft = { priority: need.priority, itemApi: need.itemApi, itemName: need.itemName, carryApi: need.carryApi, carryName: need.carryName, canCraftNow: canFinishNow };
+        }
+      };
+      handleSide(a, b, hasB);
+      if (b !== a) handleSide(b, a, hasA);
+    }
+    for (const cApi of needs.components) {
+      const slot = compStats.get(cApi);
+      if (slot && slot.score === 0) { slot.score = 1.5; slot.missingCount = 1; }
+    }
+    const ranked = Array.from(compStats.values()).sort(
+      (a, b) => b.score - a.score || (b.canCraftNow ? 1 : 0) - (a.canCraftNow ? 1 : 0) || a.name.localeCompare(b.name, 'vi')
+    );
+    return ranked.map((r, idx) => {
+      let tier = 'C';
+      const hasExactRecipe = Boolean(r.emblemHint && !r.emblemHint.startsWith('Cơ hội ghép '));
+      if (r.score > 0) {
+        if (r.canCraftNow || hasExactRecipe || (idx < 2 && r.score >= 7)) tier = 'S';
+        else if (r.emblemHint || r.score >= 5 || idx < 4) tier = 'A';
+        else tier = 'B';
+      }
+      const carryText = r.bestCraft?.carryName ? ` cho ${r.bestCraft.carryName}` : '';
+      let reason = 'Ít dùng trong bài đã ghim';
+      if (r.emblemHint) reason = hasExactRecipe ? `Ghép ${r.emblemHint}` : r.emblemHint;
+      else if (r.canCraftNow && r.bestCraft) reason = `Ghép ngay ${r.bestCraft.itemName}${carryText}`;
+      else if (r.bestCraft) reason = `Hướng tới ${r.bestCraft.itemName}${carryText}`;
+      else if (r.score > 0) reason = 'Mảnh phụ của bài đang ghim';
+      return {
+        componentApi: r.componentApi,
+        name: r.name,
+        iconPath: r.iconPath,
+        tier,
+        score: Math.round(r.score * 10) / 10,
+        canCraftNow: r.canCraftNow,
+        craftTargetApi: r.bestCraft?.itemApi || '',
+        craftTarget: r.bestCraft?.itemName || '',
+        carryApi: r.bestCraft?.carryApi || '',
+        carryName: r.bestCraft?.carryName || '',
+        missingCount: r.missingCount,
+        reason,
+      };
+    });
+  }
+
+  function pvEvaluateLiveState(rawState, comps, gameData, itemStats) {
+    const maps = pvBuildLookupMaps(gameData);
+    const compList = Array.isArray(comps) ? comps : [];
+    const ownedItems = pvNormalizeOwnedItems(rawState?.ownedItems);
+    const ownedChamps = pvUniqueArr(rawState?.ownedChamps);
+    const pinnedComp = rawState?.pinnedCompId ? compList.find((c) => c && c.id === rawState.pinnedCompId) || null : null;
+    const ranked = pvRankComps(compList, ownedItems, ownedChamps, maps).map(({ comp, metaInfo, ...rest }) => rest);
+    const carouselPriority = pvBuildCarouselPriority(pinnedComp, ownedItems, maps, itemStats);
+    const cvIn = rawState?.cvEvents || {};
+    const pinnedSummary = pinnedComp
+      ? (() => {
+          const mi = pvGetCompMetaInfo(pinnedComp);
+          return {
+            id: pinnedComp.id,
+            name: pinnedComp.name,
+            source: mi.source,
+            tier: mi.tier,
+            avp: mi.avp,
+            top4: mi.top4,
+            count: mi.count,
+            hasRealStats: mi.hasRealStats,
+            levelling: mi.levelling,
+            carries: pvUniqueArr(pinnedComp.carries).map((id) => {
+              const ch = maps.champMap.get(id);
+              return ch ? { apiName: ch.apiName, name: ch.name, cost: ch.cost, iconPath: ch.iconPath } : { apiName: id, name: id, cost: 1, iconPath: '' };
+            }),
+            board: (pinnedComp.board || []).map((u) => {
+              const ch = maps.champMap.get(u.championApiName);
+              return {
+                championApiName: u.championApiName,
+                name: ch?.name || u.championApiName,
+                cost: ch?.cost || 1,
+                iconPath: ch?.iconPath || '',
+                isCarry: Boolean(u.isCarry),
+                isThreeStar: Boolean(u.isThreeStar),
+                items: (u.items || []).map((itId) => {
+                  const it = maps.allItemsMap.get(itId);
+                  return it ? { apiName: it.apiName, name: it.name, iconPath: it.iconPath } : { apiName: itId, name: itId, iconPath: '' };
+                }),
+              };
+            }),
+            bisItems: pvUniqueArr(pinnedComp.bisItems).map((id) => {
+              const it = maps.allItemsMap.get(id);
+              return it ? { apiName: it.apiName, name: it.name, iconPath: it.iconPath } : { apiName: id, name: id, iconPath: '' };
+            }),
+          };
+        })()
+      : null;
+
+    return {
+      cvEvents: {
+        shop: { visible: Boolean(cvIn.shop?.visible), updatedAt: cvIn.shop?.updatedAt || null, slots: Array.isArray(cvIn.shop?.slots) ? cvIn.shop.slots : [] },
+        armory: { visible: Boolean(cvIn.armory?.visible), updatedAt: cvIn.armory?.updatedAt || null, items: Array.isArray(cvIn.armory?.items) ? cvIn.armory.items : [] },
+        augments: { visible: Boolean(cvIn.augments?.visible), updatedAt: cvIn.augments?.updatedAt || null, cards: Array.isArray(cvIn.augments?.cards) ? cvIn.augments.cards : [] },
+      },
+      derived: { topComps: ranked.slice(0, 5), rankedCount: ranked.length, carouselPriority, pinnedCompSummary: pinnedSummary },
+    };
+  }
+
+  function readHudStateLocal() {
+    const raw = readStore(KEYS.hudState, {}) || {};
+    const opacity = Math.min(100, Math.max(55, Number(raw.opacity) || 96));
+    const pinned = raw.pinned !== false;
+    const osRaw = raw.overlaySettings && typeof raw.overlaySettings === 'object' ? raw.overlaySettings : {};
+    const overlaySettings = { ...DEFAULT_OVERLAY_SETTINGS, ...osRaw };
+    if (/^f9$/i.test(String(overlaySettings.lockHotkey || ''))) overlaySettings.lockHotkey = 'Alt+L';
+    const wlRaw = raw.widgetLayout && typeof raw.widgetLayout === 'object' ? raw.widgetLayout : {};
+    const widgetLayout = {};
+    for (const k of Object.keys(DEFAULT_WIDGET_LAYOUT)) {
+      const def = DEFAULT_WIDGET_LAYOUT[k];
+      const p = wlRaw[k] && typeof wlRaw[k] === 'object' ? wlRaw[k] : {};
+      widgetLayout[k] = {
+        x: Number.isFinite(Number(p.x)) ? Math.round(Number(p.x)) : def.x,
+        y: Number.isFinite(Number(p.y)) ? Math.round(Number(p.y)) : def.y,
+        opacity: p.opacity !== undefined ? Math.min(100, Math.max(55, Math.round(Number(p.opacity) || 95))) : def.opacity,
+        enabled: p.enabled !== undefined ? Boolean(p.enabled) : def.enabled,
+      };
+    }
+    return { opacity, pinned, overlaySettings, widgetLayout };
+  }
+
+  function writeHudStateLocal(patch = {}) {
+    const cur = readHudStateLocal();
+    const next = {
+      opacity: patch.opacity !== undefined ? Math.min(100, Math.max(55, Math.round(Number(patch.opacity) || 96))) : cur.opacity,
+      pinned: patch.pinned !== undefined ? Boolean(patch.pinned) : cur.pinned,
+      overlaySettings: { ...cur.overlaySettings, ...(patch.overlaySettings || {}) },
+      widgetLayout: patch.resetLayout ? JSON.parse(JSON.stringify(DEFAULT_WIDGET_LAYOUT)) : { ...cur.widgetLayout, ...(patch.widgetLayout || {}) },
+    };
+    if (/^f9$/i.test(String(next.overlaySettings.lockHotkey || ''))) next.overlaySettings.lockHotkey = 'Alt+L';
+    if (patch.overlaySettings) {
+      if (patch.overlaySettings.pinnedBoard !== undefined) next.widgetLayout['pinned-comp'].enabled = Boolean(patch.overlaySettings.pinnedBoard);
+      if (patch.overlaySettings.carouselGuide !== undefined) next.widgetLayout['carousel-items'].enabled = Boolean(patch.overlaySettings.carouselGuide);
+      if (patch.overlaySettings.lootTable !== undefined) next.widgetLayout['loot-table'].enabled = Boolean(patch.overlaySettings.lootTable);
+    }
+    writeStore(KEYS.hudState, next);
+    return next;
+  }
+
+  function getLiveStateLocal() {
+    const raw = readStore(KEYS.liveState, null);
+    if (raw && typeof raw === 'object') {
+      return {
+        version: Number(raw.version || 1),
+        pinnedCompId: raw.pinnedCompId || null,
+        ownedItems: pvNormalizeOwnedItems(raw.ownedItems),
+        ownedChamps: pvUniqueArr(raw.ownedChamps),
+        cvEvents: raw.cvEvents || { shop: { visible: false, slots: [] }, armory: { visible: false, items: [] }, augments: { visible: false, cards: [] } },
+        updatedAt: raw.updatedAt || new Date().toISOString(),
+      };
+    }
+    return {
+      version: 1,
+      pinnedCompId: null,
+      ownedItems: pvNormalizeOwnedItems({}),
+      ownedChamps: [],
+      cvEvents: { shop: { visible: false, slots: [] }, armory: { visible: false, items: [] }, augments: { visible: false, cards: [] } },
+      updatedAt: new Date().toISOString(),
+    };
+  }
+
+  function saveLiveStateLocal(next) {
+    writeStore(KEYS.liveState, next);
+  }
+
+  function applyLiveItemsLocal(cur, payload) {
+    const next = {
+      ...cur,
+      ownedItems: pvNormalizeOwnedItems(cur.ownedItems),
+      ownedChamps: pvUniqueArr(cur.ownedChamps),
+    };
+    if (payload.mode === 'toggle' && payload.category && payload.apiName) {
+      const cat = String(payload.category);
+      const id = String(payload.apiName);
+      if (cat === 'champions') {
+        const s = new Set(next.ownedChamps);
+        if (s.has(id)) s.delete(id); else s.add(id);
+        next.ownedChamps = Array.from(s);
+      } else if (Object.prototype.hasOwnProperty.call(next.ownedItems, cat)) {
+        const s = new Set(next.ownedItems[cat]);
+        if (s.has(id)) s.delete(id); else s.add(id);
+        next.ownedItems[cat] = Array.from(s);
+      }
+    } else if (payload.clearAll) {
+      next.ownedItems = pvNormalizeOwnedItems({});
+      next.ownedChamps = [];
+    } else {
+      if (payload.ownedItems !== undefined) next.ownedItems = pvNormalizeOwnedItems(payload.ownedItems);
+      if (payload.ownedChamps !== undefined) next.ownedChamps = pvUniqueArr(payload.ownedChamps);
+      if (payload.addComponent && !next.ownedItems.components.includes(payload.addComponent)) next.ownedItems.components.push(payload.addComponent);
+      if (payload.removeComponent) next.ownedItems.components = next.ownedItems.components.filter((x) => x !== payload.removeComponent);
+    }
+    next.version = Number(cur.version || 0) + 1;
+    next.updatedAt = new Date().toISOString();
+    return next;
+  }
+
+  function applyCvEventLocal(cur, payload) {
+    const next = { ...cur, cvEvents: { ...(cur.cvEvents || {}) } };
+    const type = String(payload.type || '').toLowerCase();
+    if (type === 'clear') {
+      next.cvEvents = { shop: { visible: false, slots: [] }, armory: { visible: false, items: [] }, augments: { visible: false, cards: [] } };
+    } else if (type === 'shop' || type === 'armory' || type === 'augments') {
+      next.cvEvents[type] = { ...payload, updatedAt: new Date().toISOString() };
+    } else {
+      if (payload.shop) next.cvEvents.shop = { ...payload.shop, updatedAt: new Date().toISOString() };
+      if (payload.armory) next.cvEvents.armory = { ...payload.armory, updatedAt: new Date().toISOString() };
+      if (payload.augments) next.cvEvents.augments = { ...payload.augments, updatedAt: new Date().toISOString() };
+    }
+    next.version = Number(cur.version || 0) + 1;
+    next.updatedAt = new Date().toISOString();
+    return next;
+  }
+
+  const PIVOT_CALC = {
+    SCORE_WEIGHTS: PIVOT_SCORE_WEIGHTS,
+    DEFAULT_OVERLAY_SETTINGS,
+    DEFAULT_WIDGET_LAYOUT,
+    normalizeOwnedItems: pvNormalizeOwnedItems,
+    buildLookupMaps: pvBuildLookupMaps,
+    scoreComp: pvScoreComp,
+    rankComps: pvRankComps,
+    buildCarouselPriority: pvBuildCarouselPriority,
+    evaluateLiveState: pvEvaluateLiveState,
+  };
+
+  window.TFT_PIVOT_CALC = PIVOT_CALC;
 
   const adapter = {
     isWebMode: IS_WEB_MODE,
