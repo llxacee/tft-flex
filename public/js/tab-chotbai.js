@@ -12,6 +12,7 @@
     itemSearch: '',
     champSearch: '',
     champCost: 'all',
+    compSearch: '',
     resultFilter: 'all', // 'all' | 'matched' | 'pinned'
     focusedCompId: null,
     pinnedCompId: null,
@@ -28,7 +29,118 @@
 
   let itemSearchTimer = null;
   let champSearchTimer = null;
+  let compSearchTimer = null;
   let syncItemsTimer = null;
+
+  function normCompSearch(str) {
+    return String(str || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function matchCompQuery(entry, qNorm, maps) {
+    if (!qNorm) return true;
+    const comp = entry.comp || {};
+    const parts = [comp.name, comp.source, comp.tag, comp.levelling, comp.playstyle];
+    for (const id of comp.carries || []) {
+      const ch = maps.champMap.get(id);
+      if (ch?.name) parts.push(ch.name);
+      parts.push(id);
+    }
+    for (const u of comp.board || []) {
+      const ch = maps.champMap.get(u?.championApiName);
+      if (ch?.name) parts.push(ch.name);
+    }
+    const haystack = normCompSearch(parts.join(' '));
+    const hayCompact = haystack.replace(/\s+/g, '');
+    return qNorm.split(' ').every((tok) => haystack.includes(tok) || hayCompact.includes(tok));
+  }
+
+  function buildCompResultsListHtml(visibleResults, totalSelected, focusedEntry, maps) {
+    const { escapeHtml, iconUrl, costClass, tipAttrs, getPowerConditionMeta } = window.TFT_HUB.helpers;
+    if (!visibleResults.length) {
+      const hasQ = Boolean(String(local.compSearch || '').trim());
+      return `<div class="muted cb-empty-mini" style="padding:28px;">${
+        hasQ
+          ? `Không tìm thấy bài nào khớp <strong>"${escapeHtml(local.compSearch.trim())}"</strong>. Thử gõ tên tướng, tên bài hoặc bấm <strong>×</strong> để xóa.`
+          : 'Không có bài nào khớp bộ lọc hiện tại. Thử bấm <strong>Tất cả</strong> hoặc bỏ bớt đồ đã chọn.'
+      }</div>`;
+    }
+    return visibleResults
+      .map((entry) => {
+        const comp = entry.comp;
+        const isPinned = local.pinnedCompId === comp.id;
+        const isFocused = focusedEntry?.id === comp.id;
+        const tagBadge =
+          comp.tag === 'Anti-Meta'
+            ? `<span class="badge-anti">Anti-Meta</span>`
+            : `<span class="badge-hot">Hot Meta</span>`;
+        const pcMeta = comp.powerCondition?.type ? getPowerConditionMeta(comp.powerCondition.type) : null;
+
+        const carriesHtml = (comp.carries || [])
+          .map((id) => maps.champMap.get(id))
+          .filter(Boolean)
+          .slice(0, 3)
+          .map(
+            (c) => `<img class="champ-avatar cb-carry-avatar ${costClass(c.cost)}" ${tipAttrs('champion', c.apiName)} src="${iconUrl(c.iconPath, c.name)}" alt="${escapeHtml(c.name)}" />`
+          )
+          .join('');
+
+        const bisHtml = (comp.bisItems || [])
+          .map((id) => maps.allItemsMap.get(id))
+          .filter(Boolean)
+          .slice(0, 4)
+          .map(
+            (it) => `<img class="cb-bis-icon" ${tipAttrs('item', it.apiName)} src="${iconUrl(it.iconPath, it.name)}" alt="${escapeHtml(it.name)}" />`
+          )
+          .join('');
+
+        return `
+          <article class="cb-comp-card ${isPinned ? 'is-pinned' : ''} ${isFocused ? 'is-focused' : ''}" data-cb-focus="${escapeHtml(comp.id)}">
+            <div class="cb-comp-top">
+              <div class="cb-comp-meta">
+                <div class="cb-comp-name">
+                  <span>${escapeHtml(comp.name)}</span>
+                  ${isPinned ? `<span class="cb-pinned-tag">📌 Đã chốt</span>` : ''}
+                </div>
+                <div class="flex-row" style="gap:5px;margin-top:4px;">
+                  ${tagBadge}
+                  ${pcMeta ? `<span class="power-badge ${pcMeta.className}">${pcMeta.shortLabel || pcMeta.label}</span>` : ''}
+                  ${getSourceMetaPills(comp)}
+                </div>
+              </div>
+              <div class="cb-match-box">
+                <div class="cb-match-badge ${totalSelected ? getMatchColorClass(entry.matchPct) : `cb-match-tier-${escapeHtml(entry.tier)}`}">
+                  ${totalSelected ? `${entry.matchPct}%` : escapeHtml(entry.tier)}
+                </div>
+                <div class="cb-match-sub">${totalSelected ? 'Độ khớp' : 'Hạng'}</div>
+              </div>
+            </div>
+
+            <div class="cb-match-reason">${escapeHtml(entry.reason)}</div>
+
+            <div class="cb-comp-bottom">
+              <div class="flex-row" style="gap:6px;">
+                <div class="flex-row" style="gap:3px;">${carriesHtml}</div>
+                <div class="flex-row" style="gap:3px;">${bisHtml}</div>
+              </div>
+              <div class="flex-row" style="gap:5px;">
+                <button type="button" class="btn-sm btn-cyan" data-cb-copy="${escapeHtml(comp.id)}">📋 Mã TP</button>
+                <button type="button" class="btn-sm ${isPinned ? 'btn-primary cb-btn-pinned' : 'btn-primary'}" data-cb-pin="${escapeHtml(comp.id)}">
+                  ${isPinned ? '✓ Đã chốt' : '📌 Chốt'}
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      })
+      .join('');
+  }
 
   function getCategoryItems(category) {
     const gd = window.TFT_HUB.state.gameData || {};
@@ -492,11 +604,12 @@
     const costOptions = [1, 2, 3, 4, 5];
     if (allChamps.some((c) => Number(c.cost) === 7)) costOptions.push(7);
 
-    // Filter results for Column 2
+    // Filter results for Column 2 (tab filter + search query)
+    const compQNorm = normCompSearch(local.compSearch);
     const visibleResults = ranked.filter((r) => {
-      if (local.resultFilter === 'matched') return r.matchedTotal > 0;
-      if (local.resultFilter === 'pinned') return r.id === local.pinnedCompId;
-      return true;
+      if (local.resultFilter === 'matched' && !(r.matchedTotal > 0)) return false;
+      if (local.resultFilter === 'pinned' && r.id !== local.pinnedCompId) return false;
+      return matchCompQuery(r, compQNorm, maps);
     });
 
     // Resolve focused entry for Column 3
@@ -602,7 +715,7 @@
         <div class="card cb-col-results stack-sm">
           <div class="flex-between" style="flex-wrap:wrap;gap:8px;">
             <div>
-              <div class="cb-panel-heading">📌 Gợi ý xoay bài (${visibleResults.length}/${ranked.length})</div>
+              <div id="cbCompResultsHeading" class="cb-panel-heading">📌 Gợi ý xoay bài (${visibleResults.length}/${ranked.length})</div>
               <div class="muted" style="font-size:11.5px;">Trọng số: <strong>Ấn</strong> &gt; <strong>Đồ lớn / Tạo tác / Ánh sáng</strong> &gt; <strong>Mảnh</strong> &gt; <strong>Tướng</strong></div>
             </div>
             <div class="flex-row" style="gap:5px;">
@@ -612,80 +725,13 @@
             </div>
           </div>
 
-          <div class="cb-results-list">
-            ${
-              visibleResults.length
-                ? visibleResults
-                    .map((entry) => {
-                      const comp = entry.comp;
-                      const isPinned = local.pinnedCompId === comp.id;
-                      const isFocused = focusedEntry?.id === comp.id;
-                      const tagBadge =
-                        comp.tag === 'Anti-Meta'
-                          ? `<span class="badge-anti">Anti-Meta</span>`
-                          : `<span class="badge-hot">Hot Meta</span>`;
-                      const pcMeta = comp.powerCondition?.type ? getPowerConditionMeta(comp.powerCondition.type) : null;
+          <div style="position:relative;display:flex;align-items:center;">
+            <input id="cbCompSearch" class="cb-search-input" style="padding-right:30px;width:100%;" type="text" placeholder="🔍 Tìm tên bài hoặc tướng (vd: jax, ashe, fast 9)..." value="${escapeHtml(local.compSearch)}" />
+            <button id="cbCompSearchClear" type="button" class="btn-sm ${local.compSearch ? '' : 'hidden'}" style="position:absolute;right:5px;padding:1px 6px;min-width:0;line-height:1.2;" title="Xóa từ khóa">×</button>
+          </div>
 
-                      const carriesHtml = (comp.carries || [])
-                        .map((id) => maps.champMap.get(id))
-                        .filter(Boolean)
-                        .slice(0, 3)
-                        .map(
-                          (c) => `<img class="champ-avatar cb-carry-avatar ${costClass(c.cost)}" ${tipAttrs('champion', c.apiName)} src="${iconUrl(c.iconPath, c.name)}" alt="${escapeHtml(c.name)}" />`
-                        )
-                        .join('');
-
-                      const bisHtml = (comp.bisItems || [])
-                        .map((id) => maps.allItemsMap.get(id))
-                        .filter(Boolean)
-                        .slice(0, 4)
-                        .map(
-                          (it) => `<img class="cb-bis-icon" ${tipAttrs('item', it.apiName)} src="${iconUrl(it.iconPath, it.name)}" alt="${escapeHtml(it.name)}" />`
-                        )
-                        .join('');
-
-                      return `
-                        <article class="cb-comp-card ${isPinned ? 'is-pinned' : ''} ${isFocused ? 'is-focused' : ''}" data-cb-focus="${escapeHtml(comp.id)}">
-                          <div class="cb-comp-top">
-                            <div class="cb-comp-meta">
-                              <div class="cb-comp-name">
-                                <span>${escapeHtml(comp.name)}</span>
-                                ${isPinned ? `<span class="cb-pinned-tag">📌 Đã chốt</span>` : ''}
-                              </div>
-                              <div class="flex-row" style="gap:5px;margin-top:4px;">
-                                ${tagBadge}
-                                ${pcMeta ? `<span class="power-badge ${pcMeta.className}">${pcMeta.shortLabel || pcMeta.label}</span>` : ''}
-                                ${getSourceMetaPills(comp)}
-                              </div>
-                            </div>
-                            <div class="cb-match-box">
-                              <div class="cb-match-badge ${totalSelected ? getMatchColorClass(entry.matchPct) : `cb-match-tier-${escapeHtml(entry.tier)}`}">
-                                ${totalSelected ? `${entry.matchPct}%` : escapeHtml(entry.tier)}
-                              </div>
-                              <div class="cb-match-sub">${totalSelected ? 'Độ khớp' : 'Hạng'}</div>
-                            </div>
-                          </div>
-
-                          <div class="cb-match-reason">${escapeHtml(entry.reason)}</div>
-
-                          <div class="cb-comp-bottom">
-                            <div class="flex-row" style="gap:6px;">
-                              <div class="flex-row" style="gap:3px;">${carriesHtml}</div>
-                              <div class="flex-row" style="gap:3px;">${bisHtml}</div>
-                            </div>
-                            <div class="flex-row" style="gap:5px;">
-                              <button type="button" class="btn-sm btn-cyan" data-cb-copy="${escapeHtml(comp.id)}">📋 Mã TP</button>
-                              <button type="button" class="btn-sm ${isPinned ? 'btn-primary cb-btn-pinned' : 'btn-primary'}" data-cb-pin="${escapeHtml(comp.id)}">
-                                ${isPinned ? '✓ Đã chốt' : '📌 Chốt'}
-                              </button>
-                            </div>
-                          </div>
-                        </article>
-                      `;
-                    })
-                    .join('')
-                : `<div class="muted cb-empty-mini" style="padding:28px;">Không có bài nào khớp bộ lọc hiện tại. Thử bấm <strong>Tất cả</strong> hoặc bỏ bớt đồ đã chọn.</div>`
-            }
+          <div id="cbCompResultsList" class="cb-results-list">
+            ${buildCompResultsListHtml(visibleResults, totalSelected, focusedEntry, maps)}
           </div>
         </div>
 
@@ -814,38 +860,79 @@
       });
     });
 
-    // Focus comp card into Column 3
-    root.querySelectorAll('[data-cb-focus]').forEach((card) => {
-      card.addEventListener('click', (e) => {
-        if (e.target.closest('button')) return;
-        local.focusedCompId = card.dataset.cbFocus;
-        render();
+    const bindResultActions = (scope) => {
+      scope.querySelectorAll('[data-cb-focus]').forEach((card) => {
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('button')) return;
+          local.focusedCompId = card.dataset.cbFocus;
+          render();
+        });
       });
-    });
 
-    // Pin comp buttons (Column 2 & Column 3)
-    root.querySelectorAll('[data-cb-pin]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        togglePinComp(btn.dataset.cbPin, btn);
+      scope.querySelectorAll('[data-cb-pin]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          togglePinComp(btn.dataset.cbPin, btn);
+        });
       });
-    });
 
-    // Copy Team Planner code
-    root.querySelectorAll('[data-cb-copy]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const comp = (window.TFT_HUB.state.comps || []).find((c) => c.id === btn.dataset.cbCopy);
-        const code =
-          (comp?.teamPlannerCode || '').trim() ||
-          window.TFT_HUB.helpers.encodeTeamPlannerCode((comp?.board || []).map((u) => u.championApiName));
-        if (!code) {
-          window.TFT_HUB.helpers.showToast('Bài này chưa có tướng hoặc Mã Team Planner.', 'danger');
-          return;
+      scope.querySelectorAll('[data-cb-copy]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const comp = (window.TFT_HUB.state.comps || []).find((c) => c.id === btn.dataset.cbCopy);
+          const code =
+            (comp?.teamPlannerCode || '').trim() ||
+            window.TFT_HUB.helpers.encodeTeamPlannerCode((comp?.board || []).map((u) => u.championApiName));
+          if (!code) {
+            window.TFT_HUB.helpers.showToast('Bài này chưa có tướng hoặc Mã Team Planner.', 'danger');
+            return;
+          }
+          copyText(code, `Đã copy Mã Team Planner của "${comp.name}"!`, btn);
+        });
+      });
+    };
+
+    bindResultActions(root);
+
+    // Debounced comp search (keeps keyboard focus & Vietnamese IME smooth)
+    const refreshCompResults = () => {
+      const listEl = document.getElementById('cbCompResultsList');
+      const headEl = document.getElementById('cbCompResultsHeading');
+      const clearSearchEl = document.getElementById('cbCompSearchClear');
+      if (clearSearchEl) clearSearchEl.classList.toggle('hidden', !local.compSearch);
+      const qN = normCompSearch(local.compSearch);
+      const filtered = ranked.filter((r) => {
+        if (local.resultFilter === 'matched' && !(r.matchedTotal > 0)) return false;
+        if (local.resultFilter === 'pinned' && r.id !== local.pinnedCompId) return false;
+        return matchCompQuery(r, qN, maps);
+      });
+      if (headEl) headEl.textContent = `📌 Gợi ý xoay bài (${filtered.length}/${ranked.length})`;
+      if (listEl) {
+        listEl.innerHTML = buildCompResultsListHtml(filtered, totalSelected, focusedEntry, maps);
+        bindResultActions(listEl);
+      }
+    };
+
+    const compSearchEl = document.getElementById('cbCompSearch');
+    if (compSearchEl) {
+      compSearchEl.addEventListener('input', (e) => {
+        local.compSearch = e.target.value;
+        clearTimeout(compSearchTimer);
+        compSearchTimer = setTimeout(refreshCompResults, 100);
+      });
+    }
+    const compSearchClearEl = document.getElementById('cbCompSearchClear');
+    if (compSearchClearEl) {
+      compSearchClearEl.addEventListener('click', () => {
+        local.compSearch = '';
+        if (compSearchEl) {
+          compSearchEl.value = '';
+          compSearchEl.focus();
         }
-        copyText(code, `Đã copy Mã Team Planner của "${comp.name}"!`, btn);
+        clearTimeout(compSearchTimer);
+        refreshCompResults();
       });
-    });
+    }
 
     // Open full comp guide in Meta tab
     root.querySelectorAll('[data-cb-open]').forEach((btn) => {
@@ -861,7 +948,7 @@
     hydrateFromLiveSnapshot(snap, { overwriteSelection: true });
     if (window.TFT_HUB.state.activeTab === 'chotbai') {
       const aid = document.activeElement?.id || '';
-      if (aid === 'cbItemSearch' || aid === 'cbChampSearch') return;
+      if (aid === 'cbItemSearch' || aid === 'cbChampSearch' || aid === 'cbCompSearch') return;
       render();
     }
   }
