@@ -21,8 +21,8 @@ namespace TftFlexLauncher {
                 string nodeExe = FindNodeExe(appDir);
                 if (string.IsNullOrEmpty(nodeExe)) {
                     MessageBox.Show(
-                        "Không tìm thấy môi trường chạy TFT FLEX trên máy.\nVui lòng tải lại bản đóng gói đầy đủ hoặc mở lại trợ lý để cài đặt tự động.",
-                        "TFT FLEX",
+                        "Không tìm thấy môi trường chạy TFT RACE trên máy.\nVui lòng tải lại bản đóng gói đầy đủ hoặc mở lại trợ lý để cài đặt tự động.",
+                        "TFT RACE",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error
                     );
@@ -51,8 +51,8 @@ namespace TftFlexLauncher {
 
             if (!alive) {
                 MessageBox.Show(
-                    "Không thể khởi động ứng dụng nền TFT FLEX.\nVui lòng đóng các cửa sổ cũ đang mở rồi thử bấm lại biểu tượng TFT FLEX nhé!",
-                    "TFT FLEX",
+                    "Không thể khởi động ứng dụng nền TFT RACE.\nVui lòng đóng các cửa sổ cũ đang mở rồi thử bấm lại biểu tượng TFT RACE nhé!",
+                    "TFT RACE",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning
                 );
@@ -77,8 +77,8 @@ namespace TftFlexLauncher {
                 }
             } catch {
                 MessageBox.Show(
-                    "Không mở được trình duyệt cho TFT FLEX.\nBạn có thể mở trình duyệt bất kỳ và truy cập http://127.0.0.1:3847",
-                    "TFT FLEX",
+                    "Không mở được trình duyệt cho TFT RACE.\nBạn có thể mở trình duyệt bất kỳ và truy cập http://127.0.0.1:3847",
+                    "TFT RACE",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning
                 );

@@ -1,9 +1,10 @@
-# DESIGN SYSTEM — TFT FLEX
+# DESIGN SYSTEM — TFT RACE
 
-Tài liệu quy chuẩn giao diện cho ứng dụng **TFT FLEX** (Desktop Windows & Web Vercel/Cloudflare).
+Tài liệu quy chuẩn giao diện cho ứng dụng **TFT RACE** (Desktop Windows + Overlay 2 lớp & Web Vercel/Cloudflare).
 
 ## 1. Nhận diện & Thanh tiêu đề
-- **Tên hiển thị trên thanh tiêu đề**: `TFT FLEX`
+- **Tên hiển thị thống nhất**: `TFT RACE` (trên thanh tiêu đề, Overlay, Widget và tài liệu).
+- **Bảo toàn dữ liệu & tương thích**: Giữ nguyên đường dẫn `%APPDATA%\TFT-FLEX\data`, tên tệp khởi chạy `TFT FLEX.exe` và repository `llxacee/tft-flex` để không mất dữ liệu hay đứt auto-update của người dùng cũ.
 - Phong cách: Bảng tỷ số giải đấu Esport, gọn gàng, chỉ hiển thị tên dự án, không thêm tên nhóm hay chữ thừa.
 
 ## 2. Bảng màu: Đại dương xanh & Lửa phượng hoàng
@@ -24,25 +25,27 @@ Phân bổ tỷ lệ thị giác **70 / 20 / 10**:
 ## 3. Kiểu chữ (Typography tiếng Việt)
 - **Tiêu đề & Tab điều hướng**: `Chakra Petch`
 - **Nội dung & Văn bản đọc**: `Be Vietnam Pro`
-- **Mọi con số (tỷ lệ, máu, vàng, cấp, chỉ số, đồng hồ)**: `JetBrains Mono` kết hợp `font-variant-numeric: tabular-nums` để căn thẳng hàng khi thay đổi số liệu.
+- **Mọi con số (tỷ lệ, máu, vàng, cấp, chỉ số, đồng hồ, `% Độ khớp`)**: `JetBrains Mono` kết hợp `font-variant-numeric: tabular-nums` để căn thẳng hàng khi thay đổi số liệu.
 
-## 4. Hình khối Esport
+## 4. Hình khối Esport & Overlay 2 Lớp (v2.0)
 - **Bo góc sắc**: `4px` – `6px` cho khung, thẻ và các thành phần giao diện.
 - **Cắt vát góc (Chamfered corners)**: Áp dụng cho nút hành động chính và khung **Cảnh báo Tilt**.
-- **Mini HUD (`F8`)**: Sử dụng nền kính mờ (glassmorphism / backdrop blur) để dễ theo dõi khi đè lên màn hình game.
+- **Lớp 1 (`TftOverlayCanvas`)**: GDI+ xuyên chuột 100% (`WS_EX_TRANSPARENT`), viền sáng 5 ô Shop (Vàng cho Carry, Tím cho Reroll, Xanh biển cho Khung), badge `S/A/B/C` góc trên trái Kho Vũ Khí và chính giữa bên dưới 3 Lõi.
+- **Lớp 2 (3 Widget WebView2 rời)**: Nền kính mờ (`rgba(8, 17, 32, 0.88)` + `backdrop-filter: blur(10px)`), dùng chung 1 `CoreWebView2Environment`, phím tắt **`F8`** (Cửa sổ to Mini HUD), **`Alt+H`** (3 Widget nhỏ & lớp viền), **`Alt+L`** (Khóa xuyên chuột — không dùng `F9`), **`Alt+C`** (Hiệu chỉnh 10 giây).
 
-## 5. Cấu trúc điều hướng (Gộp 9 tab thành 4 nhóm)
+## 5. Cấu trúc điều hướng (Gộp tab thành 4 nhóm)
 1. **Trong Trận**
-   - Chốt Bài
+   - Chốt Bài Pro 3 Cột
+   - Dự Đoán Lõi
    - Tính Bể Tướng & Roll
    - Giải Tộc Hệ
 2. **Giáo Án & Meta**
    - Meta & Giáo Án
    - Bảng Tier
+   - Thách Đấu
    - Bản Vá
 3. **Tra Cứu**
    - Tướng & Đồ
    - Chỉ số Đồ & Ấn
 4. **Mổ Băng**
-   - Chống Ngu
-   - Lịch sử & AI Coach
+   - Phân Tích Sau Trận & AI Coach

@@ -6048,3 +6048,646 @@ body.hud-mode .ai-msg-bubble {
     max-height: none;
   }
 }
+
+
+/* =====================================================================
+   TFT RACE v2.0 — 1B POLISH + OVERLAY SETTING + WIDGETS (Bước 1C)
+   ===================================================================== */
+.cb-champ-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.cb-col-detail {
+  padding-bottom: 64px;
+}
+
+.cb-match-tier-S {
+  background: var(--phoenix-gradient);
+  color: #050C16;
+  border: 1px solid rgba(251, 191, 36, 0.7);
+}
+.cb-match-tier-X {
+  background: rgba(192, 132, 252, 0.22);
+  border: 1px solid #c084fc;
+  color: #e9d5ff;
+}
+.cb-match-tier-A {
+  background: rgba(34, 211, 238, 0.16);
+  border: 1px solid rgba(34, 211, 238, 0.45);
+  color: #67e8f9;
+}
+.cb-match-tier-B,
+.cb-match-tier-C {
+  background: var(--bg-root);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+/* Overlay Setting Modal */
+.ov-settings-modal {
+  max-width: 780px;
+  width: 100%;
+}
+
+.ov-fullscreen-warn {
+  padding: 8px 11px;
+  border-radius: 6px;
+  background: rgba(239, 68, 68, 0.16);
+  border: 1px solid rgba(239, 68, 68, 0.55);
+  color: #fecaca;
+  font-size: 12.5px;
+}
+
+.ov-group {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+
+.ov-group-head {
+  margin-bottom: 8px;
+}
+
+.ov-group-title {
+  font-family: var(--font-display, 'Chakra Petch', sans-serif);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent-cyan-bright);
+}
+
+.ov-toggle-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px;
+}
+
+.ov-toggle-card {
+  text-align: left;
+  padding: 9px 10px;
+  border-radius: 6px;
+  background: var(--bg-root);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.ov-toggle-card.is-on {
+  border-color: rgba(16, 185, 129, 0.55);
+  background: rgba(16, 185, 129, 0.1);
+}
+
+.ov-toggle-card.is-off {
+  opacity: 0.72;
+}
+
+.ov-toggle-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+
+.ov-toggle-name {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.ov-toggle-state {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.ov-toggle-card.is-on .ov-toggle-state {
+  background: rgba(16, 185, 129, 0.25);
+  color: #6ee7b7;
+}
+
+.ov-toggle-card.is-off .ov-toggle-state {
+  background: rgba(100, 116, 139, 0.25);
+  color: #cbd5e1;
+}
+
+.ov-toggle-desc {
+  font-size: 11px;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.ov-controls-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+}
+
+.ov-sim-box {
+  background: rgba(15, 32, 56, 0.85);
+  border: 1px dashed rgba(34, 211, 238, 0.45);
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+
+.ov-sim-preview {
+  font-size: 12px;
+  padding: 7px 9px;
+  border-radius: 5px;
+  background: var(--bg-root);
+}
+
+.ov-sim-pill {
+  display: inline-block;
+  margin: 2px 3px 2px 0;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  font-size: 11px;
+}
+
+/* Loot Table UI (Modal + Widget) */
+.ov-loot-modal {
+  max-width: 680px;
+  width: 100%;
+}
+
+.ov-loot-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.ov-loot-tab {
+  padding: 4px 10px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--bg-root);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.ov-loot-tab.active {
+  background: var(--accent-cyan-dim);
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan-bright);
+}
+
+.ov-loot-meta {
+  margin-bottom: 6px;
+  font-size: 12.5px;
+}
+
+.ov-loot-tiers {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 440px;
+  overflow-y: auto;
+  padding-right: 3px;
+}
+
+.ov-loot-tiers.is-compact {
+  max-height: 290px;
+}
+
+.ov-loot-tier {
+  background: var(--bg-root);
+  border: 1px solid var(--border-subtle);
+  border-radius: 5px;
+  padding: 6px 8px;
+}
+
+.ov-loot-tier-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 4px;
+  font-size: 11.5px;
+}
+
+.ov-loot-code {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--phoenix-gradient);
+  color: #050C16;
+  font-size: 10.5px;
+}
+
+.ov-loot-thresh {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ov-loot-val {
+  margin-left: auto;
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 10.5px;
+  color: #6ee7b7;
+}
+
+.ov-loot-rewards {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ov-loot-reward-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.ov-loot-chance {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-variant-numeric: tabular-nums;
+  color: #fde047;
+  flex-shrink: 0;
+}
+
+.ov-loot-note {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+/* Transparent Standalone Widget Mode (?widget=...) */
+html.widget-mode,
+body.widget-mode {
+  background: transparent !important;
+  overflow: hidden !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+body.widget-mode .app-shell,
+body.widget-mode #aiChatRoot,
+body.widget-mode #settingsModal,
+body.widget-mode #inGameModal,
+body.widget-mode #cooldownModal {
+  display: none !important;
+}
+
+.wg-root {
+  padding: 4px;
+  user-select: none;
+}
+
+.wg-card {
+  background: rgba(8, 17, 32, 0.88);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(34, 211, 238, 0.42);
+  border-radius: 7px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  color: #f1f5f9;
+  font-size: 12px;
+}
+
+.wg-pinned-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  width: max-content;
+  max-width: 100vw;
+}
+
+.wg-drag-handle {
+  cursor: move;
+  color: #67e8f9;
+  font-weight: 800;
+  padding: 0 3px;
+  opacity: 0.85;
+}
+
+.wg-pinned-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.wg-tier-chip {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-weight: 800;
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--phoenix-gradient);
+  color: #050C16;
+}
+
+.wg-comp-name {
+  font-family: var(--font-display, 'Chakra Petch', sans-serif);
+  font-weight: 700;
+  font-size: 13px;
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wg-units-strip {
+  display: flex;
+  gap: 3px;
+}
+
+.wg-unit {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1.5px solid #94a3b8;
+}
+
+.wg-unit.cost-2 { border-color: #22c55e; }
+.wg-unit.cost-3 { border-color: #3b82f6; }
+.wg-unit.cost-4 { border-color: #a855f7; }
+.wg-unit.cost-5,
+.wg-unit.cost-7 { border-color: #f59e0b; }
+.wg-unit.is-carry { box-shadow: 0 0 6px rgba(251, 191, 36, 0.7); }
+
+.wg-unit img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.wg-unit-stars {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 7px;
+  line-height: 1;
+  color: #fde047;
+  text-shadow: 0 1px 2px #000;
+}
+
+.wg-items-strip {
+  display: flex;
+  gap: 2px;
+  padding-left: 4px;
+  border-left: 1px solid rgba(34, 211, 238, 0.25);
+}
+
+.wg-items-strip img {
+  width: 20px;
+  height: 20px;
+  border-radius: 3px;
+}
+
+.wg-actions {
+  display: flex;
+  gap: 4px;
+  margin-left: 4px;
+}
+
+.wg-btn {
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 4px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(15, 32, 56, 0.9);
+  color: #e2e8f0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.wg-btn-cyan {
+  border-color: rgba(34, 211, 238, 0.55);
+  color: #67e8f9;
+}
+
+.wg-btn-active {
+  background: var(--phoenix-gradient);
+  color: #050C16;
+  border-color: transparent;
+}
+
+.wg-empty-text {
+  font-size: 12px;
+  color: #cbd5e1;
+  white-space: nowrap;
+}
+
+.wg-carousel-card,
+.wg-loot-card {
+  width: 276px;
+  overflow: hidden;
+}
+
+.wg-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 8px;
+  cursor: move;
+  background: rgba(11, 23, 42, 0.95);
+  border-bottom: 1px solid rgba(34, 211, 238, 0.22);
+  font-family: var(--font-display, 'Chakra Petch', sans-serif);
+  font-weight: 700;
+  font-size: 12.5px;
+  color: #67e8f9;
+}
+
+.wg-icon-btn {
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 3px;
+}
+
+.wg-carousel-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+}
+
+.wg-car-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+  padding: 3px 6px;
+  border-radius: 5px;
+  border: 1px solid rgba(34, 211, 238, 0.16);
+  background: rgba(5, 12, 22, 0.8);
+  color: #f1f5f9;
+  cursor: pointer;
+}
+
+.wg-car-row.can-craft {
+  border-color: rgba(16, 185, 129, 0.55);
+  background: rgba(16, 185, 129, 0.14);
+}
+
+.wg-car-row.is-owned {
+  opacity: 0.72;
+}
+
+.wg-car-row img {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.wg-car-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.wg-car-name {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.wg-owned-dot {
+  color: #6ee7b7;
+  font-size: 10px;
+}
+
+.wg-car-reason {
+  font-size: 10px;
+  color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wg-loot-body {
+  padding: 6px;
+}
+
+/* v2.2: Craftable-now strip & Chot Bai recipes */
+.cb-craftable-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cb-craft-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 7px;
+  border-radius: 7px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.cb-craft-row.cb-craft-bis {
+  border-color: rgba(251, 191, 36, 0.55);
+  background: rgba(251, 191, 36, 0.1);
+}
+
+.cb-craft-row.cb-craft-slam {
+  border-color: rgba(34, 211, 238, 0.45);
+  background: rgba(6, 182, 212, 0.08);
+}
+
+.cb-craft-pair {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+.cb-craft-pair img {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+}
+
+.cb-craft-pair img.cb-craft-result {
+  width: 24px;
+  height: 24px;
+  border-color: rgba(251, 191, 36, 0.65);
+}
+
+.cb-craft-tag {
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.cb-craft-tag-bis {
+  background: rgba(251, 191, 36, 0.2);
+  color: #fde047;
+  border: 1px solid rgba(251, 191, 36, 0.5);
+}
+
+.cb-craft-tag-slam {
+  background: rgba(34, 211, 238, 0.16);
+  color: #67e8f9;
+  border: 1px solid rgba(34, 211, 238, 0.45);
+}
+
+.cb-craft-tag-flex {
+  background: rgba(148, 163, 184, 0.14);
+  color: #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+.wg-craft-strip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  background: rgba(251, 191, 36, 0.12);
+  border-bottom: 1px solid rgba(251, 191, 36, 0.35);
+}
+
+.wg-craft-label {
+  font-size: 10px;
+  font-weight: 800;
+  color: #fde047;
+  margin-right: 2px;
+}
+
+.wg-craft-chip {
+  display: inline-flex;
+  border-radius: 4px;
+  border: 1px solid rgba(251, 191, 36, 0.65);
+  overflow: hidden;
+}
+
+.wg-craft-chip img {
+  width: 20px;
+  height: 20px;
+  display: block;
+}

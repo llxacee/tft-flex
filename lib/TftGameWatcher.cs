@@ -32,7 +32,9 @@ namespace TftGameWatcher {
 
         private static readonly string[] MatchProcessNames = new[] {
             "League of Legends",
-            "TFTGame"
+            "TFTGame",
+            "TFTClient-Win64-Shipping",
+            "TFTClient"
         };
 
         private static string _appDir = "";

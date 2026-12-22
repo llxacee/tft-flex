@@ -286,8 +286,27 @@
 
     const comp = entry.comp;
     const isPinned = local.pinnedCompId === comp.id;
-    const carousel = window.TFT_PIVOT_CALC.buildCarouselPriority(comp, owned.ownedItems, maps, window.TFT_HUB.state.itemStats);
+    const benchSlots = window.TFT_HUB.state.liveState?.cvEvents?.itemBench?.slots || [];
+    const equippedUnits = window.TFT_HUB.state.liveState?.cvEvents?.equipped?.units || [];
+    const carousel = window.TFT_PIVOT_CALC.buildCarouselPriority(comp, owned.ownedItems, maps, window.TFT_HUB.state.itemStats, equippedUnits, benchSlots);
     const topCarousel = carousel.slice(0, 6);
+    const craftableNow =
+      typeof window.TFT_PIVOT_CALC.buildCraftableNow === 'function'
+        ? window.TFT_PIVOT_CALC.buildCraftableNow(owned.ownedItems, benchSlots, comp, maps, window.TFT_HUB.state.itemStats, equippedUnits)
+        : window.TFT_HUB.state.liveState?.derived?.craftableNow || [];
+    const special =
+      typeof window.TFT_PIVOT_CALC.buildSpecialSuggestions === 'function'
+        ? window.TFT_PIVOT_CALC.buildSpecialSuggestions(comp, owned.ownedItems, maps, null, window.TFT_HUB.state.itemStats, equippedUnits, benchSlots)
+        : window.TFT_HUB.state.liveState?.derived?.specialSuggestions || { emblems: [], artifacts: [], radiant: [] };
+    const mkSpecialHtml = (arr, borderClr) =>
+      (arr || [])
+        .map(
+          (it) => `<span style="position:relative;display:inline-flex;" title="${escapeHtml(it.name)} — ${escapeHtml(it.reason)}"><img class="cb-detail-item" style="border-color:${it.owned ? '#10b981' : borderClr};opacity:${it.owned ? '0.6' : '1'};" ${tipAttrs('item', it.itemApi)} src="${iconUrl(it.iconPath, it.name)}" alt="${escapeHtml(it.name)}" />${it.owned ? '<span style="position:absolute;right:-2px;bottom:-2px;font-size:9px;background:#10b981;color:#052e16;border-radius:99px;padding:0 3px;font-weight:900;">✓</span>' : ''}</span>`
+        )
+        .join('');
+    const embSpecHtml = mkSpecialHtml(special.emblems, '#f59e0b');
+    const artSpecHtml = mkSpecialHtml(special.artifacts, '#a855f7');
+    const radSpecHtml = mkSpecialHtml(special.radiant, '#38bdf8');
     const pcMeta = comp.powerCondition?.type ? getPowerConditionMeta(comp.powerCondition.type) : null;
     const rerollIds = getCompRerollTargets(comp);
     const rerollChamps = rerollIds.map((id) => maps.champMap.get(id)).filter(Boolean);
@@ -371,6 +390,16 @@
         }
 
         ${
+          embSpecHtml || artSpecHtml || radSpecHtml
+            ? `<div class="cb-items-row" style="flex-wrap:wrap;">
+                ${embSpecHtml ? `<div><div class="cb-section-label">🏷️ Ấn</div><div class="flex-row" style="gap:4px;">${embSpecHtml}</div></div>` : ''}
+                ${artSpecHtml ? `<div><div class="cb-section-label">🔮 Tạo tác hợp</div><div class="flex-row" style="gap:4px;">${artSpecHtml}</div></div>` : ''}
+                ${radSpecHtml ? `<div><div class="cb-section-label">✨ Ánh Sáng</div><div class="flex-row" style="gap:4px;">${radSpecHtml}</div></div>` : ''}
+              </div>`
+            : ''
+        }
+
+        ${
           rerollChamps.length
             ? `<div>
                 <div class="cb-section-label">🎲 Mục tiêu Roll 3★</div>
@@ -383,6 +412,37 @@
                       <span class="reroll-unit-stars">★★★</span>
                       <span class="reroll-unit-name">${escapeHtml(c.name)}</span>
                     </span>
+                  `
+                    )
+                    .join('')}
+                </div>
+              </div>`
+            : ''
+        }
+
+        ${
+          craftableNow.length
+            ? `<div>
+                <div class="cb-section-label">⚡ Ghép được NGAY (${craftableNow.length})</div>
+                <div class="cb-craftable-list">
+                  ${craftableNow
+                    .slice(0, 5)
+                    .map(
+                      (cr) => `
+                    <div class="cb-craft-row cb-craft-${escapeHtml(cr.tag)}">
+                      <div class="cb-craft-pair">
+                        <img src="${iconUrl(cr.pair[0].iconPath, cr.pair[0].name)}" alt="${escapeHtml(cr.pair[0].name)}" title="${escapeHtml(cr.pair[0].name)}" />
+                        <span>+</span>
+                        <img src="${iconUrl(cr.pair[1].iconPath, cr.pair[1].name)}" alt="${escapeHtml(cr.pair[1].name)}" title="${escapeHtml(cr.pair[1].name)}" />
+                        <span>→</span>
+                        <img class="cb-craft-result" src="${iconUrl(cr.iconPath, cr.name)}" alt="${escapeHtml(cr.name)}" ${tipAttrs('item', cr.itemApi)} />
+                      </div>
+                      <div class="cb-carousel-info">
+                        <div class="cb-carousel-name">${escapeHtml(cr.name)}</div>
+                        <div class="cb-carousel-reason">${escapeHtml(cr.reason)}</div>
+                      </div>
+                      <span class="cb-craft-tag cb-craft-tag-${escapeHtml(cr.tag)}">${cr.tag === 'bis' ? 'Đồ chuẩn' : cr.tag === 'slam' ? 'Giữ máu' : 'Linh hoạt'}</span>
+                    </div>
                   `
                     )
                     .join('')}
@@ -465,16 +525,18 @@
     }
 
     const pinnedComp = local.pinnedCompId ? ranked.find((r) => r.id === local.pinnedCompId) : null;
+    const isAutoBench = window.TFT_HUB.state.liveState?.ownedItemsSource === 'auto-bench';
+    const compCounts = window.TFT_HUB.state.liveState?.derived?.componentCounts || {};
 
     root.innerHTML = `
       <div class="cb-layout-3">
         <!-- CỘT 1: ĐỒ ĐANG CÓ (5 TAB) & TƯỚNG ĐANG GIỮ -->
         <div class="card cb-col-picker stack-sm">
           <div class="flex-between">
-            <span class="cb-panel-heading">🎯 Tình huống hiện tại</span>
+            <span class="cb-panel-heading">🎯 Tình huống hiện tại ${isAutoBench ? `<span class="badge-sample" style="color:#6ee7b7;font-size:10px;margin-left:4px;" title="Tự đồng bộ từ Tủ đồ 2D và đồ lắp dưới thanh máu xanh của tướng bạn (v2.3) — bấm Trận mới để xóa">🤖 Auto Tủ đồ &amp; Tướng</span>` : ''}</span>
             ${
               totalSelected > 0
-                ? `<button type="button" id="cbClearAll" class="btn-sm btn-danger">Xóa (${totalSelected})</button>`
+                ? `<button type="button" id="cbClearAll" class="btn-sm btn-danger" title="Xóa toàn bộ đồ & tướng để bắt đầu trận mới">↺ Trận mới (${totalSelected})</button>`
                 : ''
             }
           </div>
@@ -491,7 +553,7 @@
                           </button>`
                         : `<button type="button" class="cb-chip" data-cb-remove="${s.cat}:${escapeHtml(s.id)}" ${tipAttrs('item', s.id)}>
                             <img src="${iconUrl(s.obj.iconPath, s.obj.name)}" alt="${escapeHtml(s.obj.name)}" />
-                            <span>${escapeHtml(s.obj.name)} ×</span>
+                            <span>${escapeHtml(s.obj.name)}${s.cat === 'components' && (compCounts[s.id] || 0) > 1 ? ` <b>x${compCounts[s.id]}</b>` : ''} ×</span>
                           </button>`
                     )
                     .join('')}
@@ -517,7 +579,7 @@
 
           <div class="cb-divider"></div>
 
-          <div class="flex-between">
+          <div class="cb-champ-header">
             <span class="cb-panel-heading">🦸 Tướng đang giữ ${local.ownedChamps.size ? `<span class="cb-inline-count">${local.ownedChamps.size}</span>` : ''}</span>
             <div class="cb-cost-pills">
               <button type="button" class="cb-cost-btn ${local.champCost === 'all' ? 'active' : ''}" data-cb-cost="all">Tất cả</button>
@@ -597,7 +659,7 @@
                               </div>
                             </div>
                             <div class="cb-match-box">
-                              <div class="cb-match-badge ${getMatchColorClass(totalSelected ? entry.matchPct : 0)}">
+                              <div class="cb-match-badge ${totalSelected ? getMatchColorClass(entry.matchPct) : `cb-match-tier-${escapeHtml(entry.tier)}`}">
                                 ${totalSelected ? `${entry.matchPct}%` : escapeHtml(entry.tier)}
                               </div>
                               <div class="cb-match-sub">${totalSelected ? 'Độ khớp' : 'Hạng'}</div>
@@ -721,7 +783,13 @@
         Object.values(local.selected).forEach((s) => s.clear());
         local.ownedChamps.clear();
         if (local.resultFilter === 'matched') local.resultFilter = 'all';
-        pushOwnedToBackend();
+        clearTimeout(syncItemsTimer);
+        window.TFT_HUB.helpers.apiJson('/api/live/items', {
+          method: 'POST',
+          body: JSON.stringify({ clearAll: true }),
+        }).then((snap) => {
+          if (snap && snap.ok) window.TFT_HUB.state.liveState = snap;
+        }).catch(() => {});
         render();
       });
     }
@@ -792,6 +860,8 @@
   function applyLiveSnapshot(snap) {
     hydrateFromLiveSnapshot(snap, { overwriteSelection: true });
     if (window.TFT_HUB.state.activeTab === 'chotbai') {
+      const aid = document.activeElement?.id || '';
+      if (aid === 'cbItemSearch' || aid === 'cbChampSearch') return;
       render();
     }
   }

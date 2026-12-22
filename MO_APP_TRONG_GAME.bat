@@ -29,6 +29,15 @@ powershell -NoProfile -Command ^
   "  for ($i=0; $i -lt 30; $i++) { Start-Sleep -Milliseconds 300; try { $r=Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 1; if ($r.StatusCode -eq 200) { break } } catch {} } " ^
   "}"
 
+if exist "%APP_DIR%\lib\TftOverlayHost.exe" (
+  "%APP_DIR%\lib\TftOverlayHost.exe" --check >nul 2>nul
+  if %errorlevel%==0 (
+    start "" "%APP_DIR%\lib\TftOverlayHost.exe"
+    if exist "%APP_DIR%\lib\TftVisionEngine.exe" start "" "%APP_DIR%\lib\TftVisionEngine.exe"
+    exit /b 0
+  )
+)
+
 set "HUD_URL=http://127.0.0.1:3847/?hud=1"
 set "HUD_PROFILE=%LOCALAPPDATA%\TFT_Tryhard_HUD_Profile"
 set "EDGE_EXE=C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"

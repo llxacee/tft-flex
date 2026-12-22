@@ -39,10 +39,20 @@ function Copy-AppCoreFiles {
   Copy-Item -LiteralPath (Join-Path $projectDir 'public') -Destination (Join-Path $DestRoot 'public') -Recurse -Force
   Copy-Item -LiteralPath (Join-Path $projectDir 'lib') -Destination (Join-Path $DestRoot 'lib') -Recurse -Force
 
-  # Remove local packaging & auto-release scripts from release packages
-  foreach ($excluded in @('buildReleaseZips.ps1')) {
+  # Remove local packaging & auto-release scripts and dev-only files from release packages
+  foreach ($excluded in @('buildReleaseZips.ps1', 'overlay\buildOverlay.ps1', 'overlay\buildVision.ps1')) {
     $p = Join-Path $DestRoot ("lib\" + $excluded)
     if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force }
+  }
+  $overlayDirDest = Join-Path $DestRoot 'lib\overlay'
+  if (Test-Path -LiteralPath $overlayDirDest) {
+    Get-ChildItem -LiteralPath $overlayDirDest -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in @('.pdb', '.xml') } | Remove-Item -Force
+    foreach ($dropDir in @('runtimes\win-x86','runtimes\win-arm64')) {
+      $dp = Join-Path $overlayDirDest ("deps\" + $dropDir)
+      if (Test-Path -LiteralPath $dp) { Remove-Item -LiteralPath $dp -Recurse -Force }
+    }
+    $wpfDll = Join-Path $overlayDirDest 'deps\Microsoft.Web.WebView2.Wpf.dll'
+    if (Test-Path -LiteralPath $wpfDll) { Remove-Item -LiteralPath $wpfDll -Force }
   }
 }
 

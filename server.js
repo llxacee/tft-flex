@@ -18,6 +18,7 @@ const patchAnalysis = require('./lib/patchAnalysis');
 const appUpdater = require('./lib/appUpdater');
 const challengerTrack = require('./lib/challengerTrack');
 const liveState = require('./lib/liveState');
+const iconIndexer = require('./lib/iconIndexer');
 
 const challengerScanJob = {
   running: false,
@@ -56,7 +57,7 @@ function getLiveContext() {
     }
     cachedItemStats = fallbackItemStatsCache;
   }
-  return { comps, gameData, itemStats: cachedItemStats };
+  return { comps, gameData, itemStats: cachedItemStats, lootTables: getLootTablesData() };
 }
 
 function getLootTablesData() {
@@ -133,9 +134,46 @@ function findAppBrowserExe() {
   return candidates.find((p) => fs.existsSync(p)) || '';
 }
 
+function launchOverlayStackIfAvailable() {
+  if (process.platform !== 'win32') return false;
+  const overlayHostExe = path.join(__dirname, 'lib', 'TftOverlayHost.exe');
+  if (!fs.existsSync(overlayHostExe)) return false;
+
+  try {
+    const probe = spawnSync(overlayHostExe, ['--check'], { windowsHide: true, timeout: 2500 });
+    if (probe.status !== 0) return false;
+  } catch {
+    return false;
+  }
+
+  writeHudState({});
+  const hostProc = spawn(overlayHostExe, [], {
+    detached: true,
+    stdio: 'ignore',
+    windowsHide: true,
+  });
+  hostProc.unref();
+
+  const visionExe = path.join(__dirname, 'lib', 'TftVisionEngine.exe');
+  if (fs.existsSync(visionExe)) {
+    try {
+      const visionProc = spawn(visionExe, [], {
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: true,
+      });
+      visionProc.unref();
+    } catch {}
+  }
+  return true;
+}
+
 function launchMiniHudWindow() {
   if (process.platform !== 'win32') {
     throw new Error('Tính năng tự mở cửa sổ nổi chỉ hỗ trợ trên Windows.');
+  }
+  if (launchOverlayStackIfAvailable()) {
+    return { mode: 'overlay-v2' };
   }
   const browserExe = findAppBrowserExe();
   if (!browserExe) {
@@ -179,6 +217,7 @@ function launchMiniHudWindow() {
     );
     psProc.unref();
   }
+  return { mode: 'mini-hud-fallback' };
 }
 
 function syncAutoLaunchWatcher(settings) {
@@ -698,9 +737,15 @@ async function handleApi(req, res, parsedUrl) {
 
   if (pathname === '/api/live/cv-event' && method === 'POST') {
     const body = await readBody(req).catch(() => ({}));
-    liveState.applyCvEvent(body || {});
+    liveState.applyCvEvent(body || {}, getLiveContext());
     const snapshot = buildAndBroadcastLive();
     return sendJson(res, 200, { ok: true, ...snapshot });
+  }
+
+  if (pathname === '/api/vision/reindex' && method === 'POST') {
+    const ctx = getLiveContext();
+    const result = await iconIndexer.buildIconIndex({ gameData: ctx.gameData });
+    return sendJson(res, 200, result);
   }
 
   if (pathname === '/api/loot-tables' && method === 'GET') {
@@ -735,14 +780,14 @@ async function handleApi(req, res, parsedUrl) {
       if (process.platform === 'win32' && fs.existsSync(launcherExe)) {
         const proc = spawn(launcherExe, [], { detached: true, stdio: 'ignore' });
         proc.unref();
-        return sendJson(res, 200, { ok: true, message: 'Đã mở thử cửa sổ chính TFT FLEX!' });
+        return sendJson(res, 200, { ok: true, message: 'Đã mở thử cửa sổ chính TFT RACE!' });
       }
       const browserExe = findAppBrowserExe();
       if (browserExe) {
         const proc = spawn(browserExe, [`--app=http://127.0.0.1:${PORT}`], { detached: true, stdio: 'ignore' });
         proc.unref();
       }
-      return sendJson(res, 200, { ok: true, message: 'Đã mở thử cửa sổ chính TFT FLEX!' });
+      return sendJson(res, 200, { ok: true, message: 'Đã mở thử cửa sổ chính TFT RACE!' });
     }
     try {
       launchMiniHudWindow();
@@ -773,6 +818,9 @@ async function handleApi(req, res, parsedUrl) {
     await ensureSamplesIfNeeded(data);
     ensureItemStats(data, true).catch(() => {});
     ensureUnitStats(data, true).catch(() => {});
+    if (process.platform === 'win32') {
+      iconIndexer.buildIconIndex({ gameData: data }).catch(() => {});
+    }
     unitDetailCache.clear();
     return sendJson(res, 200, data);
   }
@@ -1821,9 +1869,22 @@ const server = http.createServer(async (req, res) => {
 });
 
 storage.ensureDirs();
+const SERVER_ERR_LOG = path.join(storage.DATA_DIR, 'server_errors.log');
+function logServerFatal(kind, err) {
+  try {
+    const line = `[${new Date().toISOString()}] ${kind}: ${err?.stack || err}\n`;
+    fs.appendFileSync(SERVER_ERR_LOG, line, 'utf8');
+  } catch {}
+}
+process.on('uncaughtException', (err) => {
+  logServerFatal('UNCAUGHT_EXCEPTION', err);
+});
+process.on('unhandledRejection', (reason) => {
+  logServerFatal('UNHANDLED_REJECTION', reason);
+});
 server.listen(PORT, HOST, () => {
   const lan = getLanInfo();
-  console.log(`TFT FLEX running at http://127.0.0.1:${PORT}${lan.lanUrl ? ` | LAN: ${lan.lanUrl}` : ''}`);
+  console.log(`TFT RACE running at http://127.0.0.1:${PORT}${lan.lanUrl ? ` | LAN: ${lan.lanUrl}` : ''}`);
   setTimeout(() => runAutoUpdateCheck({ force: false }).catch(() => {}), 1500).unref();
   setInterval(() => runAutoUpdateCheck({ force: false }).catch(() => {}), 4 * 3600 * 1000).unref();
 });

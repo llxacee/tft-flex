@@ -682,13 +682,22 @@ function syncNavGroupUi(tabName) {
   });
 }
 
+const dirtyTabs = new Set();
+const renderedTabs = new Set();
+
+function markAllTabsDirty() {
+  Object.keys(window.TFT_HUB.tabs || {}).forEach((k) => dirtyTabs.add(k));
+}
+
 function switchTab(tabName) {
   window.TFT_HUB.state.activeTab = tabName;
   syncNavGroupUi(tabName);
   document.querySelectorAll('.tab-panel').forEach((panel) => {
     panel.classList.toggle('hidden', panel.id !== `tab-${tabName}`);
   });
-  if (window.TFT_HUB.tabs[tabName]?.render) {
+  if (window.TFT_HUB.tabs[tabName]?.render && (!renderedTabs.has(tabName) || dirtyTabs.has(tabName))) {
+    dirtyTabs.delete(tabName);
+    renderedTabs.add(tabName);
     window.TFT_HUB.tabs[tabName].render();
   }
 }
@@ -696,8 +705,11 @@ function switchTab(tabName) {
 function renderAllTabs() {
   renderHeaderPatch();
   renderTuHuyetBar();
+  markAllTabsDirty();
   const active = window.TFT_HUB.state.activeTab;
   if (window.TFT_HUB.tabs[active]?.render) {
+    dirtyTabs.delete(active);
+    renderedTabs.add(active);
     window.TFT_HUB.tabs[active].render();
   }
 }
@@ -1564,7 +1576,10 @@ async function bootstrap() {
 
     updateSettingsUi();
     renderAllTabs();
-    if (window.TFT_HUB.chat?.init) {
+    if (window.TFT_HUB.overlay?.init) {
+      window.TFT_HUB.overlay.init();
+    }
+    if (window.TFT_HUB.chat?.init && !window.TFT_HUB.overlay?.ACTIVE_WIDGET) {
       window.TFT_HUB.chat.init();
     }
 
@@ -1580,7 +1595,10 @@ async function bootstrap() {
   } catch (err) {
     updateSettingsUi();
     renderAllTabs();
-    if (window.TFT_HUB.chat?.init) {
+    if (window.TFT_HUB.overlay?.init) {
+      window.TFT_HUB.overlay.init();
+    }
+    if (window.TFT_HUB.chat?.init && !window.TFT_HUB.overlay?.ACTIVE_WIDGET) {
       window.TFT_HUB.chat.init();
     }
     showToast(`Lỗi tải dữ liệu ban đầu: ${err.message}`, 'danger');
@@ -1661,8 +1679,10 @@ window.TFT_HUB.helpers = {
   getCompRerollTargets,
   setLiveState(snap) {
     window.TFT_HUB.state.liveState = snap;
-    if (window.TFT_HUB.tabs.chotbai?.applyLiveSnapshot) {
+    if (window.TFT_HUB.state.activeTab === 'chotbai' && window.TFT_HUB.tabs.chotbai?.applyLiveSnapshot) {
       window.TFT_HUB.tabs.chotbai.applyLiveSnapshot(snap);
+    } else {
+      dirtyTabs.add('chotbai');
     }
   },
 };
