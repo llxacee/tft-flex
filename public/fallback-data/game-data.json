@@ -1,6 +1,6 @@
 {
   "synced": true,
-  "syncedAt": "2026-12-21T09:54:17.523Z",
+  "syncedAt": "2026-12-23T09:22:22.436Z",
   "patch": "19.2",
   "ddragonVersion": "16.24.1",
   "fullVersion": "rls-19.2.0.6144448.Set19.Shipping.pbe",
@@ -34,7 +34,8 @@
         "desc": "Biến thành Dạng Nhện, nhận 280/330/400 Máu. Sau đó, bắn tơ nhện vào kẻ địch gây nhiều sát thương nhất trong vòng này, Làm Choáng kẻ địch đầu tiên trúng đòn trong 1.5 giây và gây 90/135/200 sát thương phép. Những lần tung kỹ năng tiếp theo sẽ hồi 230/300/350 máu, sau đó bắn tơ."
       },
       "plannerCode": "3fd",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Elise19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Elise19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Elise19_Splash.png"
     },
     {
       "apiName": "DA_Gnar19",
@@ -62,7 +63,8 @@
         "desc": "Nội Tại: Mỗi đòn đánh thứ 3 sẽ được thay thế bằng một tảng đá gây 120/180/270 sát thương vật lý và trao cho Gnar 1.1 Tốc Độ Đánh."
       },
       "plannerCode": "402",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Gnar19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Gnar19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Gnar19_Splash.png"
     },
     {
       "apiName": "DA_Katarina19",
@@ -90,7 +92,8 @@
         "desc": "Xoay tròn, chém những kẻ địch liền kề gây 120/180/285 sát thương phép. Sau đó, xẻ thịt mục tiêu hiện tại, gây 240/360/610 sát thương phép lên chúng. Kẻ địch trúng chiêu bị Mê Hoặc trong 8 giây. Kẻ địch bị Mê Hoặc sẽ trao hiệu ứng thưởng cho tướng Cổ Điển."
       },
       "plannerCode": "40c",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Katarina19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Katarina19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Katarina19_Splash.png"
     },
     {
       "apiName": "DA_Kayn19",
@@ -118,7 +121,8 @@
         "desc": "Lướt tới và chém, gây 120/185/285 sát thương vật lý lên kẻ địch trong một đường thẳng 2 ô. Nâng Cấp Heartsteel: Ở mức 0.7 Máu, biến thành Sát Thủ Bóng Tối, trở nên không thể bị chỉ định trong thoáng chốc và gây thêm 0.4 sát thương phép cho đến hết giao tranh."
       },
       "plannerCode": "40e",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kayn19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kayn19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kayn19_Splash.png"
     },
     {
       "apiName": "DA_Kennen19",
@@ -146,7 +150,8 @@
         "desc": "Nội Tại: Giảm tất cả sát thương nhận vào đi 13/16/21. Mỗi giây, giật sét những kẻ địch liền kề, gây 12/18/30 sát thương phép."
       },
       "plannerCode": "40f",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kennen19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kennen19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kennen19_Splash.png"
     },
     {
       "apiName": "DA_Kobuko19",
@@ -174,7 +179,8 @@
         "desc": "Nội Tại: Kobuko mạnh nhất của bạn nhận Máu cộng thêm bằng 75% lượng Phấn Khích Hyperpop của bạn. (Máu Hiện Tại: ?) Kích Hoạt: Tăng Cường Sức Mạnh trong 8 giây, hồi 42/52/67 máu mỗi giây."
       },
       "plannerCode": "410",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kobuko19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kobuko19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kobuko19_Splash.png"
     },
     {
       "apiName": "DA_Lillia19",
@@ -202,7 +208,8 @@
         "desc": "Hồi 330/400/600 Máu và tấn công mục tiêu, gây 120/180/270 sát thương phép lên kẻ địch trong bán kính 1 ô và gây Suy Yếu 10% lên chúng trong 5 giây. Suy Yếu: giảm Khuếch Đại Sát Thương"
       },
       "plannerCode": "413",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Lillia19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Lillia19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Lillia19_Splash.png"
     },
     {
       "apiName": "DA_Neeko19",
@@ -231,7 +238,8 @@
         "desc": "Triệu tập câu lạc bộ người hâm mộ K/DA, ném 3 dải hoa giấy vào mục tiêu, mỗi dải gây 74/110/165 sát thương phép. Nếu chúng hạ gục kẻ địch, vĩnh viễn nhận 1% Sức Mạnh Phép Thuật. Thưởng Hiện Tại: ? Sức Mạnh Phép Thuật"
       },
       "plannerCode": "41c",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Neeko19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Neeko19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Neeko19_Splash.png"
     },
     {
       "apiName": "DA_Olaf19",
@@ -260,7 +268,8 @@
         "desc": "Nội Tại: Khi tấn công, hồi 18.5/22.5/31.5 máu. Khi bị hạ gục, thay vào đó hồi đầy máu và nhận thêm 100% Tốc Độ Đánh, nhưng liên tục mất 22% Máu tối đa mỗi giây."
       },
       "plannerCode": "447",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Olaf19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Olaf19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Olaf19_Splash.png"
     },
     {
       "apiName": "DA_Sett19",
@@ -288,7 +297,8 @@
         "desc": "Nội Tại: Nhận thêm 130% Máu tối đa từ mọi nguồn. Kích Hoạt: Hồi 228/238/248 Máu. Sau đó đánh mục tiêu hai lần, gây 49 sát thương vật lý mỗi đòn. Nâng Cấp Heartsteel: Mỗi 4 giây, hồi 0 Máu tối đa, tăng thêm tối đa 1 dựa trên Máu đã mất."
       },
       "plannerCode": "428",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Sett19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Sett19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Sett19_Splash.png"
     },
     {
       "apiName": "DA_Taric19",
@@ -316,7 +326,8 @@
         "desc": "Trao 275/350/500 Lá Chắn cho Taric và 1 đồng đội chịu sát thương gần đó trong 4 giây."
       },
       "plannerCode": "430",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Taric19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Taric19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Taric19_Splash.png"
     },
     {
       "apiName": "DA_Varus19",
@@ -344,7 +355,8 @@
         "desc": "Bắn một cơn mưa tên, gây 275/415/660 sát thương vật lý lên mục tiêu và 137.5/207.5/330 sát thương lên các kẻ địch liền kề. Làm Chậm chúng đi 20% trong 4 giây. Làm Chậm: Giảm Tốc Độ Đánh"
       },
       "plannerCode": "436",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Varus19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Varus19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Varus19_Splash.png"
     },
     {
       "apiName": "DA_Yunara19",
@@ -372,7 +384,8 @@
         "desc": "Trong phần còn lại của giao tranh, các đòn đánh bắn ra thêm 1 quả cầu gây 17/26/40 sát thương vật lý."
       },
       "plannerCode": "440",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Yunara19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Yunara19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Yunara19_Splash.png"
     },
     {
       "apiName": "DA_Ziggs19",
@@ -401,7 +414,8 @@
         "desc": "Nội Tại: Đòn đánh gây 33/50/75 sát thương phép cộng thêm. Kích Hoạt: Ném một quả bom vào mục tiêu gây 155/235/355 sát thương phép lên kẻ đó và 70/105/160 sát thương phép lên những kẻ địch liền kề."
       },
       "plannerCode": "444",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Ziggs19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Ziggs19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Ziggs19_Splash.png"
     },
     {
       "apiName": "DA_Zoe19",
@@ -429,7 +443,8 @@
         "desc": "Bắn một quả bóng nảy về phía sau và chuyển hướng nó về phía kẻ địch xa nhất, gây 470/705/1200 sát thương phép lên kẻ địch đầu tiên trúng phải. Nếu mục tiêu bị hạ gục, bóng sẽ nảy đi, gây sát thương phụ trội lên kẻ địch tiếp theo trúng đòn."
       },
       "plannerCode": "445",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Zoe19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Zoe19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Zoe19_Splash.png"
     },
     {
       "apiName": "DA_Annie19",
@@ -458,7 +473,8 @@
         "desc": "Nhận 325/375/525 Lá Chắn trong 4 giây. Phóng ra một vùng lửa hình nón, gây 80/120/180 sát thương phép lên kẻ địch. Thiêu Đốt 1% và gây Vết Thương Sâu lên chúng trong 4 giây."
       },
       "plannerCode": "3f0",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Annie19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Annie19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Annie19_Splash.png"
     },
     {
       "apiName": "DA_Ashe19",
@@ -486,7 +502,8 @@
         "desc": "6 đòn đánh tiếp theo nhận 0.5 Tốc Độ Đánh và được thay thế bằng những loạt 3 mũi tên. Mỗi mũi tên gây 35/53/80 sát thương vật lý."
       },
       "plannerCode": "3f2",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Ashe19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Ashe19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Ashe19_Splash.png"
     },
     {
       "apiName": "DA_Camille19",
@@ -514,7 +531,8 @@
         "desc": "Nội Tại: Khi mục tiêu bị hạ gục, bắn dây móc sang mục tiêu tiếp theo và gây 90/135/210 sát thương vật lý lên kẻ đó. Kích Hoạt: Tung một cú đá quét, gây 255/380/610 sát thương vật lý theo hình nón."
       },
       "plannerCode": "3f8",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Camille19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Camille19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Camille19_Splash.png"
     },
     {
       "apiName": "DA_Ezreal19",
@@ -542,7 +560,8 @@
         "desc": "Bắn ra một đạn đạo đánh dấu mục tiêu, sau đó khai hỏa phát thứ hai để kích nổ. Vụ nổ gây 230/345/530 sát thương vật lý lên mục tiêu và 75.9/113.9/174.9 sát thương vật lý lên những kẻ địch trong phạm vi 1 ô. Nâng Cấp Heartsteel: Kích nổ gây thêm 0.3 sát thương. Mỗi lần thi triển thứ 3, thay vào đó, sẽ đánh trúng kẻ địch trong bán kính 2 ô."
       },
       "plannerCode": "3ff",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Ezreal19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Ezreal19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Ezreal19_Splash.png"
     },
     {
       "apiName": "DA_Gragas19",
@@ -570,7 +589,8 @@
         "desc": "Trở nên phấn khích trong 5 giây, hồi 74/79/84 máu mỗi giây và gây thêm 117/137/157 sát thương phép trên đòn đánh. Với mỗi đồng minh K/DA 3 sao, tăng cả hai hiệu ứng thêm 12%. (Tổng Tăng: ?)"
       },
       "plannerCode": "403",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Gragas19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Gragas19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Gragas19_Splash.png"
     },
     {
       "apiName": "DA_Illaoi19",
@@ -598,7 +618,8 @@
         "desc": "Kích Hoạt: Hồi 300/350/550 máu và gây 120/180/270 sát thương phép trên một đường thẳng dài 2 ô. Nhiệm Vụ: Khi thi triển trong giao tranh người chơi, Illaoi nhận 3 Danh Vọng + 1 cho mỗi 10 vàng bạn đang sở hữu, tối đa 70 vàng. Khi có 175 Danh Vọng, Illaoi đạt chứng nhận Đĩa Bạch Kim, nhận 15% Chống Chịu và thay vào đó tạo ra 1 vàng khi thi triển. (Danh Vọng hiện tại: ?/175)Illaoi đã trở thành Ngôi Sao Bạch Kim! (Vàng Đã Tạo: ?)"
       },
       "plannerCode": "405",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Illaoi19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Illaoi19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Illaoi19_Splash.png"
     },
     {
       "apiName": "DA_Jax19",
@@ -627,7 +648,8 @@
         "desc": "Đập mục tiêu hiện tại, gây 200/300/480 sát thương phép và hồi máu bằng 0.2 lượng sát thương gây ra. Nhận 0.2/0.3 Tốc Độ Đánh cho đến hết giao tranh. Nâng Cấp EDM: Bắn tia năng lượng vào 2 kẻ địch gần nhất gây 42/63/10042/63/100 sát thương phép, giảm đi 0.4 với mỗi kẻ địch tia năng lượng xuyên qua."
       },
       "plannerCode": "407",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Jax19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Jax19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Jax19_Splash.png"
     },
     {
       "apiName": "DA_Karthus19",
@@ -655,7 +677,8 @@
         "desc": "Sau một khoảng trễ ngắn, gây 440/660/1000 sát thương phép lên mục tiêu hiện tại. Nếu hạ gục mục tiêu, tái kích hoạt kỹ năng này với 70% hiệu lực."
       },
       "plannerCode": "40b",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Karthus19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Karthus19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Karthus19_Splash.png"
     },
     {
       "apiName": "DA_Lucian19",
@@ -684,7 +707,8 @@
         "desc": "Lướt tới một ô gần đó, sau đó bắn 2 phát vào mục tiêu, mỗi phát gây 98/147/223 sát thương vật lý."
       },
       "plannerCode": "415",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Lucian19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Lucian19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Lucian19_Splash.png"
     },
     {
       "apiName": "DA_Lulu19",
@@ -712,7 +736,8 @@
         "desc": "Luân phiên giữa 2 hiệu ứng: Biến Hóa!: Cho một đồng minh 0.8/0.9/1 Tốc Độ Đánh giảm dần và 20/30/45 sát thương phép trên đòn đánh trong 5 giây. Khổng Lồ Hóa: Tăng Máu của một đồng minh thêm 175/260/395 trong 5 giây. Khi đang kích hoạt, kẻ địch liền kề nhận 20/30/45 sát thương phép mỗi giây."
       },
       "plannerCode": "416",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Lulu19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Lulu19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Lulu19_Splash.png"
     },
     {
       "apiName": "DA_Lux19",
@@ -740,7 +765,8 @@
         "desc": "Tung một lăng kính lên không trung, sau đó bắn một tia sáng vào nó. Tia sáng phân tách, gây 300/450/675 sát thương phép lên mục tiêu, và 160/240/360 sát thương lên một kẻ địch khác ở gần. Với mỗi kẻ bị hạ gục, nhận 8 Năng Lượng."
       },
       "plannerCode": "417",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Lux19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Lux19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Lux19_Splash.png"
     },
     {
       "apiName": "DA_Nasus19",
@@ -768,7 +794,8 @@
         "desc": "Tạo ra một vùng ảnh hưởng tráng lệ rộng 2 ô, tồn tại trong 5 giây. Trong thời gian hiệu lực, Nasus hồi 100/130/225 máu mỗi giây và các đồng minh trong vùng được hồi 20/30/50 máu. Kẻ địch chịu 30/45/70 sát thương phép và bị Mê Hoặc nếu có Máu tối đa thấp hơn Nasus. Kẻ địch bị Mê Hoặc sẽ trao hiệu ứng thưởng cho tướng Cổ Điển."
       },
       "plannerCode": "44a",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Nasus19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Nasus19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Nasus19_Splash.png"
     },
     {
       "apiName": "DA_Qiyana19",
@@ -796,7 +823,8 @@
         "desc": "Nội Tại: Vòng của Qiyana thay đổi màu sắc theo chu kỳ, ban cho Kỹ Năng của cô các hiệu ứng thưởng. Kích Hoạt: Lướt đi để tấn công những kẻ địch trên một đường thẳng, gây 240/360/545 sát thương vật lý lên mục tiêu và 120/180/272.5 sát thương lên những kẻ địch khác trúng chiêu. Đỏ: Gây 20% sát thương cộng thêm Xanh Lá: Hồi máu bằng 20% lượng sát thương gây ra Xanh Lam: Hoàn trả 10 Năng Lượng Vàng: Nhận 1 vàng và áp dụng ngẫu nhiên một hiệu ứng khác. (Vàng Nhận Được: ?)"
       },
       "plannerCode": "421",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Qiyana19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Qiyana19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Qiyana19_Splash.png"
     },
     {
       "apiName": "DA_RenataGlasc19",
@@ -824,7 +852,8 @@
         "desc": "Bắn 1 khuông nhạc vào mục tiêu, áp dụng 2 cộng dồn Độc Tố. Các cộng dồn Độc Tố gây 175/260/600 sát thương phép trong 15 giây. Ngoài ra, áp dụng 1 cộng dồn Độc Tố lên 2 kẻ địch ở gần, ưu tiên những kẻ địch chưa bị trúng độc. Kẻ địch bị Mê Hoặc trong 3 giây khi trúng Độc Tố, tăng lên 6 giây nếu cấp sao của chúng thấp hơn của Renata. Kẻ địch bị Mê Hoặc trao hiệu ứng thưởng cho các tướng Cổ Điển."
       },
       "plannerCode": "423",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_RenataGlasc19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_RenataGlasc19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_RenataGlasc19_Splash.png"
     },
     {
       "apiName": "DA_Renekton19",
@@ -852,7 +881,8 @@
         "desc": "Hóa lớn, nhận 180/230/325 Máu tối đa cho đến hết giao tranh. Sau đó xoay tròn, gây 176/221/316 sát thương vật lý lên những kẻ địch liền kề."
       },
       "plannerCode": "424",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Renekton19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Renekton19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Renekton19_Splash.png"
     },
     {
       "apiName": "DA_Samira19",
@@ -881,7 +911,8 @@
         "desc": "Nội Tại: Khi Samira chí mạng một kẻ địch, kẻ đó bị Mê Hoặc trong 7 giây. Kích Hoạt: Bắn 10 viên đạn vào mục tiêu hiện tại, mỗi viên gây 35/53/79 sát thương. Những kẻ địch bị Mê Hoặc sẽ ban hiệu ứng thưởng cho tướng Cổ Điển."
       },
       "plannerCode": "425",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Samira19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Samira19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Samira19_Splash.png"
     },
     {
       "apiName": "DA_Seraphine19_Indie",
@@ -908,7 +939,8 @@
         "desc": "Indie: Tung ra luồng nốt nhạc về phía mục tiêu trong khi tạo dáng cho người hâm mộ, gây 520/780/1150 sát thương phép trong 2,5 giây. Tân Binh: Tung thêm nốt nhạc vào những kẻ địch ở gần. Siêu Sao: Tung nốt cao vào mọi kẻ địch."
       },
       "plannerCode": "427",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Seraphine19_Indie.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Seraphine19_Indie.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Seraphine19_Indie_Splash.png"
     },
     {
       "apiName": "DA_Tristana19",
@@ -936,7 +968,8 @@
         "desc": "Ném bom vào 3 kẻ địch ở gần và kích nổ chúng, mỗi quả gây 155/230/345 sát thương vật lý. Vụ nổ cuối cùng, thay vào đó gây 310/460/690 sát thương."
       },
       "plannerCode": "434",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Tristana19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Tristana19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Tristana19_Splash.png"
     },
     {
       "apiName": "DA_Amumu19",
@@ -963,7 +996,8 @@
         "desc": "Hồi 450/575/725 Máu. Quăng dải băng vào 4 kẻ địch gần nhất, gây 100/150/240 sát thương phép và Làm Choáng kẻ đó trong 1.3/1.5/1.8 giây."
       },
       "plannerCode": "3ef",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Amumu19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Amumu19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Amumu19_Splash.png"
     },
     {
       "apiName": "DA_Bard19",
@@ -991,7 +1025,8 @@
         "desc": "Nội Tại: Nhận Tù Và Lữ Khách. Khi được trang bị, thi triển kỹ năng sẽ tạo ra XP và các đòn đánh thường sẽ cho thêm Năng Lượng. Kích Hoạt: Triệu hồi một làn sóng tinh linh chuông gây 265/400/690 sát thương phép lên kẻ địch trúng phải, giảm đi 0.3 với mỗi kẻ địch chúng đi qua (tối thiểu 25%)."
       },
       "plannerCode": "3f4",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Bard19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Bard19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Bard19_Splash.png"
     },
     {
       "apiName": "DA_Braum19",
@@ -1019,7 +1054,8 @@
         "desc": "Nhận 385/435/485 Lá Chắn trong 4 giây. Sau đó, nện mạnh xuống đất, gây 120/180/300 sát thương phép lên các kẻ địch liền kề và Làm Choáng chúng trong 1 giây."
       },
       "plannerCode": "3f6",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Braum19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Braum19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Braum19_Splash.png"
     },
     {
       "apiName": "DA_Briar19",
@@ -1047,7 +1083,8 @@
         "desc": "Hồi máu 80/120/160 và đá một món ăn nhẹ về phía kẻ địch xa nhất trong phạm vi 3 ô. Lao tới mục tiêu, gây 95/145/230 sát thương vật lý trong phạm vi 1 ô. Sau đó cắn xé, tăng 200% Tốc Độ Đánh cho 3 đòn đánh tiếp theo và thay thế chúng bằng các nhát chém gây 83/125/210 sát thương vật lý."
       },
       "plannerCode": "3f7",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Briar19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Briar19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Briar19_Splash.png"
     },
     {
       "apiName": "DA_Draven19",
@@ -1075,7 +1112,8 @@
         "desc": "Ném một đĩa nhạc khổng lồ đang xoay vào mục tiêu, gây 155/235/370 sát thương vật lý. Đĩa nhạc để lại một vòng xoáy tồn tại trong 3 giây và gây 140/215/335 sát thương vật lý mỗi giây chia đều cho các kẻ địch trong phạm vi 1 ô."
       },
       "plannerCode": "3fa",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Draven19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Draven19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Draven19_Splash.png"
     },
     {
       "apiName": "DA_Ekko19",
@@ -1104,7 +1142,8 @@
         "desc": "Nội Tại: Tua ngược 35% sát thương gánh chịu trong 4 giây. Kích Hoạt: Hồi lại ngay lập tức toàn bộ lượng sát thương đã tua ngược + 125/150/200 Máu. Sau đó, đập vào mục tiêu hiện tại, gây 230/345/675 sát thương phép."
       },
       "plannerCode": "3fc",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Ekko19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Ekko19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Ekko19_Splash.png"
     },
     {
       "apiName": "DA_Evelynn19",
@@ -1132,7 +1171,8 @@
         "desc": "Nội Tại: Khi bắt đầu giao tranh, dịch chuyển ra phía sau mục tiêu hiện tại, sau đó tiến vào trạng thái ẩn mình trong 15 giây. Trong trạng thái ẩn mình, không thể bị đòn đánh chọn làm mục tiêu và nhận 50% Chống Chịu nếu còn ít nhất 3 đồng minh khác sống sót. Kích Hoạt: Gây 230/345/550 sát thương phép lên mục tiêu hiện tại và 90/135/215 sát thương phép lên những kẻ địch khác trong phạm vi hình bán nguyệt. Bỏ qua 0.4 Kháng Phép của kẻ địch."
       },
       "plannerCode": "3fe",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Evelynn19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Evelynn19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Evelynn19_Splash.png"
     },
     {
       "apiName": "DA_Galio19",
@@ -1160,7 +1200,8 @@
         "desc": "Nhận 410/460/660 Lá Chắn trong 4 giây. Làm choáng kẻ địch gây nhiều sát thương nhất trong giao tranh này trong 1 giây và gây 120/180/300 sát thương phép lên chúng."
       },
       "plannerCode": "400",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Galio19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Galio19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Galio19_Splash.png"
     },
     {
       "apiName": "DA_KSante19",
@@ -1188,7 +1229,8 @@
         "desc": "Nhận 600/700/850 Lá Chắn trong 4 giây. Lao tới và đẩy lùi mục tiêu, Làm Choáng chúng và những kẻ địch khác trúng chiêu trong 1.3 giây. Sau đó đập mạnh chúng, gây 150/225/360 sát thương vật lý. Sau khi lao tới, Khiêu Khích những kẻ địch ở gần. Nâng Cấp Heartsteel: Nhận 2525 Giáp & Kháng Phép và gây 50/75/12050/75/120 sát thương vật lý cộng thêm trên đòn đánh."
       },
       "plannerCode": "411",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_KSante19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_KSante19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_KSante19_Splash.png"
     },
     {
       "apiName": "DA_Kaisa19",
@@ -1216,7 +1258,8 @@
         "desc": "Nội Tại: Cứ mỗi 3 đòn đánh, bắn 3 tên lửa gây 41/62/100 sát thương vật lý. Kích Hoạt: Nhận 0.2 Tốc Độ Đánh cho đến hết giao tranh."
       },
       "plannerCode": "40a",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kaisa19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kaisa19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kaisa19_Splash.png"
     },
     {
       "apiName": "DA_Malzahar19",
@@ -1244,7 +1287,8 @@
         "desc": "Bắn một tia năng lượng vào mục tiêu trong 2 giây, gây 275/415/660 sát thương phép. Năng lượng phát nổ 4 lần theo nhịp, Cào Xé kẻ địch 30% trong phạm vi 1 ô trong 4 giây và gây 36/54/86 sát thương phép mỗi lần nổ. Cào Xé: giảm Kháng Phép"
       },
       "plannerCode": "418",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Malzahar19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Malzahar19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Malzahar19_Splash.png"
     },
     {
       "apiName": "DA_Senna19",
@@ -1272,7 +1316,8 @@
         "desc": "Bắn vào mục tiêu, gây 200/300/510 sát thương vật lý và đánh dấu chúng. Nếu mục tiêu đã bị đánh dấu, thay vào đó kích nổ dấu ấn, gây 300/450/765 sát thương. Khi kích nổ dấu ấn hoặc hạ gục kẻ địch bị đánh dấu, nhận 8% Khuếch Đại Sát Thương cho đến hết giao tranh."
       },
       "plannerCode": "426",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Senna19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Senna19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Senna19_Splash.png"
     },
     {
       "apiName": "DA_Swain19",
@@ -1301,7 +1346,8 @@
         "desc": "Tiến vào Dạng Quỷ, nhận 220/275/400 Máu tối đa và gây 20/30/48 sát thương phép lên kẻ địch liền kề mỗi giây. Những lần tung chiêu tiếp theo hồi lại 275/350/475 Máu và tăng sát thương thêm 5/8/12."
       },
       "plannerCode": "42d",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Swain19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Swain19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Swain19_Splash.png"
     },
     {
       "apiName": "DA_Syndra19",
@@ -1329,7 +1375,8 @@
         "desc": "Đập 1 quả bóng chuyền vào mục tiêu, gây 350/525/850 sát thương phép. Bóng sẽ nảy sang kẻ địch có ít trang bị nhất phía sau mục tiêu, gây 110/165/265 sát thương phép."
       },
       "plannerCode": "42e",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Syndra19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Syndra19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Syndra19_Splash.png"
     },
     {
       "apiName": "DA_Tibbers19",
@@ -1357,7 +1404,8 @@
         "desc": "Nội Tại: Khi còn 30% Máu hoặc khi Annie mạnh nhất của bạn bị hạ gục, trở nên điên cuồng, nhận 300/500/800 Máu tối đa, 100% Sức Mạnh Công Kích và 200% Tốc Độ Đánh giảm dần trong 6 giây. Kích Hoạt: Nhận 550/650/800 Lá Chắn trong 4 giây. Nếu đang điên cuồng, làm mới lượng Tốc Độ Đánh đang giảm dần."
       },
       "plannerCode": "433",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Tibbers19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Tibbers19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Tibbers19_Splash.png"
     },
     {
       "apiName": "DA_Viego19",
@@ -1386,7 +1434,8 @@
         "desc": "Triệu hồi ? thanh kiếm xung quanh mục tiêu. Sau một khoảng trễ ngắn, các thanh kiếm đâm xuyên mục tiêu, mỗi thanh gây 29/45/70 sát thương vật lý. Mỗi 8 lần tham gia hạ gục, nhận 1 thanh kiếm vĩnh viễn. (Tham Gia Hạ Gục Hiện Tại: ?)"
       },
       "plannerCode": "439",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Viego19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Viego19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Viego19_Splash.png"
     },
     {
       "apiName": "DA_19_Ahri",
@@ -1414,7 +1463,8 @@
         "desc": "Nội Tại: Bắt đầu giao tranh với 6 ngọn lửa hồ ly và nhận 2/4/2 ngọn lửa sau khi tung chiêu, tối đa 14. Sau đó tiến vào trạng thái phiêu, di chuyển nhanh hơn và cường hóa các lần tung chiêu tiếp theo. Kích Hoạt: Phóng tất cả lửa hồ ly vào mục tiêu, mỗi ngọn lửa gây 27/40/400 sát thương phép. Nếu đang trong trạng thái phiêu, thay vào đó phóng một trái tim vào mục tiêu gây 235/350/2000 sát thương phép và chia đều lửa hồ ly cho tất cả kẻ địch trong phạm vi 2 ô xung quanh mục tiêu."
       },
       "plannerCode": "3e9",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_19_Ahri.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_19_Ahri.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_19_Ahri_Splash.png"
     },
     {
       "apiName": "DA_Alistar19",
@@ -1441,7 +1491,8 @@
         "desc": "Hồi 285/320/2000 Máu, tăng lên tới 1 dựa trên Máu đã mất. Sau đó đập mạnh mục tiêu, hất tung những kẻ địch trong phạm vi 3 ô xung quanh mục tiêu trong 1.5/1.8/8 giây và gây 100/150/2500 sát thương phép lên tất cả kẻ địch trúng đòn."
       },
       "plannerCode": "3ed",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Alistar19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Alistar19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Alistar19_Splash.png"
     },
     {
       "apiName": "DA_Alune19",
@@ -1470,7 +1521,8 @@
         "desc": "Gọi một ánh đèn rọi xuống mục tiêu, gây 315/475/2250 sát thương phép. Tất cả kẻ địch trong phạm vi 2 ô xung quanh chúng chịu 340/510/2750 sát thương phép chia đều. Nếu mục tiêu bị hạ gục, chia đều sát thương vượt trội lên 2 kẻ địch gần nhất. Nâng Cấp Heartsteel: Bắn ra 5 tia năng lượng vào mục tiêu, gây 35/52/7235/52/72 sát thương phép."
       },
       "plannerCode": "3ee",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Alune19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Alune19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Alune19_Splash.png"
     },
     {
       "apiName": "DA_Aurora19",
@@ -1498,7 +1550,8 @@
         "desc": "Dịch chuyển ra xa và gây một vụ nổ trên đường tốt nhất. Vụ nổ gây 320/480/2000 sát thương phép lên 2 kẻ địch có Máu cao nhất, và gây 95/145/1500 sát thương phép lên những kẻ còn lại. Sau đó, dịch chuyển về lại."
       },
       "plannerCode": "3f3",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Aurora19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Aurora19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Aurora19_Splash.png"
     },
     {
       "apiName": "DA_Garen19",
@@ -1526,7 +1579,8 @@
         "desc": "Hồi 531/591/1656 Máu, sau đó bắn một luồng sóng về phía mục tiêu hiện tại, gây 70/105/1500 sát thương vật lý lên kẻ địch trúng chiêu và Làm Suy Yếu chúng 10% trong 4 giây. Suy Yếu: Giảm Sát Thương Gây Ra"
       },
       "plannerCode": "401",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Garen19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Garen19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Garen19_Splash.png"
     },
     {
       "apiName": "DA_Graves19",
@@ -1554,7 +1608,8 @@
         "desc": "Trong 2 đòn đánh tiếp theo, nhận 125% Tốc Độ Đánh, lướt tới mục tiêu và thay thế các đòn đánh bằng 5 viên đạn theo hình nón, mỗi viên gây 47/70/360 sát thương vật lý. Khi hạ gục, cường hóa thêm 1 đòn đánh."
       },
       "plannerCode": "449",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Graves19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Graves19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Graves19_Splash.png"
     },
     {
       "apiName": "DA_Jhin19",
@@ -1582,7 +1637,8 @@
         "desc": "Nội Tại: Chuyển hóa 1% Tốc Độ Đánh cộng thêm thành 0,8% Sức Mạnh Công Kích. Các đòn đánh triệu hồi những cây vĩ cầm cùng lúc tấn công, gây 25/38/124 sát thương vật lý và Mê Hoặc mục tiêu trong 4 giây. Mỗi đòn đánh thứ 4 được cường hóa, gây 94/141/848 sát thương vật lý và đặt lại các cây vĩ cầm. Từ chuỗi thứ 4 trở đi, tất cả vĩ cầm sẽ ở lại, Jhin nhận được tầm đánh vô hạn và đòn đánh xuyên thấu, gây sát thương giảm đi 60% với mỗi mục tiêu trúng đòn."
       },
       "plannerCode": "408",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Jhin19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Jhin19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Jhin19_Splash.png"
     },
     {
       "apiName": "DA_Jinx19",
@@ -1610,7 +1666,8 @@
         "desc": "Bắn liên tục ? tên lửa vào những kẻ địch ở gần, mỗi quả gây 51/77/380 sát thương vật lý."
       },
       "plannerCode": "409",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Jinx19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Jinx19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Jinx19_Splash.png"
     },
     {
       "apiName": "DA_Kayle19",
@@ -1638,7 +1695,8 @@
         "desc": "Nội Tại: Đòn đánh gây thêm 45/67/500 sát thương phép. Kích Hoạt: Trong 4 giây, nhận 80% Tốc Độ Đánh, tầm đánh vô hạn và triệu hồi một thanh kiếm với mỗi đòn đánh. Sau đó, trút mưa kiếm xuống mục tiêu, gây 180/270/2000 lên tất cả kẻ địch trong phạm vi 2 ô, cộng thêm 45/68/480 sát thương phép lên mục tiêu với mỗi thanh kiếm."
       },
       "plannerCode": "40d",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kayle19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kayle19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kayle19_Splash.png"
     },
     {
       "apiName": "DA_Leona19",
@@ -1667,7 +1725,8 @@
         "desc": "Nhận 625/775/1500 Lá Chắn trong 4 giây Gọi 7/25/25 tia sáng giáng xuống kẻ địch xung quanh, mỗi tia gây 50/75/1500 sát thương phép và giảm Kháng Phép của mục tiêu đi 4."
       },
       "plannerCode": "412",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Leona19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Leona19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Leona19_Splash.png"
     },
     {
       "apiName": "DA_Locke19",
@@ -1695,7 +1754,8 @@
         "desc": "Nội Tại: Đòn đánh gây thêm 50/75/500 sát thương phép. Mọi sát thương Locke gây lên kẻ địch được tăng thêm 0.2 với mỗi dấu ấn hắn đã đặt lên chúng. Kích Hoạt: Phóng 3 Đinh Hồn vào kẻ địch xa nhất trong phạm vi 4 ô, mỗi chiếc gây 15/22/400 sát thương phép và đánh dấu mọi kẻ địch trúng chiêu. Sau đó, dịch chuyển đến kẻ địch đó và gây 125/185/2500 sát thương phép."
       },
       "plannerCode": "414",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Locke19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Locke19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Locke19_Splash.png"
     },
     {
       "apiName": "DA_Mel19",
@@ -1723,7 +1783,8 @@
         "desc": "Bắn 30/60/60 tia năng lượng chia cho 3 kẻ địch gần nhất, mỗi tia gây 19/29/200 sát thương phép và gây 1 cộng dồn Blues. Với mỗi 3 cộng dồn Blues, kẻ địch chịu thêm 5% sát thương từ Kỹ Năng này."
       },
       "plannerCode": "419",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Mel19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Mel19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Mel19_Splash.png"
     },
     {
       "apiName": "DA_Wukong19",
@@ -1750,7 +1811,8 @@
         "desc": "Hồi 508/608/2108 Máu và phóng ra 6 phân thân theo vòng tròn 2 ô rồi nhanh chóng quay lại. Các phân thân đánh cắp 5 Giáp và Kháng Phép từ những kẻ địch chúng đi qua và gây 30/45/2500 sát thương vật lý. Khi phân thân quay lại, Ngộ Không nhận được chỉ số chống chịu đã đánh cắp."
       },
       "plannerCode": "43b",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Wukong19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Wukong19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Wukong19_Splash.png"
     },
     {
       "apiName": "DA_Shyvana19",
@@ -1778,7 +1840,8 @@
         "desc": "Nội Tại: Ở 70%/95%/70% Máu, biến đổi thành Dạng Rồng. Khi biến hình, nhận 250/450/2000 Máu tối đa, 150%/250%/150% Tốc Độ Đánh, và mỗi đòn đánh thứ 3 gây thêm 100/150/3000 sát thương phép trong phạm vi 1 ô. Kích Hoạt: Nhận ? Lá Chắn trong 4 giây."
       },
       "plannerCode": "429",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Shyvana19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Shyvana19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Shyvana19_Splash.png"
     },
     {
       "apiName": "DA_Thresh19",
@@ -1806,7 +1869,8 @@
         "desc": "Nội Tại: Sau mỗi 6 giây, Mê Hoặc kẻ địch ở xa nhất chưa bị Mê Hoặc trong 12 giây. Kích Hoạt: Hồi 340/475/1500 máu. Sau đó, hút 50/75/1000 Máu tối đa từ tối đa 3 kẻ địch gần đó trong 3 giây. Trong khi hút máu, nhận 15% Chống Chịu. Kẻ địch bị Mê Hoặc sẽ trao hiệu ứng thưởng cho tướng Cổ Điển."
       },
       "plannerCode": "432",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Thresh19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Thresh19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Thresh19_Splash.png"
     },
     {
       "apiName": "DA_Vayne19",
@@ -1834,7 +1898,8 @@
         "desc": "Nội Tại: Khi thi triển hoặc khi trúng đòn, nhào lộn và nhận 0.2 Chống Chịu trong 2 giây. (4 giây hồi chiêu) Kích Hoạt: Nhận sức mạnh hắc ám, cường hóa 3 đòn đánh tiếp theo để gây 175/265/2400 sát thương vật lý + 1.5%/2.5%/20% Máu tối đa của mục tiêu dưới dạng sát thương chuẩn."
       },
       "plannerCode": "437",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Vayne19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Vayne19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Vayne19_Splash.png"
     },
     {
       "apiName": "DA_Xayah19",
@@ -1862,7 +1927,8 @@
         "desc": "Triệu hồi 30/60/60 lông vũ tấn công mục tiêu, mỗi chiếc gây 26/40/166 sát thương vật lý và giảm 1 Giáp."
       },
       "plannerCode": "43c",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Xayah19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Xayah19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Xayah19_Splash.png"
     },
     {
       "apiName": "DA_Yasuo19",
@@ -1890,7 +1956,8 @@
         "desc": "Lướt tới và đâm kiếm về phía trước, gây 180/270/1400 sát thương vật lý lên kẻ địch theo đường thẳng. Mỗi lần tung chiêu thứ 3, hất tung mục tiêu và gây 400/600/2500 sát thương vật lý. Sau đó, quật mục tiêu xuống gây 210/315/2200 sát thương vật lý lên những kẻ địch trong phạm vi 1/2/1 Ô."
       },
       "plannerCode": "43d",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Yasuo19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Yasuo19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Yasuo19_Splash.png"
     },
     {
       "apiName": "DA_Yone19",
@@ -1918,7 +1985,8 @@
         "desc": "Nội Tại: Kỹ năng này tỉ lệ với Sức Mạnh Công Kích hoặc Sức Mạnh Phép Thuật, tùy vào chỉ số nào cao hơn. Đòn đánh gây 58/87/130.5 sát thương vật lý. Kích Hoạt: Chém liên hoàn vào mục tiêu và tối đa 2 kẻ địch ở gần 10/30/30 lần, mỗi lần gây 42/63/350 sát thương vật lý. Sau loạt tấn công, tung ra một nhát chém cực mạnh gây 235/350/1500 sát thương vật lý lên mục tiêu. Nâng Cấp Heartsteel: Chiêu thức chém thêm 2 lần và bỏ qua 0.30.3 Giáp."
       },
       "plannerCode": "43e",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Yone19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Yone19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Yone19_Splash.png"
     },
     {
       "apiName": "DA_Yorick19",
@@ -1946,7 +2014,8 @@
         "desc": "Chơi một bản solo hoành tráng, hồi 579/669/1604 Máu và tạo ra một khu vực 2 ô gây 25/40/1250 sát thương phép mỗi giây cho các kẻ địch. Nốt nhạc cuối cùng gây 100/150/2400 sát thương lên những kẻ địch bên trong và Làm Chậm chúng đi 20% trong 4 giây. Làm Chậm: Giảm Tốc Độ Đánh"
       },
       "plannerCode": "43f",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Yorick19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Yorick19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Yorick19_Splash.png"
     },
     {
       "apiName": "DA_Yuumi19",
@@ -1974,7 +2043,8 @@
         "desc": "Ném ra một chiếc đĩa xoay gây 200/300/1500 sát thương phép và chồng lên đầu mục tiêu, giảm Kháng Phép của kẻ đó đi 1 mỗi giây. Khi mục tiêu có 5 chiếc đĩa, chồng đĩa sẽ đổ sụp, gây 0.5 tổng sát thương của chồng đĩa trên mục tiêu và 0.5 sát thương chia đều cho 4 kẻ địch lân cận. Nếu một kẻ địch bị hạ gục khi đang có đĩa, đĩa sẽ bay sang kẻ địch khác."
       },
       "plannerCode": "441",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Yuumi19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Yuumi19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Yuumi19_Splash.png"
     },
     {
       "apiName": "DA_Zac19",
@@ -2002,7 +2072,8 @@
         "desc": "Vận sức trong 2/1/2 giây, nhận 15%/50%/50% Chống Chịu và hồi lại 631/681/1656 Máu. Sau đó nhảy và giáng xuống mục tiêu, gây 250/375/3500 sát thương phép lên kẻ địch liền kề và hất tung chúng trong thoáng chốc."
       },
       "plannerCode": "442",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Zac19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Zac19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Zac19_Splash.png"
     },
     {
       "apiName": "DA_AkaliKDA19",
@@ -2029,7 +2100,8 @@
         "desc": "Trượt ván xuyên qua đường thẳng dài nhất gồm những kẻ địch chưa bị sơn, gây 80/120/5999 sát thương vật lý lên những kẻ địch trúng chiêu và xịt sơn lên chúng cũng như bất kỳ ô nào trên đường đi. Những kẻ địch bị dính sơn hoặc đứng trên các ô bị xịt sơn sẽ chịu Tổn Thương 8%. Sau mỗi lần tung chiêu thứ 3, châm ngòi vệt sơn, gây 260/390/19496.8 sát thương vật lý lên tất cả kẻ địch bị dính sơn hoặc đang đứng trên 1 ô bị xịt sơn. Tổn Thương: Tăng Sát Thương Gánh Chịu"
       },
       "plannerCode": "3ec",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_AkaliKDA19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_AkaliKDA19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_AkaliKDA19_Splash.png"
     },
     {
       "apiName": "DA_Akali_TrueDamage19",
@@ -2057,7 +2129,8 @@
         "desc": "Nội Tại Mặt B: Sau mỗi 4 lần tham gia hạ gục, nhận 1/10/10 Máu Người Chơi. (?/4) Kích Hoạt: Chém liên tục xuyên qua mục tiêu hiện tại, gây 550/835/9999 sát thương phép, tăng thêm 150% lên tướng Đỡ Đòn. Trong lúc thi triển, nhận 30% Chống Chịu và không thể bị đòn đánh nhắm tới. Sau đó, dịch chuyển tức thời qua mục tiêu và ném một quả bom gây 560/875/9999 sát thương phép chia đều cho tất cả kẻ địch trong phạm vi 2/8/8 ô."
       },
       "plannerCode": "3ea",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Akali_TrueDamage19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Akali_TrueDamage19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Akali_TrueDamage19_Splash.png"
     },
     {
       "apiName": "DA_Aphelios19",
@@ -2084,7 +2157,8 @@
         "desc": "Nội Tại: Nhận một Thăng Hoa Luân sau mỗi 4 đòn đánh, tối đa 15. Đòn đánh gây 9/14/200 sát thương vật lý cộng thêm với mỗi Thăng Hoa Luân được trang bị. Sau khi thu thập đủ 15, nhận 30%/500%/1000% Sức Mạnh Công Kích và tầm đánh vô hạn. Kích Hoạt: Bắn tia sét vào 3 kẻ địch gần nhất gây 375/565/8300 sát thương vật lý, sau đó tách ra thành 16 tia sét gây 56.3/84.8/8300 sát thương vật lý lên những kẻ địch mà chúng bay qua. Nhận 0.8 Tốc Độ Đánh trong 4 giây. Nâng Cấp Heartsteel: Bắt đầu giao tranh với 5 Thăng Hoa Luân được trang bị."
       },
       "plannerCode": "3f1",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Aphelios19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Aphelios19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Aphelios19_Splash.png"
     },
     {
       "apiName": "DA_DrMundo19",
@@ -2112,7 +2186,8 @@
         "desc": "Nội Tại: Khi Dr. Mundo có 3000 Máu tối đa trở lên, hắn sẽ trở nên Máu Chiến, nhận 125%/400%/400% Máu tối đa và làm cho các đòn đánh gây thêm 89/114/2300 sát thương phép. Kích Hoạt: Hồi phục 606/706/4300 Máu trong 5/3.5/3.5 giây và gây 25/29/102 sát thương phép mỗi giây cho mọi kẻ địch trong phạm vi 2/5/5 ô."
       },
       "plannerCode": "3fb",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_DrMundo19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_DrMundo19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_DrMundo19_Splash.png"
     },
     {
       "apiName": "DA_Gwen19",
@@ -2140,7 +2215,8 @@
         "desc": "Nội Tại: Đòn đánh gây thêm 60/90/1000 sát thương phép lên mục tiêu và 22/35/500 sát thương phép lên những kẻ địch khác trong phạm vi hình nón. Lướt tới các mục tiêu mới. Kích Hoạt: Triệu hồi một chiếc kéo khổng lồ trên đấu trường. Sau một khoảng trễ ngắn, chiếc kéo cắt ngang qua mục tiêu, gây 90/135/4000 sát thương phép lên tất cả kẻ địch trúng phải, cộng thêm 870/1375/8000 sát thương chia đều giữa chúng. Nếu đánh trúng 1 kẻ địch trở xuống, hoàn lại 50/200/200 Năng Lượng."
       },
       "plannerCode": "404",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Gwen19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Gwen19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Gwen19_Splash.png"
     },
     {
       "apiName": "DA_Janna19",
@@ -2169,7 +2245,8 @@
         "desc": "Phóng thiên long vào tối đa 3 kẻ địch ở gần, mỗi thiên long gây 155/250/9999 sát thương phép. Sau 4/1/1 lần thi triển, Cuồng Phong Thiên Giới bao phủ đấu trường, gây 1950/3000/9000 sát thương phép lên tất cả kẻ địch trong 45 giây."
       },
       "plannerCode": "406",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Janna19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Janna19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Janna19_Splash.png"
     },
     {
       "apiName": "DA_LeeSin19",
@@ -2196,7 +2273,8 @@
         "desc": "Tung ra combo 2/2/99 đòn tấn công uy lực, bắt đầu bằng Long Kích rồi lần lượt thực hiện các chiêu thức tiếp theo. Các lần thi triển sau sẽ kéo dài combo. Long Kích: Gây 215/340/10560 sát thương vật lý lên mục tiêu. Những kẻ địch khác trong phạm vi 2 ô chịu 40% sát thương từ đòn đánh này. Cuồng Phong Quyền: Gây 290.3/459/14256 sát thương vật lý lên mục tiêu và hất tung chúng trong 1/1/10 giây. Những kẻ địch khác trong phạm vi 1 ô chịu 50% sát thương từ đòn đánh này. Thiên Quyền: Gây 483.8/765/23760 sát thương vật lý lên mục tiêu và đánh dấu chúng. Nếu mục tiêu đã bị đánh dấu, cú đấm sẽ đánh thẳng vào điểm yếu của kẻ đó, gây 400% sát thương chuẩn cộng thêm."
       },
       "plannerCode": "44f",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_LeeSin19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_LeeSin19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_LeeSin19_Splash.png"
     },
     {
       "apiName": "DA_MissFortune19",
@@ -2224,7 +2302,8 @@
         "desc": "Bắn 1 viên bi lăn về phía mục tiêu, gây 165/250/2245 sát thương vật lý. Sau khi trúng 1 kẻ địch, nó tiếp tục nảy cho đến khi gây sát thương lên kẻ địch 12 lần, mỗi lần trúng giảm 30% sát thương. (Sát thương tối thiểu: 20%)"
       },
       "plannerCode": "41a",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_MissFortune19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_MissFortune19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_MissFortune19_Splash.png"
     },
     {
       "apiName": "DA_Mordekaiser19",
@@ -2251,7 +2330,8 @@
         "desc": "Nhận 40% Chống Chịu trong thời gian ngắn. Triệu hồi một móng vuốt gây 100/150/800 sát thương phép trên một đường thẳng cực rộng. 4 kẻ địch gần nhất chịu thêm 25% sát thương và bị kéo về phía Mordekaiser. Trong phần còn lại của giao tranh, nhận 20% Hút Máu Toàn Phần, tăng 1 Tầm Đánh và thay thế đòn đánh bằng cú nện gây 315/500/3000 sát thương phép lên mục tiêu và 70/105/1500 sát thương lên những kẻ địch khác trong phạm vi 2 ô."
       },
       "plannerCode": "44b",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Mordekaiser19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Mordekaiser19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Mordekaiser19_Splash.png"
     },
     {
       "apiName": "DA_Nidalee19",
@@ -2279,7 +2359,8 @@
         "desc": "Tiệc Vồ Mồi: Vồ 4/99/99 lần lên kẻ địch, gây 150/225/4000 sát thương phép, tăng thêm 40%/75%/75% với mỗi cú vồ. Vũ Điệu Đời Thường: Hồi 350/525/2000 Máu. Phóng một ngọn giáo vào mục tiêu, gây 360/540/8000 sát thương phép và rải 3 bông hoa quanh chúng. Hoa gây 80/120/500 sát thương phép lên kẻ địch trong bán kính 1 ô sau một khoảng trễ ngắn. Thi triển Tiệc Vồ Mồi ở Dạng Báo và Vũ Điệu Đời Thường ở Dạng Người."
       },
       "plannerCode": "41d",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Nidalee19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Nidalee19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Nidalee19_Splash.png"
     },
     {
       "apiName": "DA_Nunu19",
@@ -2307,7 +2388,8 @@
         "desc": "Nội Tại: Nhận 10/40/40 Hồi Năng Lượng. Từ từ lăn một quả cầu disco, gây ? sát thương phép lên tất cả kẻ địch nó đi qua. Kích Hoạt: Trong thời gian giao tranh còn lại, di chuyển nhanh hơn, đồng thời tăng kích thước cũng như sát thương của quả cầu disco thêm 30%/200%/200%."
       },
       "plannerCode": "41e",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Nunu19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Nunu19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Nunu19_Splash.png"
     },
     {
       "apiName": "DA_Pyke19",
@@ -2335,7 +2417,8 @@
         "desc": "Nội Tại: Mỗi khi 1 kẻ địch tụt xuống dưới 0.1/0.1/0.9 Máu tối đa, lập tức thi triển lên chúng, rồi lướt về mục tiêu hiện tại. Kích Hoạt: Gây 300/470/8000 sát thương vật lý lên mục tiêu và 90/135/1000 lên tất cả kẻ địch khác theo hình chữ X. Hành quyết mọi kẻ địch dưới 0.1/0.1/0.9 Máu."
       },
       "plannerCode": "420",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Pyke19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Pyke19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Pyke19_Splash.png"
     },
     {
       "apiName": "DA_Rell19",
@@ -2363,7 +2446,8 @@
         "desc": "Pháo Nhịp Điệu: Trong 4 giây, nhận 650/800/2000 Lá Chắn và triệu hồi 3 chiếc loa. Mỗi giây, chúng phát ra một đợt sóng âm, gây 104/156/1950 sát thương phép lên kẻ địch trúng chiêu. Kim Mã Chiến: Lao vào đám đông kẻ địch, gây 124.8/187.2/39000 sát thương phép lên kẻ địch ở trung tâm và 187.2/280.8/39000 sát thương chia ra cho các kẻ địch trong phạm vi 2 ô. Thi triển Pháo Nhịp Điệu khi không cưỡi ngựa và Kim Mã Chiến khi đang cưỡi ngựa."
       },
       "plannerCode": "422",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Rell19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Rell19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Rell19_Splash.png"
     },
     {
       "apiName": "DA_Taliyah19",
@@ -2391,7 +2475,8 @@
         "desc": "Ném 3 tảng đá vào mục tiêu, mỗi tảng gây 200/300/2000 sát thương phép. Mỗi lần tung chiêu thứ 3/1/1, nhanh chóng đổi vị trí và thay vào đó lướt đi theo một đường thẳng. Kẻ địch trúng chiêu chịu sát thương phép bằng 160/240/2000 + 0/0/0.5 Máu tối đa và bị hất tung trong chốc lát."
       },
       "plannerCode": "42f",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Taliyah19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Taliyah19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Taliyah19_Splash.png"
     },
     {
       "apiName": "DA_Teemo19",
@@ -2419,7 +2504,8 @@
         "desc": "Nội Tại: Đòn đánh áp dụng Lây Lan, gây 85/130/1337 sát thương phép trong 15 giây. Kẻ địch bị lây nhiễm sẽ biến thành thây ma khi bị hạ gục, tìm kiếm những kẻ địch chưa bị ảnh hưởng và phát nổ, gây 70/105/800 sát thương lên kẻ địch liền kề và áp dụng Lây Lan. Kích Hoạt: Phóng ra một cây nấm áp dụng Lây Lan lên kẻ địch trong bán kính 3 ô và gây 460/725/13337 sát thương phép, giảm đi 0.2 với mỗi ô cách xa tâm."
       },
       "plannerCode": "431",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Teemo19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Teemo19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Teemo19_Splash.png"
     },
     {
       "apiName": "DA_TwistedFate19",
@@ -2447,7 +2533,8 @@
         "desc": "Nội Tại: Khi bắt đầu giao tranh, rút 1 lá bài cho mỗi tướng trong cửa hàng. Nếu cửa hàng của bạn đã được làm mới trong vòng này, nhận báu vật dựa trên các lá bài đã rút! Đơn hoặc Đôi: 1/100/100 Vàng Bộ Ba: Tướng ngẫu nhiên Tứ Quý: Hộp Bí Ẩn Ngũ Quý: Hộp Bí Ẩn Hoàng Gia! Kích Hoạt: 5 đòn đánh tiếp theo nhận 1 Tốc Độ Đánh và được thay thế bằng các lá bài gây 125/190/2000 sát thương phép lên mục tiêu và 30/45/1000 sát thương phép lên 2 kẻ địch ở gần."
       },
       "plannerCode": "435",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_TwistedFate19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_TwistedFate19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_TwistedFate19_Splash.png"
     },
     {
       "apiName": "DA_Vi19",
@@ -2475,7 +2562,8 @@
         "desc": "Triệu hồi 2 nắm đấm ảo ảnh khổng lồ. Nhận 300/400/2500 Lá Chắn trong 2 giây và ban 125/165/215 Lá Chắn cho 2/10/10 đồng minh ở gần. Nện mục tiêu 5/40/40 lần, mỗi lần gây 130/200/8000 sát thương vật lý lên mục tiêu và 35/55/500 sát thương lên tất cả kẻ địch khác trong phạm vi 2 ô. Nâng Cấp EDM: Nện thêm một lần nữa và hồi máu bằng 0.2 lượng sát thương gây ra bởi kỹ năng này."
       },
       "plannerCode": "438",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Vi19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Vi19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Vi19_Splash.png"
     },
     {
       "apiName": "DA_Vladimir19",
@@ -2503,7 +2591,8 @@
         "desc": "Nội Tại: Nhận 0.3/1/1 Hút Máu Toàn Phần. Những kẻ địch Chịu Hiệu Ứng Bất Lợi sẽ bị Mê Hoặc. Kích Hoạt: Gây 110/165/1500 sát thương phép lên 3 kẻ địch gần nhất và Mê Hoặc chúng trong 3 giây. Mỗi lần tung chiêu thứ 5/1/1, thả 1 chiếc đèn chùm xuống bàn đấu. Chiếc đèn gây 400/640/9999 sát thương phép lên tất cả kẻ địch, giảm đi 0.1 với mỗi ô khoảng cách tính từ tâm điểm. Hiệu Ứng Bất Lợi: Thiêu Đốt, Vết Thương Sâu, Cào Xé, Phân Tách, Phá Năng Lượng, Suy Yếu, Làm Chậm, Tổn Thương"
       },
       "plannerCode": "43a",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Vladimir19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Vladimir19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Vladimir19_Splash.png"
     },
     {
       "apiName": "DA_Zeri19",
@@ -2531,7 +2620,8 @@
         "desc": "Lướt nhanh quanh sân đấu, nhắm 6 tia laser vào mục tiêu hiện tại. Các tia laser bắn liên tiếp, mỗi tia gây 155/235/1500 sát thương vật lý lên kẻ địch trúng phải và bỏ qua 0.4 Giáp của chúng."
       },
       "plannerCode": "443",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Zeri19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Zeri19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Zeri19_Splash.png"
     },
     {
       "apiName": "DA_BaronNashor19",
@@ -2558,7 +2648,8 @@
         "desc": "Triệu hồi một dàn nhạc 8 người và một Sứ Giả Khe Nứt, hất tung tất cả kẻ địch trong 1 giây. Gây 550/825/2475 sát thương vật lý và 650/1000/3000 sát thương phép chia ra cho tất cả kẻ địch. Mỗi lính tấn công 4 lần, mỗi đòn đánh gây 35/55/250 sát thương vật lý."
       },
       "plannerCode": "3f5",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_BaronNashor19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_BaronNashor19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_BaronNashor19_Splash.png"
     },
     {
       "apiName": "DA_Rakan19",
@@ -2586,7 +2677,8 @@
         "desc": "Lướt một nhóm kẻ địch gần đó, sau đó phóng ra 8/8/32 lông vũ chia đều cho các kẻ địch trong phạm vi 1 ô, mỗi chiếc gây 125/210/2400 sát thương phép. Rakan chính đánh trúng kẻ địch trong phạm vi 2 ô và hất tung chúng lên trong giây lát."
       },
       "plannerCode": "448",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Rakan19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Rakan19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Rakan19_Splash.png"
     },
     {
       "apiName": "DA_Smeech19",
@@ -2614,7 +2706,8 @@
         "desc": "Nội Tại: Nhận từ 1/4/4 đến 4/10/10 Nhịp mỗi đòn đánh. Mỗi 4 giây, thi triển. Kích Hoạt: Nhận 250/325/40000 Lá Chắn trong 3/10/10 giây và gây 225/350/6600 sát thương vật lý lên tất cả kẻ địch trong phạm vi 2 ô. Sau đó tấn công mục tiêu hiện tại 4 lần, mỗi lần gây 215/330/2600 sát thương vật lý + 10/15/350 cho mỗi Nhịp. Sau khi tung ra 15 Nhịp, nhận 1 Ấn của một tộc/hệ bạn chưa kích hoạt và tăng số Nhịp cần thiết. (Nhịp đã tung: ?/15)"
       },
       "plannerCode": "42a",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Smeech19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Smeech19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Smeech19_Splash.png"
     },
     {
       "apiName": "DA_Sona19",
@@ -2642,7 +2735,8 @@
         "desc": "Nội Tại: Không thể tấn công, thay vào đó, mỗi 3 giây, nhận ? Năng Lượng, gây 120/180/1000 sát thương phép lên 3/10/10 kẻ địch gần nhất, và 2/5/5 đồng minh nhận 40/65/9999 Lá Chắn trong 3/10/10 giây. Sona đang trong trạng thái Không Thể Cản Phá. Kích Hoạt: Phóng một đợt sóng âm khắp chiến trường, gây 1750/2750/9999999 sát thương phép chia ra cho mọi kẻ địch và Làm Choáng chúng trong 2/30/30 giây. Đồng minh nhận 300/650/99999 Lá Chắn chia ra cho các đồng minh trong 5/10/10 giây."
       },
       "plannerCode": "42c",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Sona19.png"
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Sona19.png",
+      "shopTileIcon": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Sona19_Splash.png"
     }
   ],
   "traits": [
