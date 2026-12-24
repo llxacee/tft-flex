@@ -3,9 +3,9 @@
   "setMutator": "TFTSet19",
   "setName": "Mùa 19: Prismatic Tour",
   "patch": "19.2",
-  "totalGames": 1585,
-  "updatedAt": "2026-12-21T09:54:17.944Z",
-  "fetchedAt": "2026-12-21T09:54:18.002Z",
+  "totalGames": 1970464,
+  "updatedAt": "2026-12-24T18:02:11.860Z",
+  "fetchedAt": "2026-12-24T17:59:23.361Z",
   "units": [
     {
       "apiName": "DA_Rakan19",
@@ -17,12 +17,30 @@
       ],
       "role": "Sát Thủ Phép",
       "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Rakan19.png",
-      "count": 65,
-      "avp": 1.8,
-      "top4Rate": 100,
-      "winRate": 40,
-      "pickRate": 0.51,
+      "count": 84215,
+      "avp": 2.17,
+      "top4Rate": 93.1,
+      "winRate": 41,
+      "pickRate": 0.53,
       "perGame": 0.04,
+      "tier": "S"
+    },
+    {
+      "apiName": "DA_Sona19",
+      "name": "Sona",
+      "cost": 7,
+      "traits": [
+        "Nhà Sản Xuất",
+        "Collab"
+      ],
+      "role": "Chuyên Gia Phép",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Sona19.png",
+      "count": 50341,
+      "avp": 2.78,
+      "top4Rate": 77.8,
+      "winRate": 44.2,
+      "pickRate": 0.32,
+      "perGame": 0.03,
       "tier": "S"
     },
     {
@@ -34,11 +52,11 @@
       ],
       "role": "Đấu Sĩ Vật Lý",
       "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_BaronNashor19.png",
-      "count": 23,
-      "avp": 2.13,
-      "top4Rate": 95.7,
-      "winRate": 39.1,
-      "pickRate": 0.18,
+      "count": 15899,
+      "avp": 2.86,
+      "top4Rate": 79.5,
+      "winRate": 31.8,
+      "pickRate": 0.1,
       "perGame": 0.01,
       "tier": "S"
     },
@@ -52,65 +70,47 @@
       ],
       "role": "DA_Role_AttackSpecialist_Time",
       "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Smeech19.png",
-      "count": 108,
-      "avp": 2.24,
-      "top4Rate": 89.8,
-      "winRate": 47.2,
-      "pickRate": 0.85,
-      "perGame": 0.07,
+      "count": 247614,
+      "avp": 3.05,
+      "top4Rate": 78.8,
+      "winRate": 24.3,
+      "pickRate": 1.57,
+      "perGame": 0.13,
       "tier": "S"
     },
     {
-      "apiName": "DA_Sona19",
-      "name": "Sona",
-      "cost": 7,
-      "traits": [
-        "Nhà Sản Xuất",
-        "Collab"
-      ],
-      "role": "Chuyên Gia Phép",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Sona19.png",
-      "count": 133,
-      "avp": 2.34,
-      "top4Rate": 88,
-      "winRate": 45.1,
-      "pickRate": 1.05,
-      "perGame": 0.08,
-      "tier": "S"
-    },
-    {
-      "apiName": "DA_Aphelios19",
-      "name": "Aphelios",
+      "apiName": "DA_Akali_TrueDamage19",
+      "name": "Akali (True Damage)",
       "cost": 5,
       "traits": [
-        "Heartsteel"
-      ],
-      "role": "Xạ Thủ",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Aphelios19.png",
-      "count": 99,
-      "avp": 2.57,
-      "top4Rate": 89.9,
-      "winRate": 30.3,
-      "pickRate": 0.78,
-      "perGame": 0.06,
-      "tier": "S"
-    },
-    {
-      "apiName": "DA_Nidalee19",
-      "name": "Nidalee",
-      "cost": 5,
-      "traits": [
-        "Mariachi",
-        "Biên Đạo"
+        "True Damage",
+        "Freestyle"
       ],
       "role": "Đấu Sĩ Phép",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Nidalee19.png",
-      "count": 150,
-      "avp": 2.71,
-      "top4Rate": 84.7,
-      "winRate": 32.7,
-      "pickRate": 1.18,
-      "perGame": 0.09,
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Akali_TrueDamage19.png",
+      "count": 53098,
+      "avp": 3.5,
+      "top4Rate": 68.8,
+      "winRate": 23.2,
+      "pickRate": 0.34,
+      "perGame": 0.03,
+      "tier": "S"
+    },
+    {
+      "apiName": "DA_LeeSin19",
+      "name": "Lee Sin",
+      "cost": 5,
+      "traits": [
+        "Cổ Phong"
+      ],
+      "role": "Đấu Sĩ Vật Lý",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_LeeSin19.png",
+      "count": 52950,
+      "avp": 3.64,
+      "top4Rate": 64.6,
+      "winRate": 22.4,
+      "pickRate": 0.34,
+      "perGame": 0.03,
       "tier": "S"
     },
     {
@@ -123,11 +123,65 @@
       ],
       "role": "Đấu Sĩ Vật Lý",
       "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Vi19.png",
-      "count": 170,
-      "avp": 2.75,
-      "top4Rate": 84.1,
-      "winRate": 30,
-      "pickRate": 1.34,
+      "count": 157023,
+      "avp": 3.67,
+      "top4Rate": 65,
+      "winRate": 23.5,
+      "pickRate": 1,
+      "perGame": 0.08,
+      "tier": "S"
+    },
+    {
+      "apiName": "DA_Nidalee19",
+      "name": "Nidalee",
+      "cost": 5,
+      "traits": [
+        "Mariachi",
+        "Biên Đạo"
+      ],
+      "role": "Đấu Sĩ Phép",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Nidalee19.png",
+      "count": 139479,
+      "avp": 3.77,
+      "top4Rate": 63.1,
+      "winRate": 20.7,
+      "pickRate": 0.88,
+      "perGame": 0.07,
+      "tier": "S"
+    },
+    {
+      "apiName": "DA_TwistedFate19",
+      "name": "Twisted Fate",
+      "cost": 5,
+      "traits": [
+        "Tango",
+        "Xạ Thuật Sư"
+      ],
+      "role": "Xạ Thủ Phép",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_TwistedFate19.png",
+      "count": 257904,
+      "avp": 3.79,
+      "top4Rate": 63.5,
+      "winRate": 19,
+      "pickRate": 1.64,
+      "perGame": 0.13,
+      "tier": "S"
+    },
+    {
+      "apiName": "DA_Rell19",
+      "name": "Rell",
+      "cost": 5,
+      "traits": [
+        "R&B",
+        "Phối Nhịp"
+      ],
+      "role": "Đỡ Đòn Phép",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Rell19.png",
+      "count": 221148,
+      "avp": 3.85,
+      "top4Rate": 61.8,
+      "winRate": 19.9,
+      "pickRate": 1.4,
       "perGame": 0.11,
       "tier": "S"
     },
@@ -141,66 +195,12 @@
       ],
       "role": "Chuyên Gia Phép",
       "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Nunu19.png",
-      "count": 202,
-      "avp": 2.79,
-      "top4Rate": 81.2,
-      "winRate": 28.7,
-      "pickRate": 1.59,
-      "perGame": 0.13,
-      "tier": "S"
-    },
-    {
-      "apiName": "DA_TwistedFate19",
-      "name": "Twisted Fate",
-      "cost": 5,
-      "traits": [
-        "Tango",
-        "Xạ Thuật Sư"
-      ],
-      "role": "Xạ Thủ Phép",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_TwistedFate19.png",
-      "count": 244,
-      "avp": 2.8,
-      "top4Rate": 80.3,
-      "winRate": 31.6,
-      "pickRate": 1.92,
-      "perGame": 0.15,
-      "tier": "S"
-    },
-    {
-      "apiName": "DA_Akali_TrueDamage19",
-      "name": "Akali (True Damage)",
-      "cost": 5,
-      "traits": [
-        "True Damage",
-        "Freestyle"
-      ],
-      "role": "Đấu Sĩ Phép",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Akali_TrueDamage19.png",
-      "count": 72,
-      "avp": 2.82,
-      "top4Rate": 86.1,
-      "winRate": 29.2,
-      "pickRate": 0.57,
-      "perGame": 0.05,
-      "tier": "S"
-    },
-    {
-      "apiName": "DA_Zeri19",
-      "name": "Zeri",
-      "cost": 5,
-      "traits": [
-        "Goth",
-        "Tốc Kích"
-      ],
-      "role": "DA_Role_AttackCaster",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Zeri19.png",
-      "count": 142,
-      "avp": 2.85,
-      "top4Rate": 82.4,
-      "winRate": 29.6,
-      "pickRate": 1.12,
-      "perGame": 0.09,
+      "count": 160880,
+      "avp": 3.96,
+      "top4Rate": 59.5,
+      "winRate": 19.5,
+      "pickRate": 1.02,
+      "perGame": 0.08,
       "tier": "S"
     },
     {
@@ -213,12 +213,30 @@
       ],
       "role": "DA_Role_AttackCaster",
       "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_MissFortune19.png",
-      "count": 176,
-      "avp": 2.85,
-      "top4Rate": 83,
-      "winRate": 27.3,
-      "pickRate": 1.39,
-      "perGame": 0.11,
+      "count": 152345,
+      "avp": 4.06,
+      "top4Rate": 57.2,
+      "winRate": 19.4,
+      "pickRate": 0.97,
+      "perGame": 0.08,
+      "tier": "S"
+    },
+    {
+      "apiName": "DA_Zeri19",
+      "name": "Zeri",
+      "cost": 5,
+      "traits": [
+        "Goth",
+        "Tốc Kích"
+      ],
+      "role": "DA_Role_AttackCaster",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Zeri19.png",
+      "count": 92542,
+      "avp": 4.06,
+      "top4Rate": 57.9,
+      "winRate": 18.9,
+      "pickRate": 0.59,
+      "perGame": 0.05,
       "tier": "S"
     },
     {
@@ -231,48 +249,30 @@
       ],
       "role": "Pháp Sư",
       "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Teemo19.png",
-      "count": 81,
-      "avp": 2.86,
-      "top4Rate": 80.2,
-      "winRate": 30.9,
-      "pickRate": 0.64,
-      "perGame": 0.05,
+      "count": 35533,
+      "avp": 4.12,
+      "top4Rate": 54.8,
+      "winRate": 17.7,
+      "pickRate": 0.23,
+      "perGame": 0.02,
       "tier": "S"
     },
     {
-      "apiName": "DA_Rell19",
-      "name": "Rell",
-      "cost": 5,
+      "apiName": "DA_Graves19",
+      "name": "Graves",
+      "cost": 4,
       "traits": [
-        "R&B",
-        "Phối Nhịp"
+        "Beach Pop",
+        "Ngoại Đạo"
       ],
-      "role": "Đỡ Đòn Phép",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Rell19.png",
-      "count": 203,
-      "avp": 2.93,
-      "top4Rate": 79.3,
-      "winRate": 30,
-      "pickRate": 1.6,
-      "perGame": 0.13,
-      "tier": "S"
-    },
-    {
-      "apiName": "DA_Vladimir19",
-      "name": "Vladimir",
-      "cost": 5,
-      "traits": [
-        "Cổ Điển",
-        "Pháp Sư"
-      ],
-      "role": "Đấu Sĩ Phép",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Vladimir19.png",
-      "count": 66,
-      "avp": 2.95,
-      "top4Rate": 83.3,
-      "winRate": 27.3,
-      "pickRate": 0.52,
-      "perGame": 0.04,
+      "role": "Đấu Sĩ Vật Lý",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Graves19.png",
+      "count": 224992,
+      "avp": 4.13,
+      "top4Rate": 58.3,
+      "winRate": 12.4,
+      "pickRate": 1.43,
+      "perGame": 0.11,
       "tier": "S"
     },
     {
@@ -285,47 +285,12 @@
       ],
       "role": "Đỡ Đòn Phép",
       "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_DrMundo19.png",
-      "count": 372,
-      "avp": 2.99,
-      "top4Rate": 78,
-      "winRate": 29.3,
-      "pickRate": 2.93,
-      "perGame": 0.23,
-      "tier": "A"
-    },
-    {
-      "apiName": "DA_LeeSin19",
-      "name": "Lee Sin",
-      "cost": 5,
-      "traits": [
-        "Cổ Phong"
-      ],
-      "role": "Đấu Sĩ Vật Lý",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_LeeSin19.png",
-      "count": 87,
-      "avp": 3,
-      "top4Rate": 83.9,
-      "winRate": 24.1,
-      "pickRate": 0.69,
-      "perGame": 0.05,
-      "tier": "A"
-    },
-    {
-      "apiName": "DA_Yuumi19",
-      "name": "Yuumi",
-      "cost": 4,
-      "traits": [
-        "Illbeats",
-        "Encore"
-      ],
-      "role": "Pháp Sư",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Yuumi19.png",
-      "count": 114,
-      "avp": 3.04,
-      "top4Rate": 77.2,
-      "winRate": 24.6,
-      "pickRate": 0.9,
-      "perGame": 0.07,
+      "count": 289893,
+      "avp": 4.17,
+      "top4Rate": 55.3,
+      "winRate": 18,
+      "pickRate": 1.84,
+      "perGame": 0.15,
       "tier": "A"
     },
     {
@@ -338,47 +303,12 @@
       ],
       "role": "Pháp Sư",
       "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Taliyah19.png",
-      "count": 42,
-      "avp": 3.05,
-      "top4Rate": 85.7,
-      "winRate": 16.7,
-      "pickRate": 0.33,
-      "perGame": 0.03,
-      "tier": "A"
-    },
-    {
-      "apiName": "DA_Gwen19",
-      "name": "Gwen",
-      "cost": 5,
-      "traits": [
-        "Ionic Spark",
-        "Du Dương"
-      ],
-      "role": "Đấu Sĩ Phép",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Gwen19.png",
-      "count": 97,
-      "avp": 3.07,
-      "top4Rate": 80.4,
-      "winRate": 13.4,
-      "pickRate": 0.76,
-      "perGame": 0.06,
-      "tier": "A"
-    },
-    {
-      "apiName": "DA_Mordekaiser19",
-      "name": "Mordekaiser",
-      "cost": 5,
-      "traits": [
-        "Pentakill"
-      ],
-      "role": "Đấu Sĩ Phép",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Mordekaiser19.png",
-      "count": 92,
-      "avp": 3.11,
-      "top4Rate": 78.3,
-      "winRate": 19.6,
-      "pickRate": 0.73,
-      "perGame": 0.06,
+      "count": 35082,
+      "avp": 4.18,
+      "top4Rate": 56.8,
+      "winRate": 12,
+      "pickRate": 0.22,
+      "perGame": 0.02,
       "tier": "A"
     },
     {
@@ -392,67 +322,30 @@
       ],
       "role": "Pháp Sư",
       "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Janna19.png",
-      "count": 102,
-      "avp": 3.15,
-      "top4Rate": 80.4,
-      "winRate": 22.5,
-      "pickRate": 0.8,
-      "perGame": 0.06,
+      "count": 63407,
+      "avp": 4.19,
+      "top4Rate": 54.4,
+      "winRate": 18.9,
+      "pickRate": 0.4,
+      "perGame": 0.03,
       "tier": "A"
     },
     {
-      "apiName": "DA_Graves19",
-      "name": "Graves",
+      "apiName": "DA_Aurora19",
+      "name": "Aurora",
       "cost": 4,
       "traits": [
-        "Beach Pop",
+        "Ionic Spark",
         "Ngoại Đạo"
       ],
-      "role": "Đấu Sĩ Vật Lý",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Graves19.png",
-      "count": 99,
-      "avp": 3.18,
-      "top4Rate": 80.8,
-      "winRate": 19.2,
-      "pickRate": 0.78,
-      "perGame": 0.06,
-      "tier": "A"
-    },
-    {
-      "apiName": "DA_Jhin19",
-      "name": "Jhin",
-      "cost": 4,
-      "traits": [
-        "Cổ Điển",
-        "Encore"
-      ],
-      "role": "DA_Role_AttackSpecialist_Ammo",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Jhin19.png",
-      "count": 80,
-      "avp": 3.19,
-      "top4Rate": 75,
-      "winRate": 26.3,
-      "pickRate": 0.63,
-      "perGame": 0.05,
-      "tier": "A"
-    },
-    {
-      "apiName": "DA_Alune19",
-      "name": "Alune",
-      "cost": 4,
-      "traits": [
-        "Heartsteel",
-        "Quản Lý",
-        "Phi Thường"
-      ],
       "role": "Pháp Sư",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Alune19.png",
-      "count": 197,
-      "avp": 3.19,
-      "top4Rate": 77.7,
-      "winRate": 23.4,
-      "pickRate": 1.55,
-      "perGame": 0.12,
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Aurora19.png",
+      "count": 213355,
+      "avp": 4.2,
+      "top4Rate": 56.4,
+      "winRate": 13.2,
+      "pickRate": 1.35,
+      "perGame": 0.11,
       "tier": "A"
     },
     {
@@ -465,48 +358,48 @@
       ],
       "role": "Đấu Sĩ Vật Lý",
       "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Pyke19.png",
-      "count": 121,
-      "avp": 3.2,
-      "top4Rate": 74.4,
-      "winRate": 22.3,
-      "pickRate": 0.95,
-      "perGame": 0.08,
+      "count": 218279,
+      "avp": 4.2,
+      "top4Rate": 57.1,
+      "winRate": 12.6,
+      "pickRate": 1.38,
+      "perGame": 0.11,
       "tier": "A"
     },
     {
-      "apiName": "DA_Garen19",
-      "name": "Garen",
-      "cost": 4,
+      "apiName": "DA_Vladimir19",
+      "name": "Vladimir",
+      "cost": 5,
       "traits": [
-        "Synthwave",
-        "Biên Đạo"
+        "Cổ Điển",
+        "Pháp Sư"
       ],
-      "role": "Đỡ Đòn Vật Lý",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Garen19.png",
-      "count": 251,
-      "avp": 3.22,
-      "top4Rate": 72.5,
-      "winRate": 25.5,
-      "pickRate": 1.98,
-      "perGame": 0.16,
+      "role": "Đấu Sĩ Phép",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Vladimir19.png",
+      "count": 169938,
+      "avp": 4.23,
+      "top4Rate": 54.4,
+      "winRate": 15.8,
+      "pickRate": 1.08,
+      "perGame": 0.09,
       "tier": "A"
     },
     {
-      "apiName": "DA_Locke19",
-      "name": "Locke",
-      "cost": 4,
+      "apiName": "DA_Gwen19",
+      "name": "Gwen",
+      "cost": 5,
       "traits": [
-        "Rock",
-        "Tốc Kích"
+        "Ionic Spark",
+        "Du Dương"
       ],
-      "role": "Sát Thủ Phép",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Locke19.png",
-      "count": 115,
-      "avp": 3.23,
-      "top4Rate": 73.9,
-      "winRate": 18.3,
-      "pickRate": 0.91,
-      "perGame": 0.07,
+      "role": "Đấu Sĩ Phép",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Gwen19.png",
+      "count": 93422,
+      "avp": 4.24,
+      "top4Rate": 54,
+      "winRate": 13.4,
+      "pickRate": 0.59,
+      "perGame": 0.05,
       "tier": "A"
     },
     {
@@ -519,12 +412,29 @@
       ],
       "role": "Xạ Thủ",
       "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Vayne19.png",
-      "count": 112,
-      "avp": 3.25,
-      "top4Rate": 74.1,
-      "winRate": 19.6,
-      "pickRate": 0.88,
-      "perGame": 0.07,
+      "count": 275436,
+      "avp": 4.25,
+      "top4Rate": 55,
+      "winRate": 13.3,
+      "pickRate": 1.75,
+      "perGame": 0.14,
+      "tier": "A"
+    },
+    {
+      "apiName": "DA_Mordekaiser19",
+      "name": "Mordekaiser",
+      "cost": 5,
+      "traits": [
+        "Pentakill"
+      ],
+      "role": "Đấu Sĩ Phép",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Mordekaiser19.png",
+      "count": 85664,
+      "avp": 4.3,
+      "top4Rate": 52.8,
+      "winRate": 13.6,
+      "pickRate": 0.54,
+      "perGame": 0.04,
       "tier": "A"
     },
     {
@@ -537,12 +447,265 @@
       ],
       "role": "Đỡ Đòn Phép",
       "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Zac19.png",
-      "count": 100,
-      "avp": 3.25,
-      "top4Rate": 77,
-      "winRate": 16,
-      "pickRate": 0.79,
-      "perGame": 0.06,
+      "count": 220798,
+      "avp": 4.3,
+      "top4Rate": 55.4,
+      "winRate": 9.7,
+      "pickRate": 1.4,
+      "perGame": 0.11,
+      "tier": "A"
+    },
+    {
+      "apiName": "DA_Mel19",
+      "name": "Mel",
+      "cost": 4,
+      "traits": [
+        "R&B",
+        "Pháp Sư"
+      ],
+      "role": "Pháp Sư",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Mel19.png",
+      "count": 473174,
+      "avp": 4.31,
+      "top4Rate": 53.7,
+      "winRate": 12.7,
+      "pickRate": 3,
+      "perGame": 0.24,
+      "tier": "A"
+    },
+    {
+      "apiName": "DA_Evelynn19",
+      "name": "Evelynn",
+      "cost": 3,
+      "traits": [
+        "K/DA",
+        "Ngoại Đạo"
+      ],
+      "role": "Đấu Sĩ Phép",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Evelynn19.png",
+      "count": 137897,
+      "avp": 4.32,
+      "top4Rate": 54,
+      "winRate": 13.3,
+      "pickRate": 0.87,
+      "perGame": 0.07,
+      "tier": "A"
+    },
+    {
+      "apiName": "DA_Jhin19",
+      "name": "Jhin",
+      "cost": 4,
+      "traits": [
+        "Cổ Điển",
+        "Encore"
+      ],
+      "role": "DA_Role_AttackSpecialist_Ammo",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Jhin19.png",
+      "count": 147237,
+      "avp": 4.33,
+      "top4Rate": 52.8,
+      "winRate": 14,
+      "pickRate": 0.93,
+      "perGame": 0.07,
+      "tier": "A"
+    },
+    {
+      "apiName": "DA_Yorick19",
+      "name": "Yorick",
+      "cost": 4,
+      "traits": [
+        "Pentakill",
+        "Dũng Sĩ"
+      ],
+      "role": "Đỡ Đòn Phép",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Yorick19.png",
+      "count": 389569,
+      "avp": 4.33,
+      "top4Rate": 54.1,
+      "winRate": 10.7,
+      "pickRate": 2.47,
+      "perGame": 0.2,
+      "tier": "A"
+    },
+    {
+      "apiName": "DA_Draven19",
+      "name": "Draven",
+      "cost": 3,
+      "traits": [
+        "Illbeats",
+        "Xạ Thuật Sư"
+      ],
+      "role": "DA_Role_AttackCaster",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Draven19.png",
+      "count": 190607,
+      "avp": 4.34,
+      "top4Rate": 52.6,
+      "winRate": 14.9,
+      "pickRate": 1.21,
+      "perGame": 0.1,
+      "tier": "A"
+    },
+    {
+      "apiName": "DA_Locke19",
+      "name": "Locke",
+      "cost": 4,
+      "traits": [
+        "Rock",
+        "Tốc Kích"
+      ],
+      "role": "Sát Thủ Phép",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Locke19.png",
+      "count": 202928,
+      "avp": 4.35,
+      "top4Rate": 54.1,
+      "winRate": 10,
+      "pickRate": 1.29,
+      "perGame": 0.1,
+      "tier": "A"
+    },
+    {
+      "apiName": "DA_Yuumi19",
+      "name": "Yuumi",
+      "cost": 4,
+      "traits": [
+        "Illbeats",
+        "Encore"
+      ],
+      "role": "Pháp Sư",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Yuumi19.png",
+      "count": 297045,
+      "avp": 4.36,
+      "top4Rate": 52.5,
+      "winRate": 13.5,
+      "pickRate": 1.88,
+      "perGame": 0.15,
+      "tier": "A"
+    },
+    {
+      "apiName": "DA_Tibbers19",
+      "name": "Tibbers",
+      "cost": 3,
+      "traits": [
+        "Ionic Spark",
+        "Vệ Sĩ"
+      ],
+      "role": "Đỡ Đòn Vật Lý",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Tibbers19.png",
+      "count": 83625,
+      "avp": 4.36,
+      "top4Rate": 51.9,
+      "winRate": 12.9,
+      "pickRate": 0.53,
+      "perGame": 0.04,
+      "tier": "A"
+    },
+    {
+      "apiName": "DA_Kayle19",
+      "name": "Kayle",
+      "cost": 4,
+      "traits": [
+        "Pentakill",
+        "Tốc Kích"
+      ],
+      "role": "Xạ Thủ Phép",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kayle19.png",
+      "count": 156797,
+      "avp": 4.36,
+      "top4Rate": 53.5,
+      "winRate": 10.2,
+      "pickRate": 0.99,
+      "perGame": 0.08,
+      "tier": "A"
+    },
+    {
+      "apiName": "DA_Olaf19",
+      "name": "Olaf",
+      "cost": 1,
+      "traits": [
+        "Pentakill",
+        "Rock",
+        "Dũng Sĩ"
+      ],
+      "role": "DA_Role_AttackTank_Manaless",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Olaf19.png",
+      "count": 460692,
+      "avp": 4.37,
+      "top4Rate": 53,
+      "winRate": 11.7,
+      "pickRate": 2.92,
+      "perGame": 0.23,
+      "tier": "A"
+    },
+    {
+      "apiName": "DA_Thresh19",
+      "name": "Thresh",
+      "cost": 4,
+      "traits": [
+        "Cổ Điển",
+        "Hát Chính"
+      ],
+      "role": "Đỡ Đòn Phép",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Thresh19.png",
+      "count": 165461,
+      "avp": 4.39,
+      "top4Rate": 51.8,
+      "winRate": 13.8,
+      "pickRate": 1.05,
+      "perGame": 0.08,
+      "tier": "A"
+    },
+    {
+      "apiName": "DA_Qiyana19",
+      "name": "Qiyana",
+      "cost": 2,
+      "traits": [
+        "True Damage",
+        "Ngoại Đạo"
+      ],
+      "role": "Đấu Sĩ Vật Lý",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Qiyana19.png",
+      "count": 138156,
+      "avp": 4.39,
+      "top4Rate": 52.7,
+      "winRate": 13,
+      "pickRate": 0.88,
+      "perGame": 0.07,
+      "tier": "A"
+    },
+    {
+      "apiName": "DA_Nasus19",
+      "name": "Nasus",
+      "cost": 2,
+      "traits": [
+        "Cổ Điển",
+        "Vệ Sĩ"
+      ],
+      "role": "Đỡ Đòn Phép",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Nasus19.png",
+      "count": 275294,
+      "avp": 4.4,
+      "top4Rate": 51.6,
+      "winRate": 15.2,
+      "pickRate": 1.75,
+      "perGame": 0.14,
+      "tier": "A"
+    },
+    {
+      "apiName": "DA_Kaisa19",
+      "name": "Kai'Sa",
+      "cost": 3,
+      "traits": [
+        "K/DA",
+        "Xạ Thuật Sư"
+      ],
+      "role": "Xạ Thủ",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kaisa19.png",
+      "count": 164230,
+      "avp": 4.42,
+      "top4Rate": 50.7,
+      "winRate": 15.1,
+      "pickRate": 1.04,
+      "perGame": 0.08,
       "tier": "A"
     },
     {
@@ -556,85 +719,13 @@
       ],
       "role": "Đỡ Đòn Phép",
       "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Leona19.png",
-      "count": 501,
-      "avp": 3.26,
-      "top4Rate": 74.5,
-      "winRate": 23.6,
-      "pickRate": 3.95,
-      "perGame": 0.32,
-      "tier": "A"
-    },
-    {
-      "apiName": "DA_Mel19",
-      "name": "Mel",
-      "cost": 4,
-      "traits": [
-        "R&B",
-        "Pháp Sư"
-      ],
-      "role": "Pháp Sư",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Mel19.png",
-      "count": 202,
-      "avp": 3.28,
-      "top4Rate": 72.8,
-      "winRate": 25.2,
-      "pickRate": 1.59,
-      "perGame": 0.13,
-      "tier": "A"
-    },
-    {
-      "apiName": "DA_Syndra19",
-      "name": "Syndra",
-      "cost": 3,
-      "traits": [
-        "Beach Pop",
-        "Biên Đạo"
-      ],
-      "role": "Pháp Sư",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Syndra19.png",
-      "count": 75,
-      "avp": 3.28,
-      "top4Rate": 74.7,
-      "winRate": 24,
-      "pickRate": 0.59,
-      "perGame": 0.05,
-      "tier": "A"
-    },
-    {
-      "apiName": "DA_Yone19",
-      "name": "Yone",
-      "cost": 4,
-      "traits": [
-        "Heartsteel",
-        "Đồ Tể"
-      ],
-      "role": "Đấu Sĩ Vật Lý",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Yone19.png",
-      "count": 155,
-      "avp": 3.28,
-      "top4Rate": 74.8,
-      "winRate": 21.9,
-      "pickRate": 1.22,
-      "perGame": 0.1,
-      "tier": "A"
-    },
-    {
-      "apiName": "DA_Yorick19",
-      "name": "Yorick",
-      "cost": 4,
-      "traits": [
-        "Pentakill",
-        "Dũng Sĩ"
-      ],
-      "role": "Đỡ Đòn Phép",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Yorick19.png",
-      "count": 216,
-      "avp": 3.36,
-      "top4Rate": 73.1,
-      "winRate": 19.4,
-      "pickRate": 1.7,
-      "perGame": 0.14,
-      "tier": "A"
+      "count": 659649,
+      "avp": 4.43,
+      "top4Rate": 50.6,
+      "winRate": 14.7,
+      "pickRate": 4.18,
+      "perGame": 0.33,
+      "tier": "B"
     },
     {
       "apiName": "DA_AkaliKDA19",
@@ -645,101 +736,66 @@
       ],
       "role": "Sát Thủ Vật Lý",
       "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_AkaliKDA19.png",
-      "count": 52,
-      "avp": 3.38,
-      "top4Rate": 73.1,
-      "winRate": 11.5,
-      "pickRate": 0.41,
-      "perGame": 0.03,
-      "tier": "A"
-    },
-    {
-      "apiName": "DA_Kayle19",
-      "name": "Kayle",
-      "cost": 4,
-      "traits": [
-        "Pentakill",
-        "Tốc Kích"
-      ],
-      "role": "Xạ Thủ Phép",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kayle19.png",
-      "count": 131,
-      "avp": 3.39,
-      "top4Rate": 73.3,
-      "winRate": 17.6,
-      "pickRate": 1.03,
-      "perGame": 0.08,
-      "tier": "A"
-    },
-    {
-      "apiName": "DA_Seraphine19_Indie",
-      "name": "Seraphine",
-      "cost": 2,
-      "traits": [
-        "Indie"
-      ],
-      "role": "Pháp Sư",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Seraphine19_Indie.png",
-      "count": 200,
-      "avp": 3.4,
-      "top4Rate": 72,
-      "winRate": 22.5,
-      "pickRate": 1.58,
-      "perGame": 0.13,
-      "tier": "A"
-    },
-    {
-      "apiName": "DA_19_Ahri",
-      "name": "Ahri",
-      "cost": 4,
-      "traits": [
-        "K/DA",
-        "Biên Đạo"
-      ],
-      "role": "Pháp Sư",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_19_Ahri.png",
-      "count": 159,
-      "avp": 3.47,
-      "top4Rate": 69.8,
-      "winRate": 19.5,
-      "pickRate": 1.25,
-      "perGame": 0.1,
-      "tier": "A"
-    },
-    {
-      "apiName": "DA_Aurora19",
-      "name": "Aurora",
-      "cost": 4,
-      "traits": [
-        "Ionic Spark",
-        "Ngoại Đạo"
-      ],
-      "role": "Pháp Sư",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Aurora19.png",
-      "count": 107,
-      "avp": 3.48,
-      "top4Rate": 76.6,
-      "winRate": 11.2,
-      "pickRate": 0.84,
-      "perGame": 0.07,
+      "count": 13960,
+      "avp": 4.44,
+      "top4Rate": 50.9,
+      "winRate": 14.5,
+      "pickRate": 0.09,
+      "perGame": 0.01,
       "tier": "B"
     },
     {
-      "apiName": "DA_Thresh19",
-      "name": "Thresh",
+      "apiName": "DA_Kennen19",
+      "name": "Kennen",
+      "cost": 1,
+      "traits": [
+        "True Damage",
+        "Vệ Sĩ"
+      ],
+      "role": "DA_Role_MagicTank_Manaless",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kennen19.png",
+      "count": 260097,
+      "avp": 4.44,
+      "top4Rate": 51.3,
+      "winRate": 14.4,
+      "pickRate": 1.65,
+      "perGame": 0.13,
+      "tier": "B"
+    },
+    {
+      "apiName": "DA_Garen19",
+      "name": "Garen",
       "cost": 4,
       "traits": [
-        "Cổ Điển",
-        "Hát Chính"
+        "Synthwave",
+        "Biên Đạo"
+      ],
+      "role": "Đỡ Đòn Vật Lý",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Garen19.png",
+      "count": 367706,
+      "avp": 4.44,
+      "top4Rate": 50.5,
+      "winRate": 14.2,
+      "pickRate": 2.33,
+      "perGame": 0.19,
+      "tier": "B"
+    },
+    {
+      "apiName": "DA_Braum19",
+      "name": "Braum",
+      "cost": 3,
+      "traits": [
+        "Illbeats",
+        "Dũng Sĩ"
       ],
       "role": "Đỡ Đòn Phép",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Thresh19.png",
-      "count": 72,
-      "avp": 3.49,
-      "top4Rate": 66.7,
-      "winRate": 23.6,
-      "pickRate": 0.57,
-      "perGame": 0.05,
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Braum19.png",
+      "count": 338949,
+      "avp": 4.44,
+      "top4Rate": 51,
+      "winRate": 12.7,
+      "pickRate": 2.15,
+      "perGame": 0.17,
       "tier": "B"
     },
     {
@@ -752,118 +808,83 @@
       ],
       "role": "Đỡ Đòn Vật Lý",
       "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_KSante19.png",
-      "count": 404,
-      "avp": 3.49,
-      "top4Rate": 70.5,
-      "winRate": 23,
-      "pickRate": 3.19,
-      "perGame": 0.25,
+      "count": 777357,
+      "avp": 4.45,
+      "top4Rate": 50.6,
+      "winRate": 14,
+      "pickRate": 4.93,
+      "perGame": 0.39,
       "tier": "B"
     },
     {
-      "apiName": "DA_Wukong19",
-      "name": "Ngộ Không",
-      "cost": 4,
-      "traits": [
-        "Cổ Phong"
-      ],
-      "role": "Đỡ Đòn Vật Lý",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Wukong19.png",
-      "count": 107,
-      "avp": 3.52,
-      "top4Rate": 74.8,
-      "winRate": 17.8,
-      "pickRate": 0.84,
-      "perGame": 0.07,
-      "tier": "B"
-    },
-    {
-      "apiName": "DA_Ashe19",
-      "name": "Ashe",
+      "apiName": "DA_Lulu19",
+      "name": "Lulu",
       "cost": 2,
       "traits": [
-        "Beach Pop",
-        "Tốc Kích"
+        "Hyperpop",
+        "Biên Đạo"
       ],
-      "role": "Xạ Thủ",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Ashe19.png",
-      "count": 59,
-      "avp": 3.53,
-      "top4Rate": 67.8,
-      "winRate": 16.9,
-      "pickRate": 0.47,
-      "perGame": 0.04,
-      "tier": "B"
-    },
-    {
-      "apiName": "DA_Tibbers19",
-      "name": "Tibbers",
-      "cost": 3,
-      "traits": [
-        "Ionic Spark",
-        "Vệ Sĩ"
-      ],
-      "role": "Đỡ Đòn Vật Lý",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Tibbers19.png",
-      "count": 78,
-      "avp": 3.54,
-      "top4Rate": 71.8,
-      "winRate": 12.8,
-      "pickRate": 0.62,
+      "role": "Pháp Sư",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Lulu19.png",
+      "count": 91776,
+      "avp": 4.45,
+      "top4Rate": 51.5,
+      "winRate": 11.1,
+      "pickRate": 0.58,
       "perGame": 0.05,
       "tier": "B"
     },
     {
-      "apiName": "DA_Jinx19",
-      "name": "Jinx",
+      "apiName": "DA_Gnar19",
+      "name": "Gnar",
+      "cost": 1,
+      "traits": [
+        "Pentakill",
+        "Xạ Thuật Sư"
+      ],
+      "role": "DA_Role_HybridSpecialist_Ammo",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Gnar19.png",
+      "count": 169222,
+      "avp": 4.45,
+      "top4Rate": 52.5,
+      "winRate": 10.1,
+      "pickRate": 1.07,
+      "perGame": 0.09,
+      "tier": "B"
+    },
+    {
+      "apiName": "DA_Shyvana19",
+      "name": "Shyvana",
       "cost": 4,
       "traits": [
         "Ionic Spark",
-        "Hitmaker"
-      ],
-      "role": "Xạ Thủ",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Jinx19.png",
-      "count": 132,
-      "avp": 3.55,
-      "top4Rate": 69.7,
-      "winRate": 13.6,
-      "pickRate": 1.04,
-      "perGame": 0.08,
-      "tier": "B"
-    },
-    {
-      "apiName": "DA_Amumu19",
-      "name": "Amumu",
-      "cost": 3,
-      "traits": [
-        "Emo"
+        "Hát Chính"
       ],
       "role": "Đỡ Đòn Phép",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Amumu19.png",
-      "count": 67,
-      "avp": 3.57,
-      "top4Rate": 67.2,
-      "winRate": 26.9,
-      "pickRate": 0.53,
-      "perGame": 0.04,
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Shyvana19.png",
+      "count": 227093,
+      "avp": 4.46,
+      "top4Rate": 50.4,
+      "winRate": 11.2,
+      "pickRate": 1.44,
+      "perGame": 0.12,
       "tier": "B"
     },
     {
-      "apiName": "DA_Draven19",
-      "name": "Draven",
-      "cost": 3,
+      "apiName": "DA_Seraphine19_Indie",
+      "name": "Seraphine",
+      "cost": 2,
       "traits": [
-        "Illbeats",
-        "Xạ Thuật Sư"
+        "Indie"
       ],
-      "role": "DA_Role_AttackCaster",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Draven19.png",
-      "count": 110,
-      "avp": 3.57,
-      "top4Rate": 65.5,
-      "winRate": 25.5,
-      "pickRate": 0.87,
-      "perGame": 0.07,
+      "role": "Pháp Sư",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Seraphine19_Indie.png",
+      "count": 180109,
+      "avp": 4.47,
+      "top4Rate": 50.4,
+      "winRate": 16.3,
+      "pickRate": 1.14,
+      "perGame": 0.09,
       "tier": "B"
     },
     {
@@ -877,121 +898,49 @@
       ],
       "role": "Đỡ Đòn Phép",
       "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Ekko19.png",
-      "count": 239,
-      "avp": 3.57,
-      "top4Rate": 71.5,
-      "winRate": 18,
-      "pickRate": 1.88,
-      "perGame": 0.15,
-      "tier": "B"
-    },
-    {
-      "apiName": "DA_Jax19",
-      "name": "Jax",
-      "cost": 2,
-      "traits": [
-        "EDM",
-        "Vệ Sĩ",
-        "Tốc Kích"
-      ],
-      "role": "Đấu Sĩ Phép",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Jax19.png",
-      "count": 202,
-      "avp": 3.59,
-      "top4Rate": 69.3,
-      "winRate": 20.3,
-      "pickRate": 1.59,
+      "count": 251974,
+      "avp": 4.47,
+      "top4Rate": 50.8,
+      "winRate": 13.2,
+      "pickRate": 1.6,
       "perGame": 0.13,
       "tier": "B"
     },
     {
-      "apiName": "DA_Yasuo19",
-      "name": "Yasuo",
-      "cost": 4,
-      "traits": [
-        "True Damage",
-        "Đồ Tể"
-      ],
-      "role": "Đấu Sĩ Vật Lý",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Yasuo19.png",
-      "count": 111,
-      "avp": 3.59,
-      "top4Rate": 70.3,
-      "winRate": 17.1,
-      "pickRate": 0.88,
-      "perGame": 0.07,
-      "tier": "B"
-    },
-    {
-      "apiName": "DA_Alistar19",
-      "name": "Alistar",
-      "cost": 4,
-      "traits": [
-        "Đồng Quê"
-      ],
-      "role": "Đỡ Đòn Phép",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Alistar19.png",
-      "count": 41,
-      "avp": 3.59,
-      "top4Rate": 65.9,
-      "winRate": 14.6,
-      "pickRate": 0.32,
-      "perGame": 0.03,
-      "tier": "B"
-    },
-    {
-      "apiName": "DA_Shyvana19",
-      "name": "Shyvana",
-      "cost": 4,
-      "traits": [
-        "Ionic Spark",
-        "Hát Chính"
-      ],
-      "role": "Đỡ Đòn Phép",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Shyvana19.png",
-      "count": 192,
-      "avp": 3.6,
-      "top4Rate": 70.3,
-      "winRate": 12.5,
-      "pickRate": 1.51,
-      "perGame": 0.12,
-      "tier": "B"
-    },
-    {
-      "apiName": "DA_Olaf19",
-      "name": "Olaf",
-      "cost": 1,
-      "traits": [
-        "Pentakill",
-        "Rock",
-        "Dũng Sĩ"
-      ],
-      "role": "DA_Role_AttackTank_Manaless",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Olaf19.png",
-      "count": 273,
-      "avp": 3.61,
-      "top4Rate": 68.5,
-      "winRate": 19,
-      "pickRate": 2.15,
-      "perGame": 0.17,
-      "tier": "B"
-    },
-    {
-      "apiName": "DA_Lulu19",
-      "name": "Lulu",
+      "apiName": "DA_Lucian19",
+      "name": "Lucian",
       "cost": 2,
       "traits": [
-        "Hyperpop",
-        "Biên Đạo"
+        "Jazz",
+        "Hitmaker",
+        "Encore"
       ],
-      "role": "Pháp Sư",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Lulu19.png",
-      "count": 117,
-      "avp": 3.62,
-      "top4Rate": 65,
-      "winRate": 23.9,
-      "pickRate": 0.92,
-      "perGame": 0.07,
+      "role": "DA_Role_AttackCaster",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Lucian19.png",
+      "count": 423182,
+      "avp": 4.47,
+      "top4Rate": 50.4,
+      "winRate": 12.9,
+      "pickRate": 2.68,
+      "perGame": 0.21,
+      "tier": "B"
+    },
+    {
+      "apiName": "DA_Ashe19",
+      "name": "Ashe",
+      "cost": 2,
+      "traits": [
+        "Beach Pop",
+        "Tốc Kích"
+      ],
+      "role": "Xạ Thủ",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Ashe19.png",
+      "count": 65780,
+      "avp": 4.47,
+      "top4Rate": 52.3,
+      "winRate": 7.2,
+      "pickRate": 0.42,
+      "perGame": 0.03,
       "tier": "B"
     },
     {
@@ -1005,66 +954,227 @@
       ],
       "role": "Đỡ Đòn Phép",
       "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Swain19.png",
-      "count": 289,
-      "avp": 3.64,
-      "top4Rate": 65.1,
-      "winRate": 19,
-      "pickRate": 2.28,
+      "count": 423295,
+      "avp": 4.48,
+      "top4Rate": 50.5,
+      "winRate": 12,
+      "pickRate": 2.69,
+      "perGame": 0.21,
+      "tier": "B"
+    },
+    {
+      "apiName": "DA_Jinx19",
+      "name": "Jinx",
+      "cost": 4,
+      "traits": [
+        "Ionic Spark",
+        "Hitmaker"
+      ],
+      "role": "Xạ Thủ",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Jinx19.png",
+      "count": 199715,
+      "avp": 4.48,
+      "top4Rate": 50.2,
+      "winRate": 11,
+      "pickRate": 1.27,
+      "perGame": 0.1,
+      "tier": "B"
+    },
+    {
+      "apiName": "DA_Syndra19",
+      "name": "Syndra",
+      "cost": 3,
+      "traits": [
+        "Beach Pop",
+        "Biên Đạo"
+      ],
+      "role": "Pháp Sư",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Syndra19.png",
+      "count": 90077,
+      "avp": 4.48,
+      "top4Rate": 51.8,
+      "winRate": 9.2,
+      "pickRate": 0.57,
+      "perGame": 0.05,
+      "tier": "B"
+    },
+    {
+      "apiName": "DA_Galio19",
+      "name": "Galio",
+      "cost": 3,
+      "traits": [
+        "Jazz",
+        "Hát Chính"
+      ],
+      "role": "Đỡ Đòn Phép",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Galio19.png",
+      "count": 666575,
+      "avp": 4.49,
+      "top4Rate": 50.3,
+      "winRate": 12.2,
+      "pickRate": 4.23,
+      "perGame": 0.34,
+      "tier": "B"
+    },
+    {
+      "apiName": "DA_Illaoi19",
+      "name": "Illaoi",
+      "cost": 2,
+      "traits": [
+        "Illbeats",
+        "Hát Chính"
+      ],
+      "role": "Đỡ Đòn Phép",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Illaoi19.png",
+      "count": 357448,
+      "avp": 4.5,
+      "top4Rate": 49.6,
+      "winRate": 14,
+      "pickRate": 2.27,
       "perGame": 0.18,
       "tier": "B"
     },
     {
-      "apiName": "DA_Xayah19",
-      "name": "Xayah",
-      "cost": 4,
+      "apiName": "DA_Amumu19",
+      "name": "Amumu",
+      "cost": 3,
       "traits": [
-        "Cổ Phong",
-        "Hitmaker"
+        "Emo"
       ],
-      "role": "DA_Role_AttackCaster",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Xayah19.png",
-      "count": 138,
-      "avp": 3.69,
-      "top4Rate": 70.3,
-      "winRate": 16.7,
-      "pickRate": 1.09,
-      "perGame": 0.09,
-      "tier": "B"
-    },
-    {
-      "apiName": "DA_Tristana19",
-      "name": "Tristana",
-      "cost": 2,
-      "traits": [
-        "Hyperpop",
-        "Hitmaker"
-      ],
-      "role": "DA_Role_AttackCaster",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Tristana19.png",
-      "count": 103,
-      "avp": 3.7,
-      "top4Rate": 62.1,
-      "winRate": 23.3,
-      "pickRate": 0.81,
+      "role": "Đỡ Đòn Phép",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Amumu19.png",
+      "count": 111349,
+      "avp": 4.5,
+      "top4Rate": 49.7,
+      "winRate": 13.5,
+      "pickRate": 0.71,
       "perGame": 0.06,
       "tier": "B"
     },
     {
-      "apiName": "DA_Braum19",
-      "name": "Braum",
-      "cost": 3,
+      "apiName": "DA_Alistar19",
+      "name": "Alistar",
+      "cost": 4,
       "traits": [
-        "Illbeats",
+        "Đồng Quê"
+      ],
+      "role": "Đỡ Đòn Phép",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Alistar19.png",
+      "count": 76324,
+      "avp": 4.51,
+      "top4Rate": 51.3,
+      "winRate": 10.7,
+      "pickRate": 0.48,
+      "perGame": 0.04,
+      "tier": "B"
+    },
+    {
+      "apiName": "DA_Lillia19",
+      "name": "Lillia",
+      "cost": 1,
+      "traits": [
+        "K/DA",
+        "Vệ Sĩ"
+      ],
+      "role": "Đỡ Đòn Phép",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Lillia19.png",
+      "count": 162973,
+      "avp": 4.52,
+      "top4Rate": 49.4,
+      "winRate": 15.5,
+      "pickRate": 1.03,
+      "perGame": 0.08,
+      "tier": "B"
+    },
+    {
+      "apiName": "DA_19_Ahri",
+      "name": "Ahri",
+      "cost": 4,
+      "traits": [
+        "K/DA",
+        "Biên Đạo"
+      ],
+      "role": "Pháp Sư",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_19_Ahri.png",
+      "count": 248054,
+      "avp": 4.52,
+      "top4Rate": 49.3,
+      "winRate": 13.4,
+      "pickRate": 1.57,
+      "perGame": 0.13,
+      "tier": "B"
+    },
+    {
+      "apiName": "DA_Annie19",
+      "name": "Annie",
+      "cost": 2,
+      "traits": [
+        "Ionic Spark",
+        "Pháp Sư",
         "Dũng Sĩ"
       ],
       "role": "Đỡ Đòn Phép",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Braum19.png",
-      "count": 212,
-      "avp": 3.71,
-      "top4Rate": 66,
-      "winRate": 17.5,
-      "pickRate": 1.67,
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Annie19.png",
+      "count": 247388,
+      "avp": 4.53,
+      "top4Rate": 49.9,
+      "winRate": 9.7,
+      "pickRate": 1.57,
       "perGame": 0.13,
+      "tier": "B"
+    },
+    {
+      "apiName": "DA_Taric19",
+      "name": "Taric",
+      "cost": 1,
+      "traits": [
+        "Beach Pop",
+        "Dũng Sĩ"
+      ],
+      "role": "Đỡ Đòn Phép",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Taric19.png",
+      "count": 210514,
+      "avp": 4.53,
+      "top4Rate": 51.1,
+      "winRate": 8.7,
+      "pickRate": 1.34,
+      "perGame": 0.11,
+      "tier": "B"
+    },
+    {
+      "apiName": "DA_Yasuo19",
+      "name": "Yasuo",
+      "cost": 4,
+      "traits": [
+        "True Damage",
+        "Đồ Tể"
+      ],
+      "role": "Đấu Sĩ Vật Lý",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Yasuo19.png",
+      "count": 83216,
+      "avp": 4.54,
+      "top4Rate": 48.7,
+      "winRate": 13.1,
+      "pickRate": 0.53,
+      "perGame": 0.04,
+      "tier": "B"
+    },
+    {
+      "apiName": "DA_Gragas19",
+      "name": "Gragas",
+      "cost": 2,
+      "traits": [
+        "K/DA",
+        "Dũng Sĩ"
+      ],
+      "role": "Đỡ Đòn Phép",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Gragas19.png",
+      "count": 185639,
+      "avp": 4.54,
+      "top4Rate": 49.7,
+      "winRate": 12.5,
+      "pickRate": 1.18,
+      "perGame": 0.09,
       "tier": "B"
     },
     {
@@ -1078,466 +1188,13 @@
       ],
       "role": "Đấu Sĩ Vật Lý",
       "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Viego19.png",
-      "count": 164,
-      "avp": 3.71,
-      "top4Rate": 67.7,
-      "winRate": 15.2,
-      "pickRate": 1.29,
-      "perGame": 0.1,
-      "tier": "B"
-    },
-    {
-      "apiName": "DA_Kennen19",
-      "name": "Kennen",
-      "cost": 1,
-      "traits": [
-        "True Damage",
-        "Vệ Sĩ"
-      ],
-      "role": "DA_Role_MagicTank_Manaless",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kennen19.png",
-      "count": 194,
-      "avp": 3.74,
-      "top4Rate": 66,
-      "winRate": 21.1,
-      "pickRate": 1.53,
-      "perGame": 0.12,
-      "tier": "B"
-    },
-    {
-      "apiName": "DA_Nasus19",
-      "name": "Nasus",
-      "cost": 2,
-      "traits": [
-        "Cổ Điển",
-        "Vệ Sĩ"
-      ],
-      "role": "Đỡ Đòn Phép",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Nasus19.png",
-      "count": 206,
-      "avp": 3.77,
-      "top4Rate": 65.5,
-      "winRate": 20.4,
-      "pickRate": 1.62,
-      "perGame": 0.13,
-      "tier": "B"
-    },
-    {
-      "apiName": "DA_Evelynn19",
-      "name": "Evelynn",
-      "cost": 3,
-      "traits": [
-        "K/DA",
-        "Ngoại Đạo"
-      ],
-      "role": "Đấu Sĩ Phép",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Evelynn19.png",
-      "count": 112,
-      "avp": 3.8,
-      "top4Rate": 68.8,
-      "winRate": 15.2,
-      "pickRate": 0.88,
-      "perGame": 0.07,
-      "tier": "B"
-    },
-    {
-      "apiName": "DA_Kobuko19",
-      "name": "Kobuko",
-      "cost": 1,
-      "traits": [
-        "Hyperpop",
-        "Hát Chính"
-      ],
-      "role": "Đỡ Đòn Phép",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kobuko19.png",
-      "count": 118,
-      "avp": 3.82,
-      "top4Rate": 61.9,
-      "winRate": 20.3,
-      "pickRate": 0.93,
-      "perGame": 0.07,
-      "tier": "B"
-    },
-    {
-      "apiName": "DA_Galio19",
-      "name": "Galio",
-      "cost": 3,
-      "traits": [
-        "Jazz",
-        "Hát Chính"
-      ],
-      "role": "Đỡ Đòn Phép",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Galio19.png",
-      "count": 298,
-      "avp": 3.85,
-      "top4Rate": 61.7,
-      "winRate": 22.5,
-      "pickRate": 2.35,
-      "perGame": 0.19,
-      "tier": "B"
-    },
-    {
-      "apiName": "DA_Kaisa19",
-      "name": "Kai'Sa",
-      "cost": 3,
-      "traits": [
-        "K/DA",
-        "Xạ Thuật Sư"
-      ],
-      "role": "Xạ Thủ",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kaisa19.png",
-      "count": 116,
-      "avp": 3.85,
-      "top4Rate": 62.9,
-      "winRate": 18.1,
-      "pickRate": 0.91,
-      "perGame": 0.07,
-      "tier": "B"
-    },
-    {
-      "apiName": "DA_Malzahar19",
-      "name": "Malzahar",
-      "cost": 3,
-      "traits": [
-        "Nhạc Sĩ",
-        "Phi Thường"
-      ],
-      "role": "Pháp Sư",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Malzahar19.png",
-      "count": 114,
-      "avp": 3.85,
-      "top4Rate": 66.7,
-      "winRate": 16.7,
-      "pickRate": 0.9,
-      "perGame": 0.07,
-      "tier": "B"
-    },
-    {
-      "apiName": "DA_Taric19",
-      "name": "Taric",
-      "cost": 1,
-      "traits": [
-        "Beach Pop",
-        "Dũng Sĩ"
-      ],
-      "role": "Đỡ Đòn Phép",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Taric19.png",
-      "count": 151,
-      "avp": 3.85,
-      "top4Rate": 65.6,
-      "winRate": 14.6,
-      "pickRate": 1.19,
-      "perGame": 0.1,
-      "tier": "C"
-    },
-    {
-      "apiName": "DA_Lucian19",
-      "name": "Lucian",
-      "cost": 2,
-      "traits": [
-        "Jazz",
-        "Hitmaker",
-        "Encore"
-      ],
-      "role": "DA_Role_AttackCaster",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Lucian19.png",
-      "count": 171,
-      "avp": 3.92,
-      "top4Rate": 63.7,
-      "winRate": 17,
-      "pickRate": 1.35,
-      "perGame": 0.11,
-      "tier": "C"
-    },
-    {
-      "apiName": "DA_Annie19",
-      "name": "Annie",
-      "cost": 2,
-      "traits": [
-        "Ionic Spark",
-        "Pháp Sư",
-        "Dũng Sĩ"
-      ],
-      "role": "Đỡ Đòn Phép",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Annie19.png",
-      "count": 172,
-      "avp": 3.94,
-      "top4Rate": 63.4,
-      "winRate": 11.6,
-      "pickRate": 1.36,
-      "perGame": 0.11,
-      "tier": "C"
-    },
-    {
-      "apiName": "DA_Illaoi19",
-      "name": "Illaoi",
-      "cost": 2,
-      "traits": [
-        "Illbeats",
-        "Hát Chính"
-      ],
-      "role": "Đỡ Đòn Phép",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Illaoi19.png",
-      "count": 216,
-      "avp": 3.95,
-      "top4Rate": 60.2,
-      "winRate": 19,
-      "pickRate": 1.7,
-      "perGame": 0.14,
-      "tier": "C"
-    },
-    {
-      "apiName": "DA_Lillia19",
-      "name": "Lillia",
-      "cost": 1,
-      "traits": [
-        "K/DA",
-        "Vệ Sĩ"
-      ],
-      "role": "Đỡ Đòn Phép",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Lillia19.png",
-      "count": 230,
-      "avp": 3.95,
-      "top4Rate": 62.2,
-      "winRate": 15.7,
-      "pickRate": 1.81,
-      "perGame": 0.15,
-      "tier": "C"
-    },
-    {
-      "apiName": "DA_Gragas19",
-      "name": "Gragas",
-      "cost": 2,
-      "traits": [
-        "K/DA",
-        "Dũng Sĩ"
-      ],
-      "role": "Đỡ Đòn Phép",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Gragas19.png",
-      "count": 169,
-      "avp": 3.99,
-      "top4Rate": 63.3,
-      "winRate": 15.4,
-      "pickRate": 1.33,
-      "perGame": 0.11,
-      "tier": "C"
-    },
-    {
-      "apiName": "DA_Qiyana19",
-      "name": "Qiyana",
-      "cost": 2,
-      "traits": [
-        "True Damage",
-        "Ngoại Đạo"
-      ],
-      "role": "Đấu Sĩ Vật Lý",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Qiyana19.png",
-      "count": 109,
-      "avp": 4,
-      "top4Rate": 63.3,
-      "winRate": 15.6,
-      "pickRate": 0.86,
-      "perGame": 0.07,
-      "tier": "C"
-    },
-    {
-      "apiName": "DA_Neeko19",
-      "name": "Neeko",
-      "cost": 1,
-      "traits": [
-        "K/DA",
-        "Encore",
-        "Phi Thường"
-      ],
-      "role": "Pháp Sư",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Neeko19.png",
-      "count": 134,
-      "avp": 4.02,
-      "top4Rate": 64.2,
-      "winRate": 11.9,
-      "pickRate": 1.06,
+      "count": 155000,
+      "avp": 4.54,
+      "top4Rate": 48.7,
+      "winRate": 12,
+      "pickRate": 0.98,
       "perGame": 0.08,
-      "tier": "C"
-    },
-    {
-      "apiName": "DA_Kayn19",
-      "name": "Kayn",
-      "cost": 1,
-      "traits": [
-        "Heartsteel",
-        "Đồ Tể"
-      ],
-      "role": "Đấu Sĩ Vật Lý",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kayn19.png",
-      "count": 128,
-      "avp": 4.03,
-      "top4Rate": 64.1,
-      "winRate": 14.8,
-      "pickRate": 1.01,
-      "perGame": 0.08,
-      "tier": "C"
-    },
-    {
-      "apiName": "DA_Ezreal19",
-      "name": "Ezreal",
-      "cost": 2,
-      "traits": [
-        "Heartsteel",
-        "Encore"
-      ],
-      "role": "DA_Role_AttackCaster",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Ezreal19.png",
-      "count": 95,
-      "avp": 4.07,
-      "top4Rate": 61.1,
-      "winRate": 16.8,
-      "pickRate": 0.75,
-      "perGame": 0.06,
-      "tier": "C"
-    },
-    {
-      "apiName": "DA_Renekton19",
-      "name": "Renekton",
-      "cost": 2,
-      "traits": [
-        "Beach Pop",
-        "Hát Chính"
-      ],
-      "role": "Đỡ Đòn Vật Lý",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Renekton19.png",
-      "count": 111,
-      "avp": 4.08,
-      "top4Rate": 61.3,
-      "winRate": 15.3,
-      "pickRate": 0.88,
-      "perGame": 0.07,
-      "tier": "C"
-    },
-    {
-      "apiName": "DA_Bard19",
-      "name": "Bard",
-      "cost": 3,
-      "traits": [
-        "Jazz",
-        "Tốc Kích"
-      ],
-      "role": "Xạ Thủ Phép",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Bard19.png",
-      "count": 157,
-      "avp": 4.1,
-      "top4Rate": 57.3,
-      "winRate": 23.6,
-      "pickRate": 1.24,
-      "perGame": 0.1,
-      "tier": "C"
-    },
-    {
-      "apiName": "DA_RenataGlasc19",
-      "name": "Renata Glasc",
-      "cost": 2,
-      "traits": [
-        "Cổ Điển",
-        "Biên Đạo"
-      ],
-      "role": "Pháp Sư",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_RenataGlasc19.png",
-      "count": 88,
-      "avp": 4.1,
-      "top4Rate": 59.1,
-      "winRate": 14.8,
-      "pickRate": 0.69,
-      "perGame": 0.06,
-      "tier": "C"
-    },
-    {
-      "apiName": "DA_Senna19",
-      "name": "Senna",
-      "cost": 3,
-      "traits": [
-        "True Damage",
-        "Hitmaker"
-      ],
-      "role": "DA_Role_AttackCaster",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Senna19.png",
-      "count": 90,
-      "avp": 4.1,
-      "top4Rate": 63.3,
-      "winRate": 11.1,
-      "pickRate": 0.71,
-      "perGame": 0.06,
-      "tier": "C"
-    },
-    {
-      "apiName": "DA_Elise19",
-      "name": "Elise",
-      "cost": 1,
-      "traits": [
-        "Ionic Spark",
-        "Hát Chính"
-      ],
-      "role": "Đỡ Đòn Phép",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Elise19.png",
-      "count": 123,
-      "avp": 4.11,
-      "top4Rate": 60.2,
-      "winRate": 11.4,
-      "pickRate": 0.97,
-      "perGame": 0.08,
-      "tier": "C"
-    },
-    {
-      "apiName": "DA_Camille19",
-      "name": "Camille",
-      "cost": 2,
-      "traits": [
-        "Rock",
-        "Đồ Tể"
-      ],
-      "role": "Đấu Sĩ Vật Lý",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Camille19.png",
-      "count": 61,
-      "avp": 4.13,
-      "top4Rate": 60.7,
-      "winRate": 14.8,
-      "pickRate": 0.48,
-      "perGame": 0.04,
-      "tier": "C"
-    },
-    {
-      "apiName": "DA_Briar19",
-      "name": "Briar",
-      "cost": 3,
-      "traits": [
-        "Ionic Spark",
-        "Đồ Tể"
-      ],
-      "role": "Sát Thủ Vật Lý",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Briar19.png",
-      "count": 93,
-      "avp": 4.14,
-      "top4Rate": 61.3,
-      "winRate": 11.8,
-      "pickRate": 0.73,
-      "perGame": 0.06,
-      "tier": "C"
-    },
-    {
-      "apiName": "DA_Karthus19",
-      "name": "Karthus",
-      "cost": 2,
-      "traits": [
-        "Pentakill",
-        "Pháp Sư"
-      ],
-      "role": "Pháp Sư",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Karthus19.png",
-      "count": 116,
-      "avp": 4.16,
-      "top4Rate": 56.9,
-      "winRate": 11.2,
-      "pickRate": 0.91,
-      "perGame": 0.07,
-      "tier": "D"
+      "tier": "B"
     },
     {
       "apiName": "DA_Ziggs19",
@@ -1550,29 +1207,355 @@
       ],
       "role": "Xạ Thủ Phép",
       "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Ziggs19.png",
-      "count": 161,
-      "avp": 4.17,
-      "top4Rate": 56.5,
-      "winRate": 17.4,
-      "pickRate": 1.27,
-      "perGame": 0.1,
-      "tier": "D"
+      "count": 117114,
+      "avp": 4.54,
+      "top4Rate": 49.9,
+      "winRate": 10.7,
+      "pickRate": 0.74,
+      "perGame": 0.06,
+      "tier": "B"
     },
     {
-      "apiName": "DA_Zoe19",
-      "name": "Zoe",
-      "cost": 1,
+      "apiName": "DA_Wukong19",
+      "name": "Ngộ Không",
+      "cost": 4,
       "traits": [
-        "Beach Pop",
+        "Cổ Phong"
+      ],
+      "role": "Đỡ Đòn Vật Lý",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Wukong19.png",
+      "count": 86187,
+      "avp": 4.55,
+      "top4Rate": 47.7,
+      "winRate": 14.9,
+      "pickRate": 0.55,
+      "perGame": 0.04,
+      "tier": "C"
+    },
+    {
+      "apiName": "DA_Bard19",
+      "name": "Bard",
+      "cost": 3,
+      "traits": [
+        "Jazz",
+        "Tốc Kích"
+      ],
+      "role": "Xạ Thủ Phép",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Bard19.png",
+      "count": 250427,
+      "avp": 4.56,
+      "top4Rate": 49.5,
+      "winRate": 10.2,
+      "pickRate": 1.59,
+      "perGame": 0.13,
+      "tier": "C"
+    },
+    {
+      "apiName": "DA_Aphelios19",
+      "name": "Aphelios",
+      "cost": 5,
+      "traits": [
+        "Heartsteel"
+      ],
+      "role": "Xạ Thủ",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Aphelios19.png",
+      "count": 155660,
+      "avp": 4.57,
+      "top4Rate": 47.9,
+      "winRate": 11.2,
+      "pickRate": 0.99,
+      "perGame": 0.08,
+      "tier": "C"
+    },
+    {
+      "apiName": "DA_Jax19",
+      "name": "Jax",
+      "cost": 2,
+      "traits": [
+        "EDM",
+        "Vệ Sĩ",
+        "Tốc Kích"
+      ],
+      "role": "Đấu Sĩ Phép",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Jax19.png",
+      "count": 197092,
+      "avp": 4.58,
+      "top4Rate": 48,
+      "winRate": 15,
+      "pickRate": 1.25,
+      "perGame": 0.1,
+      "tier": "C"
+    },
+    {
+      "apiName": "DA_Malzahar19",
+      "name": "Malzahar",
+      "cost": 3,
+      "traits": [
+        "Nhạc Sĩ",
+        "Phi Thường"
+      ],
+      "role": "Pháp Sư",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Malzahar19.png",
+      "count": 83846,
+      "avp": 4.59,
+      "top4Rate": 48.1,
+      "winRate": 12.2,
+      "pickRate": 0.53,
+      "perGame": 0.04,
+      "tier": "C"
+    },
+    {
+      "apiName": "DA_Karthus19",
+      "name": "Karthus",
+      "cost": 2,
+      "traits": [
+        "Pentakill",
         "Pháp Sư"
       ],
       "role": "Pháp Sư",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Zoe19.png",
-      "count": 51,
-      "avp": 4.2,
-      "top4Rate": 58.8,
-      "winRate": 7.8,
-      "pickRate": 0.4,
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Karthus19.png",
+      "count": 87042,
+      "avp": 4.61,
+      "top4Rate": 47.6,
+      "winRate": 11.7,
+      "pickRate": 0.55,
+      "perGame": 0.04,
+      "tier": "C"
+    },
+    {
+      "apiName": "DA_Yone19",
+      "name": "Yone",
+      "cost": 4,
+      "traits": [
+        "Heartsteel",
+        "Đồ Tể"
+      ],
+      "role": "Đấu Sĩ Vật Lý",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Yone19.png",
+      "count": 238778,
+      "avp": 4.61,
+      "top4Rate": 47.6,
+      "winRate": 11.3,
+      "pickRate": 1.51,
+      "perGame": 0.12,
+      "tier": "C"
+    },
+    {
+      "apiName": "DA_Tristana19",
+      "name": "Tristana",
+      "cost": 2,
+      "traits": [
+        "Hyperpop",
+        "Hitmaker"
+      ],
+      "role": "DA_Role_AttackCaster",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Tristana19.png",
+      "count": 45971,
+      "avp": 4.65,
+      "top4Rate": 46.3,
+      "winRate": 14.6,
+      "pickRate": 0.29,
+      "perGame": 0.02,
+      "tier": "C"
+    },
+    {
+      "apiName": "DA_Xayah19",
+      "name": "Xayah",
+      "cost": 4,
+      "traits": [
+        "Cổ Phong",
+        "Hitmaker"
+      ],
+      "role": "DA_Role_AttackCaster",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Xayah19.png",
+      "count": 115578,
+      "avp": 4.65,
+      "top4Rate": 46.1,
+      "winRate": 13.5,
+      "pickRate": 0.73,
+      "perGame": 0.06,
+      "tier": "C"
+    },
+    {
+      "apiName": "DA_Alune19",
+      "name": "Alune",
+      "cost": 4,
+      "traits": [
+        "Heartsteel",
+        "Quản Lý",
+        "Phi Thường"
+      ],
+      "role": "Pháp Sư",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Alune19.png",
+      "count": 264191,
+      "avp": 4.65,
+      "top4Rate": 46.6,
+      "winRate": 11.9,
+      "pickRate": 1.68,
+      "perGame": 0.13,
+      "tier": "C"
+    },
+    {
+      "apiName": "DA_Briar19",
+      "name": "Briar",
+      "cost": 3,
+      "traits": [
+        "Ionic Spark",
+        "Đồ Tể"
+      ],
+      "role": "Sát Thủ Vật Lý",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Briar19.png",
+      "count": 41898,
+      "avp": 4.74,
+      "top4Rate": 45.1,
+      "winRate": 10.3,
+      "pickRate": 0.27,
+      "perGame": 0.02,
+      "tier": "C"
+    },
+    {
+      "apiName": "DA_Camille19",
+      "name": "Camille",
+      "cost": 2,
+      "traits": [
+        "Rock",
+        "Đồ Tể"
+      ],
+      "role": "Đấu Sĩ Vật Lý",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Camille19.png",
+      "count": 32561,
+      "avp": 4.74,
+      "top4Rate": 45.7,
+      "winRate": 9,
+      "pickRate": 0.21,
+      "perGame": 0.02,
+      "tier": "C"
+    },
+    {
+      "apiName": "DA_Kobuko19",
+      "name": "Kobuko",
+      "cost": 1,
+      "traits": [
+        "Hyperpop",
+        "Hát Chính"
+      ],
+      "role": "Đỡ Đòn Phép",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kobuko19.png",
+      "count": 45009,
+      "avp": 4.75,
+      "top4Rate": 44.6,
+      "winRate": 14,
+      "pickRate": 0.29,
+      "perGame": 0.02,
+      "tier": "C"
+    },
+    {
+      "apiName": "DA_Kayn19",
+      "name": "Kayn",
+      "cost": 1,
+      "traits": [
+        "Heartsteel",
+        "Đồ Tể"
+      ],
+      "role": "Đấu Sĩ Vật Lý",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Kayn19.png",
+      "count": 147570,
+      "avp": 4.75,
+      "top4Rate": 45.2,
+      "winRate": 9.6,
+      "pickRate": 0.94,
+      "perGame": 0.07,
+      "tier": "C"
+    },
+    {
+      "apiName": "DA_Samira19",
+      "name": "Samira",
+      "cost": 2,
+      "traits": [
+        "Cổ Điển",
+        "Ngoại Đạo",
+        "Xạ Thuật Sư"
+      ],
+      "role": "DA_Role_AttackCaster",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Samira19.png",
+      "count": 47456,
+      "avp": 4.76,
+      "top4Rate": 46.2,
+      "winRate": 10.7,
+      "pickRate": 0.3,
+      "perGame": 0.02,
+      "tier": "C"
+    },
+    {
+      "apiName": "DA_Lux19",
+      "name": "Lux",
+      "cost": 2,
+      "traits": [
+        "Ionic Spark",
+        "Phi Thường"
+      ],
+      "role": "Pháp Sư",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Lux19.png",
+      "count": 43013,
+      "avp": 4.82,
+      "top4Rate": 44,
+      "winRate": 10.2,
+      "pickRate": 0.27,
+      "perGame": 0.02,
+      "tier": "C"
+    },
+    {
+      "apiName": "DA_Elise19",
+      "name": "Elise",
+      "cost": 1,
+      "traits": [
+        "Ionic Spark",
+        "Hát Chính"
+      ],
+      "role": "Đỡ Đòn Phép",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Elise19.png",
+      "count": 94334,
+      "avp": 4.82,
+      "top4Rate": 43.6,
+      "winRate": 10,
+      "pickRate": 0.6,
+      "perGame": 0.05,
+      "tier": "C"
+    },
+    {
+      "apiName": "DA_Senna19",
+      "name": "Senna",
+      "cost": 3,
+      "traits": [
+        "True Damage",
+        "Hitmaker"
+      ],
+      "role": "DA_Role_AttackCaster",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Senna19.png",
+      "count": 64976,
+      "avp": 4.83,
+      "top4Rate": 43.5,
+      "winRate": 12,
+      "pickRate": 0.41,
+      "perGame": 0.03,
+      "tier": "D"
+    },
+    {
+      "apiName": "DA_Neeko19",
+      "name": "Neeko",
+      "cost": 1,
+      "traits": [
+        "K/DA",
+        "Encore",
+        "Phi Thường"
+      ],
+      "role": "Pháp Sư",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Neeko19.png",
+      "count": 54883,
+      "avp": 4.88,
+      "top4Rate": 43.1,
+      "winRate": 10.1,
+      "pickRate": 0.35,
       "perGame": 0.03,
       "tier": "D"
     },
@@ -1586,66 +1569,65 @@
       ],
       "role": "Đỡ Đòn Vật Lý",
       "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Sett19.png",
-      "count": 147,
-      "avp": 4.25,
-      "top4Rate": 59.9,
-      "winRate": 14.3,
-      "pickRate": 1.16,
-      "perGame": 0.09,
+      "count": 154406,
+      "avp": 4.9,
+      "top4Rate": 42.5,
+      "winRate": 9.3,
+      "pickRate": 0.98,
+      "perGame": 0.08,
       "tier": "D"
     },
     {
-      "apiName": "DA_Gnar19",
-      "name": "Gnar",
-      "cost": 1,
-      "traits": [
-        "Pentakill",
-        "Xạ Thuật Sư"
-      ],
-      "role": "DA_Role_HybridSpecialist_Ammo",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Gnar19.png",
-      "count": 137,
-      "avp": 4.26,
-      "top4Rate": 57.7,
-      "winRate": 16.8,
-      "pickRate": 1.08,
-      "perGame": 0.09,
-      "tier": "D"
-    },
-    {
-      "apiName": "DA_Lux19",
-      "name": "Lux",
+      "apiName": "DA_Ezreal19",
+      "name": "Ezreal",
       "cost": 2,
       "traits": [
-        "Ionic Spark",
-        "Phi Thường"
+        "Heartsteel",
+        "Encore"
       ],
-      "role": "Pháp Sư",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Lux19.png",
-      "count": 102,
-      "avp": 4.32,
-      "top4Rate": 62.7,
-      "winRate": 9.8,
-      "pickRate": 0.8,
+      "role": "DA_Role_AttackCaster",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Ezreal19.png",
+      "count": 110704,
+      "avp": 4.93,
+      "top4Rate": 42.2,
+      "winRate": 8.1,
+      "pickRate": 0.7,
       "perGame": 0.06,
       "tier": "D"
     },
     {
-      "apiName": "DA_Samira19",
-      "name": "Samira",
+      "apiName": "DA_RenataGlasc19",
+      "name": "Renata Glasc",
       "cost": 2,
       "traits": [
         "Cổ Điển",
-        "Ngoại Đạo",
-        "Xạ Thuật Sư"
+        "Biên Đạo"
       ],
-      "role": "DA_Role_AttackCaster",
-      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Samira19.png",
-      "count": 58,
-      "avp": 4.38,
-      "top4Rate": 50,
-      "winRate": 19,
-      "pickRate": 0.46,
+      "role": "Pháp Sư",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_RenataGlasc19.png",
+      "count": 47268,
+      "avp": 4.99,
+      "top4Rate": 41.4,
+      "winRate": 10.7,
+      "pickRate": 0.3,
+      "perGame": 0.02,
+      "tier": "D"
+    },
+    {
+      "apiName": "DA_Renekton19",
+      "name": "Renekton",
+      "cost": 2,
+      "traits": [
+        "Beach Pop",
+        "Hát Chính"
+      ],
+      "role": "Đỡ Đòn Vật Lý",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Renekton19.png",
+      "count": 70177,
+      "avp": 5.01,
+      "top4Rate": 41.5,
+      "winRate": 8.3,
+      "pickRate": 0.45,
       "perGame": 0.04,
       "tier": "D"
     },
@@ -1659,12 +1641,30 @@
       ],
       "role": "DA_Role_AttackCaster",
       "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Varus19.png",
-      "count": 60,
-      "avp": 4.4,
-      "top4Rate": 53.3,
-      "winRate": 10,
-      "pickRate": 0.47,
-      "perGame": 0.04,
+      "count": 10816,
+      "avp": 5.21,
+      "top4Rate": 38.2,
+      "winRate": 6.1,
+      "pickRate": 0.07,
+      "perGame": 0.01,
+      "tier": "D"
+    },
+    {
+      "apiName": "DA_Zoe19",
+      "name": "Zoe",
+      "cost": 1,
+      "traits": [
+        "Beach Pop",
+        "Pháp Sư"
+      ],
+      "role": "Pháp Sư",
+      "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Zoe19.png",
+      "count": 20899,
+      "avp": 5.28,
+      "top4Rate": 36.8,
+      "winRate": 6.2,
+      "pickRate": 0.13,
+      "perGame": 0.01,
       "tier": "D"
     },
     {
@@ -1677,12 +1677,12 @@
       ],
       "role": "Đấu Sĩ Phép",
       "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Katarina19.png",
-      "count": 58,
-      "avp": 4.83,
-      "top4Rate": 44.8,
-      "winRate": 8.6,
-      "pickRate": 0.46,
-      "perGame": 0.04,
+      "count": 13059,
+      "avp": 5.4,
+      "top4Rate": 34.4,
+      "winRate": 9.5,
+      "pickRate": 0.08,
+      "perGame": 0.01,
       "tier": "D"
     },
     {
@@ -1695,12 +1695,12 @@
       ],
       "role": "Xạ Thủ",
       "iconPath": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Yunara19.png",
-      "count": 68,
-      "avp": 4.96,
-      "top4Rate": 44.1,
-      "winRate": 8.8,
-      "pickRate": 0.54,
-      "perGame": 0.04,
+      "count": 20660,
+      "avp": 5.44,
+      "top4Rate": 32.7,
+      "winRate": 7.4,
+      "pickRate": 0.13,
+      "perGame": 0.01,
       "tier": "D"
     }
   ]
