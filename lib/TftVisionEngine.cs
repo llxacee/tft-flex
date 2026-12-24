@@ -486,15 +486,15 @@ namespace TftVisionEngine {
                 var shop = (augVis || armVis || collapseBtnVis)
                     ? new Dictionary<string, object> { { "visible", false }, { "slots", new List<Dictionary<string, object>>() } }
                     : DetectShop(frame, rois, index);
-                // Tủ đồ 2D bên trái (bị làm tối khi mở 3 Lõi nên chỉ quét khi không mở màn chọn Lõi)
-                var bench = augVis
+                // Tủ đồ 2D bên trái (bị làm tối khi mở/thu gọn 3 Lõi nên chặn cả collapseBtnVis)
+                var bench = (augVis || collapseBtnVis)
                     ? new Dictionary<string, object> { { "visible", false }, { "occupiedCol0", 0 }, { "slots", new List<Dictionary<string, object>>() }, { "items", new List<string>() } }
                     : DetectItemBench(frame, rois, index);
                 int occ0 = bench.ContainsKey("occupiedCol0") ? Convert.ToInt32(bench["occupiedCol0"]) : 0;
-                var traits = augVis
+                var traits = (augVis || collapseBtnVis)
                     ? new Dictionary<string, object> { { "visible", false }, { "traits", new List<Dictionary<string, object>>() } }
                     : DetectTraits(frame, rois, index, occ0 >= rois.BenchRows);
-                var equipped = augVis
+                var equipped = (augVis || collapseBtnVis)
                     ? new Dictionary<string, object> { { "visible", false }, { "bars", 0 }, { "items", new List<string>() }, { "slots", new List<Dictionary<string, object>>() } }
                     : DetectEquippedItems(frame, index);
                 sw.Stop();
@@ -793,8 +793,8 @@ namespace TftVisionEngine {
                             }
                         }
                     }
-                    // 4. Left 2D Item Bench & Trait Panel (v2.1/v2.2): scan ~1 Hz when Augments picker is closed; 2-frame identity smoothing
-                    if (!augVisibleNow && (tickCount % 4 == 0 || !string.IsNullOrEmpty(pendingBenchSig) || !string.IsNullOrEmpty(pendingTraitsSig))) {
+                    // 4. Left 2D Item Bench & Trait Panel: scan ~1 Hz when Augments picker is closed/not collapsed; 3-frame identity smoothing
+                    if (!augVisibleNow && !collapseBtnNow && (tickCount % 4 == 0 || !string.IsNullOrEmpty(pendingBenchSig) || !string.IsNullOrEmpty(pendingTraitsSig))) {
                         Rectangle bc = rois.GetBenchContainerRect(bounds.Width, bounds.Height);
                         using (Bitmap benchBmp = CaptureRegion(bounds.X + bc.X, bounds.Y + bc.Y, bc.Width, bc.Height)) {
                             var bench = DetectItemBenchFromContainer(benchBmp, bc.X, bc.Y, bounds.Height, rois, index);
@@ -1007,6 +1007,19 @@ namespace TftVisionEngine {
                 if (!merged) bars.Add(rb);
             }
 
+            // Lọc chiều cao hợp lệ của thanh máu xanh TFT (~4..14px @1080p) và chặn khung rác khi chuyển cảnh (>18 thanh máu)
+            int maxBarH = Math.Max(14, (int)Math.Round(18f * scale));
+            bars.RemoveAll(b => (b.Y2 - b.Y1) > maxBarH);
+            if (bars.Count > 18) {
+                return new Dictionary<string, object> {
+                    { "visible", false },
+                    { "bars", bars.Count },
+                    { "items", new List<string>() },
+                    { "units", new List<Dictionary<string, object>>() },
+                    { "slots", new List<Dictionary<string, object>>() }
+                };
+            }
+
             var slotsOut = new List<Dictionary<string, object>>();
             var unitsOut = new List<Dictionary<string, object>>();
             var uniqueItems = new List<string>();
@@ -1014,8 +1027,8 @@ namespace TftVisionEngine {
             int slotSz = Math.Max(14, (int)Math.Round(23f * scale));
             int pitchX = Math.Max(15, (int)Math.Round(26f * scale));
             int dxBase = (int)Math.Round(-9f * scale);
-            int dyMin = Math.Max(4, (int)Math.Round(7f * scale));
-            int dyMax = Math.Max(dyMin + 1, (int)Math.Round(9f * scale));
+            int dyMin = Math.Max(4, (int)Math.Round(6f * scale));
+            int dyMax = Math.Max(dyMin + 1, (int)Math.Round(10f * scale));
 
             for (int bi = 0; bi < bars.Count; bi++) {
                 HpBarBox bar = bars[bi];
@@ -1388,6 +1401,9 @@ namespace TftVisionEngine {
             var slotsOut = new List<Dictionary<string, object>>();
             float contX = rois.ShopContainer.X;
             float contW = Math.Max(0.01f, rois.ShopContainer.W);
+            int nonEmptyTiles = 0;
+            int validCostSlots = 0;
+
             for (int i = 0; i < 5; i++) {
                 float relX = (rois.ShopSlots[i].X - contX) / contW;
                 float relW = rois.ShopSlots[i].W / contW;
@@ -1400,17 +1416,21 @@ namespace TftVisionEngine {
                 if (slotRect.Right > containerBmp.Width) slotRect.Width = containerBmp.Width - slotRect.X;
                 if (slotRect.Width < 16 || slotRect.Height < 16) continue;
 
-                Rectangle borderRect = rois.ShopCostBorderCrop.ToSubRect(slotRect);
-                int detectedCost = ClassifyCostBorder(containerBmp, borderRect);
                 Rectangle tileRect = rois.ShopTileCrop.ToSubRect(slotRect);
-
                 // Skip empty/bought slots (very low variance & dark)
                 float stdLuma = MeasureLumaStd(containerBmp, tileRect);
                 if (stdLuma < 12f) continue;
+                nonEmptyTiles++;
+
+                Rectangle borderRect = rois.ShopCostBorderCrop.ToSubRect(slotRect);
+                int detectedCost = ClassifyCostBorder(containerBmp, borderRect);
+                if (detectedCost > 0) validCostSlots++;
 
                 IndexEntry probe = ExtractFeatures(containerBmp, tileRect, 1, (byte)detectedCost, "", SHOP_THUMB_W, SHOP_THUMB_H);
                 MatchResult best = FindBestShopMatch(probe, index, detectedCost);
-                if (best != null && best.Score >= 0.73f) {
+                // Ngưỡng chặt 0.775f (thật: 0.784..0.846; nhiễu: 0.733..0.769); nếu viền giá 1 ô bị ánh sáng che thì vẫn nhận >= 0.790f (Scene Gatekeeper bên dưới đã chặn kéo unit bán!)
+                float minReq = detectedCost > 0 ? 0.775f : 0.790f;
+                if (best != null && best.Score >= minReq) {
                     Rectangle starRect = rois.ShopStarCueCrop.ToSubRect(slotRect);
                     bool starCue = DetectStarUpgradeCue(containerBmp, starRect);
                     slotsOut.Add(new Dictionary<string, object> {
@@ -1422,6 +1442,15 @@ namespace TftVisionEngine {
                     });
                 }
             }
+
+            // Scene Gatekeeper chống kéo unit lên bán (vùng Shop biến thành thanh bán tướng -> mất viền giá 1-5 vàng)
+            if (validCostSlots < 1 || (nonEmptyTiles >= 3 && validCostSlots < 2)) {
+                return new Dictionary<string, object> {
+                    { "visible", false },
+                    { "slots", new List<Dictionary<string, object>>() }
+                };
+            }
+
             return new Dictionary<string, object> {
                 { "visible", slotsOut.Count > 0 },
                 { "slots", slotsOut }
@@ -1713,6 +1742,10 @@ namespace TftVisionEngine {
             }
             float histSim = 1f - (histDiff / (48f * 255f));
             float hashSim = 1f - (PopCount64(probe.DHash ^ cand.DHash) / 64f);
+            // Thẻ Shop (group=1) căn khít khung pixel & chung nền xám-xanh -> ưu tiên RGB không gian (tránh nhầm Renata/Karthus)
+            if (cand.Group == 1) {
+                return rgbSim * 0.78f + histSim * 0.12f + hashSim * 0.10f;
+            }
             return rgbSim * 0.55f + histSim * 0.25f + hashSim * 0.20f;
         }
 

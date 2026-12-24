@@ -400,7 +400,8 @@
     const isPinned = local.pinnedCompId === comp.id;
     const benchSlots = window.TFT_HUB.state.liveState?.cvEvents?.itemBench?.slots || [];
     const equippedUnits = window.TFT_HUB.state.liveState?.cvEvents?.equipped?.units || [];
-    const carousel = window.TFT_PIVOT_CALC.buildCarouselPriority(comp, owned.ownedItems, maps, window.TFT_HUB.state.itemStats, equippedUnits, benchSlots);
+    const activeTraits = window.TFT_HUB.state.liveState?.cvEvents?.activeTraits?.traits || [];
+    const carousel = window.TFT_PIVOT_CALC.buildCarouselPriority(comp, owned.ownedItems, maps, window.TFT_HUB.state.itemStats, equippedUnits, benchSlots, activeTraits);
     const topCarousel = carousel.slice(0, 6);
     const craftableNow =
       typeof window.TFT_PIVOT_CALC.buildCraftableNow === 'function'
@@ -408,7 +409,7 @@
         : window.TFT_HUB.state.liveState?.derived?.craftableNow || [];
     const special =
       typeof window.TFT_PIVOT_CALC.buildSpecialSuggestions === 'function'
-        ? window.TFT_PIVOT_CALC.buildSpecialSuggestions(comp, owned.ownedItems, maps, null, window.TFT_HUB.state.itemStats, equippedUnits, benchSlots)
+        ? window.TFT_PIVOT_CALC.buildSpecialSuggestions(comp, owned.ownedItems, maps, null, window.TFT_HUB.state.itemStats, equippedUnits, benchSlots, activeTraits)
         : window.TFT_HUB.state.liveState?.derived?.specialSuggestions || { emblems: [], artifacts: [], radiant: [] };
     const mkSpecialHtml = (arr, borderClr) =>
       (arr || [])
@@ -646,7 +647,7 @@
         <!-- CỘT 1: ĐỒ ĐANG CÓ (5 TAB) & TƯỚNG ĐANG GIỮ -->
         <div class="card cb-col-picker stack-sm">
           <div class="flex-between">
-            <span class="cb-panel-heading">🎯 Tình huống hiện tại ${isAutoBench ? `<span class="badge-sample" style="color:#6ee7b7;font-size:10px;margin-left:4px;" title="Tự đồng bộ từ Tủ đồ 2D và đồ lắp dưới thanh máu xanh của tướng bạn (v2.3) — bấm Trận mới để xóa">🤖 Auto Tủ đồ &amp; Tướng</span>` : ''}</span>
+            <span class="cb-panel-heading">🎯 Tình huống hiện tại ${isAutoBench ? `<span class="badge-sample" style="color:#6ee7b7;font-size:10px;margin-left:4px;" title="Tự đồng bộ từ Tủ đồ 2D và đồ lắp dưới thanh máu xanh của tướng bạn — bấm Trận mới để xóa">🤖 Auto Tủ đồ &amp; Tướng</span>` : ''}</span>
             ${
               totalSelected > 0
                 ? `<button type="button" id="cbClearAll" class="btn-sm btn-danger" title="Xóa toàn bộ đồ & tướng để bắt đầu trận mới">↺ Trận mới (${totalSelected})</button>`

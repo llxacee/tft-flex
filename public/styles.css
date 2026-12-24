@@ -6264,7 +6264,22 @@ body.hud-mode .ai-msg-bubble {
 }
 
 .ov-loot-tiers.is-compact {
-  max-height: 290px;
+  max-height: 468px;
+  gap: 3px;
+}
+
+.ov-loot-tiers.is-compact .ov-loot-tier {
+  padding: 4px 6px;
+}
+
+.ov-loot-tiers.is-compact .ov-loot-tier-head {
+  font-size: 10.5px;
+  margin-bottom: 2px;
+}
+
+.ov-loot-tiers.is-compact .ov-loot-reward-row {
+  font-size: 10px;
+  line-height: 1.25;
 }
 
 .ov-loot-tier {
@@ -6495,7 +6510,7 @@ body.widget-mode #cooldownModal {
 
 .wg-carousel-card,
 .wg-loot-card {
-  width: 276px;
+  width: 100%;
   overflow: hidden;
 }
 

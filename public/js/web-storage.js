@@ -2776,10 +2776,14 @@
     }
     const ownedCounts = new Map();
     const addP = (api) => { const k = pvNormItemKey(api, maps); if (k) ownedCounts.set(k, (ownedCounts.get(k) || 0) + 1); };
-    for (const a of owned.completed) addP(a);
-    for (const a of owned.radiant) addP(a);
-    for (const a of owned.emblems) addP(a);
-    for (const a of owned.artifacts) addP(a);
+    if (bars.length > 0) {
+      for (const [k, cnt] of barCounts.entries()) ownedCounts.set(k, cnt);
+    } else {
+      for (const a of owned.completed) addP(a);
+      for (const a of owned.radiant) addP(a);
+      for (const a of owned.emblems) addP(a);
+      for (const a of owned.artifacts) addP(a);
+    }
     const benchC = new Map();
     for (const s of Array.isArray(benchSlots) ? benchSlots : []) {
       const api = String(s?.itemApi || '').trim();
@@ -2787,7 +2791,10 @@
       const k = pvNormItemKey(api, maps);
       if (k) benchC.set(k, (benchC.get(k) || 0) + 1);
     }
-    for (const [k, cnt] of benchC.entries()) if (cnt > (ownedCounts.get(k) || 0)) ownedCounts.set(k, cnt);
+    for (const [k, cnt] of benchC.entries()) {
+      if (bars.length > 0) ownedCounts.set(k, (ownedCounts.get(k) || 0) + cnt);
+      else if (cnt > (ownedCounts.get(k) || 0)) ownedCounts.set(k, cnt);
+    }
     const unequipped = new Map();
     for (const [k, cnt] of ownedCounts.entries()) {
       const rem = Math.max(0, cnt - (barCounts.get(k) || 0));
@@ -2829,7 +2836,27 @@
     return { unitProgress, fullUnits: unitProgress.filter((u) => u.isFull), activeNeeds, activeItemApis, fullItemApis, allUnitsFull: unitProgress.length > 0 && activeNeeds.length === 0 };
   }
 
-  function pvBuildCarouselPriority(pinnedComp, ownedItems, maps, itemStats, equippedUnits, benchSlots) {
+  function pvRankEmblemsByTraits(embList, pinnedComp, activeTraits, maps) {
+    const trRank = { prismatic: 4, gold: 3, silver: 2, bronze: 1, inactive: 0 };
+    const tMap = new Map();
+    for (const tr of Array.isArray(activeTraits) ? activeTraits : []) {
+      const api = String(tr?.traitApi || '').trim();
+      if (api) tMap.set(api, { active: Boolean(tr?.active), rank: trRank[String(tr?.tier || 'inactive').toLowerCase()] || 0 });
+    }
+    const nameN = pvNormVi(pinnedComp?.name || '');
+    return [...embList].sort((a, b) => {
+      const aA = String(a.apiName || a.itemApi || '').replace(/_Emblem$/i, '');
+      const bA = String(b.apiName || b.itemApi || '').replace(/_Emblem$/i, '');
+      const aT = tMap.get(aA) || { active: false, rank: 0 }, bT = tMap.get(bA) || { active: false, rank: 0 };
+      if (aT.rank !== bT.rank) return bT.rank - aT.rank;
+      if (aT.active !== bT.active) return Number(bT.active) - Number(aT.active);
+      const aN = pvNormVi(maps.traitMap.get(aA)?.name || String(a.name || '').replace(/^Ấn\s+/i, ''));
+      const bN = pvNormVi(maps.traitMap.get(bA)?.name || String(b.name || '').replace(/^Ấn\s+/i, ''));
+      return ((bN && nameN.includes(bN)) ? 1 : 0) - ((aN && nameN.includes(aN)) ? 1 : 0);
+    });
+  }
+
+  function pvBuildCarouselPriority(pinnedComp, ownedItems, maps, itemStats, equippedUnits, benchSlots, activeTraits) {
     const owned = pvNormalizeOwnedItems(ownedItems);
     const ownedCompCounts = new Map();
     for (const cApi of owned.components) ownedCompCounts.set(cApi, (ownedCompCounts.get(cApi) || 0) + 1);
@@ -2863,10 +2890,15 @@
     for (const c of allComponents) {
       compStats.set(c.apiName, { componentApi: c.apiName, name: c.name, iconPath: c.iconPath || '', score: 0, missingCount: 0, canCraftNow: false, bestCraft: null, emblemHint: '' });
     }
-    const missingEmblems = Array.from(needs.emblems)
-      .filter((id) => !owned.emblems.includes(id) && !alloc.fullItemApis.has(id))
-      .map((id) => maps.emblemMap.get(id))
-      .filter(Boolean);
+    const missingEmblems = pvRankEmblemsByTraits(
+      Array.from(needs.emblems)
+        .filter((id) => !owned.emblems.includes(id) && !alloc.fullItemApis.has(id))
+        .map((id) => maps.emblemMap.get(id))
+        .filter(Boolean),
+      pinnedComp,
+      activeTraits,
+      maps
+    );
     for (const emb of missingEmblems) {
       for (const cApi of emb.composition || []) {
         const slot = compStats.get(cApi);
@@ -3043,7 +3075,7 @@
     return ['ad', 'ap'];
   }
 
-  function pvBuildSpecialSuggestions(pinnedComp, ownedItems, maps, allocInput, itemStats, equippedUnits, benchSlots) {
+  function pvBuildSpecialSuggestions(pinnedComp, ownedItems, maps, allocInput, itemStats, equippedUnits, benchSlots, activeTraits) {
     if (!pinnedComp) return { emblems: [], artifacts: [], radiant: [] };
     const owned = pvNormalizeOwnedItems(ownedItems);
     const needs = pvInferCompNeeds(pinnedComp, maps);
@@ -3052,12 +3084,17 @@
     const statsList = Array.isArray(itemStats?.items) ? itemStats.items : Array.isArray(itemStats) ? itemStats : [];
     for (const s of statsList) if (s?.apiName) itemStatsMap.set(s.apiName, s);
 
-    const emblems = Array.from(needs.emblems).map((api) => {
-      const it = maps.emblemMap.get(api);
-      if (!it) return null;
-      const isOwned = owned.emblems.includes(api);
-      return { itemApi: api, name: it.name || api, iconPath: it.iconPath || '', tier: isOwned ? 'B' : 'S', owned: isOwned, targetCarry: '', reason: isOwned ? 'Đã có Ấn này' : 'Ấn chuẩn nên ưu tiên nhất của bài' };
-    }).filter(Boolean).sort((a, b) => Number(a.owned) - Number(b.owned));
+    const emblems = pvRankEmblemsByTraits(
+      Array.from(needs.emblems).map((api) => {
+        const it = maps.emblemMap.get(api);
+        if (!it) return null;
+        const isOwned = owned.emblems.includes(api);
+        return { apiName: api, itemApi: api, name: it.name || api, iconPath: it.iconPath || '', tier: isOwned ? 'B' : 'S', owned: isOwned, targetCarry: '', reason: isOwned ? 'Đã có Ấn này' : 'Ấn chuẩn nên ưu tiên nhất của bài' };
+      }).filter(Boolean),
+      pinnedComp,
+      activeTraits,
+      maps
+    ).sort((a, b) => Number(a.owned) - Number(b.owned)).map(({ apiName, ...rest }) => rest);
 
     const openUnits = alloc.unitProgress.filter((u) => !u.isFull);
     const candUnits = openUnits.length ? openUnits : alloc.unitProgress;
@@ -3116,9 +3153,10 @@
     const cvIn = rawState?.cvEvents || {};
     const benchSlots = Array.isArray(cvIn.itemBench?.slots) ? cvIn.itemBench.slots : [];
     const equippedUnits = Array.isArray(cvIn.equipped?.units) ? cvIn.equipped.units : [];
+    const activeTraits = Array.isArray(cvIn.activeTraits?.traits) ? cvIn.activeTraits.traits : [];
     const ranked = pvRankComps(compList, ownedItems, ownedChamps, maps).map(({ comp, metaInfo, ...rest }) => rest);
     const allocation = pvBuildItemAllocation(pinnedComp, ownedItems, maps, equippedUnits, benchSlots);
-    const carouselPriority = pvBuildCarouselPriority(pinnedComp, ownedItems, maps, itemStats, equippedUnits, benchSlots);
+    const carouselPriority = pvBuildCarouselPriority(pinnedComp, ownedItems, maps, itemStats, equippedUnits, benchSlots, activeTraits);
     const pinnedSummary = pinnedComp
       ? (() => {
           const mi = pvGetCompMetaInfo(pinnedComp);
@@ -3161,7 +3199,7 @@
 
     const componentCounts = pvBuildComponentCounts(ownedItems, benchSlots);
     const craftableNow = pvBuildCraftableNow(ownedItems, benchSlots, pinnedComp, maps, itemStats, equippedUnits);
-    const specialSuggestions = pvBuildSpecialSuggestions(pinnedComp, ownedItems, maps, allocation, itemStats, equippedUnits, benchSlots);
+    const specialSuggestions = pvBuildSpecialSuggestions(pinnedComp, ownedItems, maps, allocation, itemStats, equippedUnits, benchSlots, activeTraits);
     return {
       cvEvents: {
         shop: { visible: Boolean(cvIn.shop?.visible), updatedAt: cvIn.shop?.updatedAt || null, slots: Array.isArray(cvIn.shop?.slots) ? cvIn.shop.slots : [] },

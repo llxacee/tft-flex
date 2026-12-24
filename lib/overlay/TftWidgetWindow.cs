@@ -187,8 +187,11 @@ namespace TftOverlay {
             if (_initialLayoutApplied && (DateTime.UtcNow - _lastDragEndUtc).TotalMilliseconds < 1500) return;
 
             Rectangle va = SystemInformation.VirtualScreen;
-            int cx = Math.Max(va.Left - 50, Math.Min(va.Right - 60, x));
-            int cy = Math.Max(va.Top, Math.Min(va.Bottom - 40, y));
+            int maxX = Math.Max(va.Left, va.Right - Math.Max(60, this.Width));
+            int maxY = Math.Max(va.Top, va.Bottom - Math.Max(40, this.Height));
+            int minX = (string.Equals(_widgetId, "pinned-comp", StringComparison.OrdinalIgnoreCase)) ? va.Left - 12 : va.Left;
+            int cx = Math.Max(minX, Math.Min(maxX, x));
+            int cy = Math.Max(va.Top, Math.Min(maxY, y));
             if (!_initialLayoutApplied || Math.Abs(this.Location.X - cx) >= 2 || Math.Abs(this.Location.Y - cy) >= 2) {
                 _initialLayoutApplied = true;
                 _lastSavedPos = new Point(cx, cy);

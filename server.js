@@ -134,7 +134,7 @@ function findAppBrowserExe() {
   return candidates.find((p) => fs.existsSync(p)) || '';
 }
 
-function launchOverlayStackIfAvailable() {
+function launchOverlayStackIfAvailable({ showHud = true } = {}) {
   if (process.platform !== 'win32') return false;
   const overlayHostExe = path.join(__dirname, 'lib', 'TftOverlayHost.exe');
   if (!fs.existsSync(overlayHostExe)) return false;
@@ -147,7 +147,7 @@ function launchOverlayStackIfAvailable() {
   }
 
   writeHudState({});
-  const hostProc = spawn(overlayHostExe, [], {
+  const hostProc = spawn(overlayHostExe, showHud ? ['--show-hud'] : [], {
     detached: true,
     stdio: 'ignore',
     windowsHide: true,
@@ -168,11 +168,11 @@ function launchOverlayStackIfAvailable() {
   return true;
 }
 
-function launchMiniHudWindow() {
+function launchMiniHudWindow({ showHud = true } = {}) {
   if (process.platform !== 'win32') {
     throw new Error('Tính năng tự mở cửa sổ nổi chỉ hỗ trợ trên Windows.');
   }
-  if (launchOverlayStackIfAvailable()) {
+  if (launchOverlayStackIfAvailable({ showHud })) {
     return { mode: 'overlay-v2' };
   }
   const browserExe = findAppBrowserExe();
@@ -193,7 +193,7 @@ function launchMiniHudWindow() {
     } catch {}
   }
 
-  if (!reusedExisting) {
+  if (!reusedExisting && showHud) {
     const browserProc = spawn(
       browserExe,
       [`--app=${hudUrl}`, `--user-data-dir=${hudProfile}`, '--window-size=1080,640'],
@@ -748,6 +748,33 @@ async function handleApi(req, res, parsedUrl) {
     return sendJson(res, 200, result);
   }
 
+  if (pathname === '/api/overlay/reset-calibration' && method === 'POST') {
+    const addr = String(req.socket?.remoteAddress || '');
+    const isLoopback = addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1';
+    if (!isLoopback) return sendJson(res, 403, { error: 'Forbidden' });
+    const calibPath = path.join(storage.DATA_DIR, 'vision_calibration.json');
+    let existed = false;
+    if (fs.existsSync(calibPath)) {
+      existed = true;
+      try { fs.unlinkSync(calibPath); } catch {}
+    }
+    if (process.platform === 'win32') {
+      const hostExe = path.join(__dirname, 'lib', 'TftOverlayHost.exe');
+      const visionExe = path.join(__dirname, 'lib', 'TftVisionEngine.exe');
+      try {
+        spawnSync('taskkill', ['/F', '/IM', 'TftOverlayHost.exe'], { windowsHide: true, timeout: 3000 });
+        spawnSync('taskkill', ['/F', '/IM', 'TftVisionEngine.exe'], { windowsHide: true, timeout: 3000 });
+      } catch {}
+      setTimeout(() => {
+        try {
+          if (fs.existsSync(hostExe)) spawn(hostExe, [], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+          if (fs.existsSync(visionExe)) spawn(visionExe, [], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+        } catch {}
+      }, 300).unref();
+    }
+    return sendJson(res, 200, { ok: true, existed, resetTo: '16:9' });
+  }
+
   if (pathname === '/api/loot-tables' && method === 'GET') {
     return sendJson(res, 200, { ok: true, ...getLootTablesData() });
   }
@@ -761,7 +788,8 @@ async function handleApi(req, res, parsedUrl) {
 
   if (pathname === '/api/hud/launch' && method === 'POST') {
     try {
-      launchMiniHudWindow();
+      const body = await readBody(req).catch(() => ({}));
+      launchMiniHudWindow({ showHud: body?.ensureHostOnly !== true });
       return sendJson(res, 200, {
         ok: true,
         message: 'Đã mở Cửa Sổ Nổi Mini HUD! Nhấn phím F8 bất cứ lúc nào để ẩn hoặc hiện.',

@@ -41,6 +41,7 @@ namespace TftOverlay {
     internal static class Program {
         private const string MutexName = "Local\\TFT_RACE_OVERLAY_HOST_MUTEX";
         private const string StopEventName = "Local\\TFT_RACE_OVERLAY_HOST_STOP";
+        private const string ShowHudEventName = "Local\\TFT_RACE_OVERLAY_HOST_SHOW_HUD";
         private const string BaseUrl = "http://127.0.0.1:3847";
         private const int HK_TOGGLE_HUD = 9101;
         private const int HK_LOCK_WIDGETS = 9102;
@@ -126,12 +127,14 @@ namespace TftOverlay {
             bool stopOnly = false;
             bool demoMode = false;
             bool smokeCheck = false;
+            bool showHud = false;
             if (args != null) {
                 for (int i = 0; i < args.Length; i++) {
                     string a = args[i] ?? "";
                     if (a.Equals("--stop", StringComparison.OrdinalIgnoreCase)) stopOnly = true;
                     else if (a.Equals("--demo", StringComparison.OrdinalIgnoreCase)) demoMode = true;
                     else if (a.Equals("--check", StringComparison.OrdinalIgnoreCase)) smokeCheck = true;
+                    else if (a.Equals("--show-hud", StringComparison.OrdinalIgnoreCase)) showHud = true;
                 }
             }
 
@@ -147,24 +150,33 @@ namespace TftOverlay {
             }
 
             EventWaitHandle stopEvent = null;
+            EventWaitHandle showHudEvent = null;
             Mutex mutex = null;
             bool ownsMutex = false;
             try {
                 bool createdEv;
                 stopEvent = new EventWaitHandle(false, EventResetMode.ManualReset, StopEventName, out createdEv);
+                bool createdShowEv;
+                showHudEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowHudEventName, out createdShowEv);
                 mutex = new Mutex(false, MutexName);
                 try { ownsMutex = mutex.WaitOne(0); } catch (AbandonedMutexException) { ownsMutex = true; }
                 if (!ownsMutex) {
-                    Log("ALREADY_RUNNING");
+                    if (showHud) {
+                        SignalShowHud();
+                        Log("SIGNAL_SHOW_HUD");
+                    } else {
+                        Log("ALREADY_RUNNING");
+                    }
                     return 0;
                 }
                 stopEvent.Reset();
+                showHudEvent.Reset();
             } catch (Exception ex) {
                 Log("SYNC_ERR=" + ex.Message);
             }
 
             try {
-                RunHostApp(stopEvent, demoMode);
+                RunHostApp(stopEvent, showHudEvent, demoMode, showHud);
             } catch (Exception ex) {
                 Log("FATAL=" + ex.ToString());
                 return 1;
@@ -194,7 +206,7 @@ namespace TftOverlay {
             return null;
         }
 
-        private static void RunHostApp(EventWaitHandle stopEvent, bool demoMode) {
+        private static void RunHostApp(EventWaitHandle stopEvent, EventWaitHandle showHudEvent, bool demoMode, bool showHudOnStart) {
             Log("START demo=" + demoMode);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
@@ -209,8 +221,8 @@ namespace TftOverlay {
 
             Dictionary<string, TftWidgetWindow> widgets = new Dictionary<string, TftWidgetWindow>(StringComparer.OrdinalIgnoreCase);
             widgets["pinned-comp"] = new TftWidgetWindow("pinned-comp", BaseUrl, new Size(720, 56), new Point(24, 20));
-            widgets["carousel-items"] = new TftWidgetWindow("carousel-items", BaseUrl, new Size(288, 342), new Point(24, 180));
-            widgets["loot-table"] = new TftWidgetWindow("loot-table", BaseUrl, new Size(288, 360), new Point(24, 460));
+            widgets["carousel-items"] = new TftWidgetWindow("carousel-items", BaseUrl, new Size(304, 428), new Point(24, 180));
+            widgets["loot-table"] = new TftWidgetWindow("loot-table", BaseUrl, new Size(340, 560), new Point(24, 460));
 
             HotkeyHostForm hkForm = new HotkeyHostForm();
             IntPtr hkHandle = hkForm.Handle;
@@ -227,11 +239,11 @@ namespace TftOverlay {
             int errF8 = okF8 ? 0 : Marshal.GetLastWin32Error();
             bool okAltH = RegisterHotKey(hkHandle, HK_TOGGLE_WIDGETS, MOD_ALT | MOD_NOREPEAT, VK_H);
             int errAltH = okAltH ? 0 : Marshal.GetLastWin32Error();
-            bool okAltC = RegisterHotKey(hkHandle, HK_CALIBRATE, MOD_ALT | MOD_NOREPEAT, VK_C);
+            bool okAltC = RegisterHotKey(hkHandle, HK_CALIBRATE, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_C);
             int errAltC = okAltC ? 0 : Marshal.GetLastWin32Error();
             bool okLock = RegisterLockHotkey(hkHandle, activeLockHotkey);
             int errLock = okLock ? 0 : Marshal.GetLastWin32Error();
-            Log(string.Format("HOTKEYS F8(HUD)={0}(err={1}) ALT_H(WIDGETS)={2}(err={3}) ALT_C={4}(err={5}) LOCK({6})={7}(err={8})",
+            Log(string.Format("HOTKEYS F8(HUD)={0}(err={1}) ALT_H(WIDGETS)={2}(err={3}) CTRL_ALT_C={4}(err={5}) LOCK({6})={7}(err={8})",
                 okF8, errF8, okAltH, errAltH, okAltC, errAltC, activeLockHotkey, okLock, errLock));
 
             // Init SINGLE shared CoreWebView2Environment on the STA UI thread (never inside Task.Run -> avoids RPC_E_CHANGED_MODE)
@@ -329,6 +341,17 @@ namespace TftOverlay {
             };
             sse.Start();
 
+            if (showHudOnStart) {
+                System.Windows.Forms.Timer startHudTimer = new System.Windows.Forms.Timer { Interval = 450 };
+                startHudTimer.Tick += delegate {
+                    startHudTimer.Stop();
+                    startHudTimer.Dispose();
+                    ToggleBigHud(false, latestSnap.HudOpacity, latestSnap.HudPinned);
+                    Log("SHOW_HUD_ON_START");
+                };
+                startHudTimer.Start();
+            }
+
             string lastGameStateSig = "";
             Action syncVisibility = delegate {
                 GameWindowState gs = GameWindowTracker.Query(demoRect, ownPid);
@@ -383,6 +406,10 @@ namespace TftOverlay {
                     tick.Stop();
                     Application.ExitThread();
                     return;
+                }
+                if (showHudEvent != null && showHudEvent.WaitOne(0)) {
+                    ToggleBigHud(false, latestSnap.HudOpacity, latestSnap.HudPinned);
+                    Log("SHOW_HUD_SIGNALED");
                 }
                 syncVisibility();
             };
@@ -595,6 +622,14 @@ namespace TftOverlay {
             try {
                 EventWaitHandle ev = EventWaitHandle.OpenExisting(StopEventName);
                 ev.Set();
+            } catch { }
+        }
+
+        private static void SignalShowHud() {
+            try {
+                using (EventWaitHandle ev = EventWaitHandle.OpenExisting(ShowHudEventName)) {
+                    ev.Set();
+                }
             } catch { }
         }
 

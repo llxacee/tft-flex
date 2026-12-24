@@ -11,7 +11,7 @@
       items: [
         { key: 'pinnedBoard', label: 'Bảng đội hình đã ghim', desc: 'Thanh ngang mini dàn tướng + đồ chuẩn ở rìa màn hình' },
         { key: 'carouselGuide', label: 'Chọn đồ đi chợ (S/A/B)', desc: 'Thẻ gợi ý mảnh ưu tiên + đồ ghép + chủ lực cầm đồ' },
-        { key: 'autoBenchItems', label: 'Tự đọc Tủ đồ & Đồ trên tướng (v2.3)', desc: 'Tự quét cả hàng chờ 2D lẫn đồ lắp dưới thanh máu xanh của tướng bạn' },
+        { key: 'autoBenchItems', label: 'Tự đọc Tủ đồ & Đồ trên tướng', desc: 'Tự quét cả hàng chờ 2D lẫn đồ lắp dưới thanh máu xanh của tướng bạn' },
       ],
     },
     {
@@ -22,7 +22,7 @@
         { key: 'augmentTier', label: 'Hạng lõi nâng cấp khi chọn lõi', desc: 'Gắn badge S/A/B/C dưới từng thẻ 3 Lõi (tự ẩn khi thu gọn)' },
         { key: 'armoryTier', label: 'Hạng trang bị khi chọn kho đồ', desc: 'Gắn badge S/A/B/C góc trên trái từng ô Kho Vũ Khí' },
         { key: 'lootTable', label: 'Thẻ Quà Nổ Hũ', desc: 'Hiện bảng mốc thưởng & tỉ lệ % của Mùa 19' },
-        { key: 'autoLootPopup', label: 'Tự bung Nổ Hũ theo Tộc Hệ (v2.2)', desc: 'Tự chuyển tab & mở Quà Nổ Hũ khi bật True Damage / Hyperpop / 8-Bit' },
+        { key: 'autoLootPopup', label: 'Tự bung Nổ Hũ theo Tộc Hệ', desc: 'Tự chuyển tab & mở Quà Nổ Hũ khi bật True Damage / Hyperpop / 8-Bit' },
       ],
     },
     {
@@ -39,6 +39,7 @@
   const ui = {
     lootTables: null,
     activeLootTab: null,
+    lootRange: 'all', // 'all' | 'low' | 'high'
     sse: null,
     initialized: false,
     modalOpen: false,
@@ -143,6 +144,23 @@
     const active = tables.find((t) => t.id === ui.activeLootTab) || tables[0];
     ui.activeLootTab = active.id;
 
+    const allTiers = Array.isArray(active.tiers) ? active.tiers : [];
+    const showRangeTabs = compact && allTiers.length > 6;
+    const mid = Math.ceil(allTiers.length / 2);
+    const visibleTiers = !showRangeTabs || ui.lootRange === 'all'
+      ? allTiers
+      : ui.lootRange === 'high'
+        ? allTiers.slice(mid)
+        : allTiers.slice(0, mid);
+
+    const rangeTabsHtml = showRangeTabs
+      ? `<div class="ov-loot-tabs" style="margin-bottom:4px;gap:4px;">
+          <button type="button" class="ov-loot-tab ${ui.lootRange === 'all' ? 'active' : ''}" data-ov-loot-range="all" style="font-size:10px;padding:2px 7px;">Tất cả (${allTiers.length})</button>
+          <button type="button" class="ov-loot-tab ${ui.lootRange === 'low' ? 'active' : ''}" data-ov-loot-range="low" style="font-size:10px;padding:2px 7px;">Mốc đầu (1–${mid})</button>
+          <button type="button" class="ov-loot-tab ${ui.lootRange === 'high' ? 'active' : ''}" data-ov-loot-range="high" style="font-size:10px;padding:2px 7px;">Mốc sau (${mid + 1}–${allTiers.length})</button>
+        </div>`
+      : '';
+
     return `
       <div class="ov-loot-tabs">
         ${tables
@@ -151,12 +169,13 @@
           )
           .join('')}
       </div>
+      ${rangeTabsHtml}
       <div class="ov-loot-meta">
         <strong style="color:#fde047;">${escapeHtml(active.name)}</strong>
         ${!compact ? `<div class="muted" style="font-size:11.5px;margin-top:2px;">${escapeHtml(active.mechanic || '')}</div>` : ''}
       </div>
       <div class="ov-loot-tiers ${compact ? 'is-compact' : ''}">
-        ${(active.tiers || [])
+        ${visibleTiers
           .map(
             (tier) => `
           <div class="ov-loot-tier">
@@ -330,13 +349,13 @@
       parts.push(`<div><strong style="color:#67e8f9;">Shop 5 ô:</strong> ${cv.shop.slots.map((s) => `<span class="ov-sim-pill">${escapeHtml(s.name || s.champApi)}${s.starCue ? ' ★' : ''}${s.highlightRole ? ` (${escapeHtml(s.highlightRole)})` : ''}</span>`).join(' ')}</div>`);
     }
     if (cv.itemBench?.visible && cv.itemBench.slots?.length) {
-      parts.push(`<div><strong style="color:#6ee7b7;">Tủ đồ (v2.1):</strong> ${cv.itemBench.slots.map((b) => `<span class="ov-sim-pill">${escapeHtml(b.name || b.itemApi)}</span>`).join(' ')}</div>`);
+      parts.push(`<div><strong style="color:#6ee7b7;">Tủ đồ:</strong> ${cv.itemBench.slots.map((b) => `<span class="ov-sim-pill">${escapeHtml(b.name || b.itemApi)}</span>`).join(' ')}</div>`);
     }
     if (cv.equipped?.visible && cv.equipped.items?.length) {
-      parts.push(`<div><strong style="color:#fb923c;">Trên tướng (v2.3):</strong> ${cv.equipped.items.map((e) => `<span class="ov-sim-pill">${escapeHtml(e.name || e.itemApi || e)}</span>`).join(' ')}</div>`);
+      parts.push(`<div><strong style="color:#fb923c;">Trên tướng:</strong> ${cv.equipped.items.map((e) => `<span class="ov-sim-pill">${escapeHtml(e.name || e.itemApi || e)}</span>`).join(' ')}</div>`);
     }
     if (cv.activeTraits?.visible && cv.activeTraits.traits?.length) {
-      parts.push(`<div><strong style="color:#fbbf24;">Tộc Hệ (v2.2):</strong> ${cv.activeTraits.traits.map((t) => `<span class="ov-sim-pill">${escapeHtml(t.name || t.traitApi)} [${escapeHtml(t.tier || 'inactive')}]</span>`).join(' ')}</div>`);
+      parts.push(`<div><strong style="color:#fbbf24;">Tộc Hệ:</strong> ${cv.activeTraits.traits.map((t) => `<span class="ov-sim-pill">${escapeHtml(t.name || t.traitApi)} [${escapeHtml(t.tier || 'inactive')}]</span>`).join(' ')}</div>`);
     }
     if (!parts.length) {
       return `<div class="muted" style="font-size:11.5px;">Chưa có sự kiện CV nào đang hiển thị. Bấm 1 nút giả lập bên trên để test SSE &amp; Overlay.</div>`;
@@ -385,8 +404,8 @@
       <div class="stack-md ov-settings-modal">
         <div class="flex-between">
           <div>
-            <h3 style="margin:0;font-family:var(--font-display,'Chakra Petch',sans-serif);">🧩 Overlay Setting — TFT RACE v2.3</h3>
-            <div class="muted" style="font-size:12px;">Bật/tắt từng lớp hiển thị • Phím tắt: <strong>F8</strong> (Cửa sổ to Mini HUD) • <strong>Alt+H</strong> (3 Widget nhỏ) • <strong>${escapeHtml(s.lockHotkey || 'Alt+L')}</strong> (Khóa chuột) • <strong>Alt+C</strong> (Hiệu chỉnh)</div>
+            <h3 style="margin:0;font-family:var(--font-display,'Chakra Petch',sans-serif);">🧩 Overlay Setting — TFT RACE</h3>
+            <div class="muted" style="font-size:12px;">Bật/tắt từng lớp hiển thị • Phím tắt: <strong>F8</strong> (Cửa sổ to Mini HUD) • <strong>Alt+H</strong> (3 Widget nhỏ) • <strong>${escapeHtml(s.lockHotkey || 'Alt+L')}</strong> (Khóa chuột) • <strong>Ctrl+Alt+C</strong> (Hiệu chỉnh)</div>
           </div>
           <button type="button" class="btn-sm" id="ovCloseSettingsBtn">Đóng</button>
         </div>
@@ -405,8 +424,9 @@
             <input id="ovHotkeyInput" type="text" value="${escapeHtml(s.lockHotkey || 'Alt+L')}" style="width:92px;padding:4px 7px;font-family:var(--font-mono,'JetBrains Mono',monospace);font-size:12px;" title="Tránh F9 vì trùng khóa viền chuột TFT" />
             <button type="button" class="btn-sm btn-cyan" id="ovSaveHotkeyBtn">Lưu</button>
           </label>
-          <div class="flex-row" style="gap:6px;">
+          <div class="flex-row" style="gap:6px;flex-wrap:wrap;">
             <button type="button" class="btn-sm" id="ovResetLayoutBtn">↺ Đặt lại vị trí</button>
+            <button type="button" class="btn-sm" id="ovResetCalibBtn" title="Xóa khung hiệu chỉnh tay và đưa về chuẩn 16:9">↺ Reset khung 16:9</button>
             <button type="button" class="btn-sm btn-cyan" id="ovOpenLootBtn">🎁 Bảng Nổ Hũ</button>
           </div>
         </div>
@@ -461,6 +481,18 @@
       updateOverlaySetting({ resetLayout: true });
       window.TFT_HUB.helpers.showToast('Đã đặt lại tọa độ mặc định cho 3 widget!', 'info');
     });
+    document.getElementById('ovResetCalibBtn')?.addEventListener('click', async () => {
+      try {
+        const res = await window.TFT_HUB.helpers.apiJson('/api/overlay/reset-calibration', { method: 'POST', body: '{}' });
+        if (res && res.ok) {
+          window.TFT_HUB.helpers.showToast('Đã đặt lại khung nhận diện về chuẩn 16:9!', 'good');
+        } else {
+          window.TFT_HUB.helpers.showToast('Không thể đặt lại khung lúc này (chỉ hỗ trợ trên bản Desktop).', 'danger');
+        }
+      } catch {
+        window.TFT_HUB.helpers.showToast('Tính năng này chỉ dùng trên bản Desktop.', 'info');
+      }
+    });
     document.getElementById('ovOpenLootBtn')?.addEventListener('click', () => {
       ui.modalOpen = false;
       openLootDrawerModal();
@@ -513,14 +545,27 @@
         </div>
         <div class="wg-units-strip">
           ${boardUnits
-            .map(
-              (u) => `
-            <div class="wg-unit ${costClass(u.cost)} ${u.isCarry ? 'is-carry' : ''}" title="${escapeHtml(u.name)}">
+            .map((u) => {
+              const starLv = Number(u.starLevel || 0);
+              const tStar = Number(u.targetStar || 2);
+              const done = Boolean(u.stopHighlight || (starLv > 0 && starLv >= tStar));
+              const badge = done
+                ? `<span style="position:absolute;left:0;right:0;bottom:0;font-size:8px;line-height:1.1;text-align:center;background:rgba(16,185,129,0.9);color:#052e16;font-weight:900;border-radius:0 0 3px 3px;">✓${starLv}★</span>`
+                : starLv === 2
+                  ? `<span style="position:absolute;left:0;right:0;bottom:0;font-size:8px;line-height:1.1;text-align:center;background:rgba(245,158,11,0.92);color:#111827;font-weight:900;border-radius:0 0 3px 3px;">★★</span>`
+                  : u.isThreeStar
+                    ? `<span class="wg-unit-stars">★★★</span>`
+                    : '';
+              const tip = done
+                ? `${u.name} (${starLv}★ — đã tắt viền Shop, bấm để mở lại)`
+                : `${u.name} (bấm đánh dấu ${tStar === 3 ? '2★/3★' : '2★'} để tắt viền Shop)`;
+              return `
+            <button type="button" class="wg-unit ${costClass(u.cost)} ${u.isCarry ? 'is-carry' : ''}" data-wg-toggle-star="${escapeHtml(u.championApiName)}" data-wg-max-star="${tStar}" style="padding:0;cursor:pointer;position:relative;${done ? 'opacity:0.42;filter:grayscale(0.6);' : ''}" title="${escapeHtml(tip)}">
               <img src="${iconUrl(u.iconPath, u.name)}" alt="${escapeHtml(u.name)}" />
-              ${u.isThreeStar ? `<span class="wg-unit-stars">★★★</span>` : ''}
-            </div>
-          `
-            )
+              ${badge}
+            </button>
+          `;
+            })
             .join('')}
         </div>
         ${
@@ -569,11 +614,11 @@
       ...(sp.radiant || []).slice(0, 2).map((x) => ({ ...x, badge: 'AS', clr: '#38bdf8' })),
     ];
     const specialStrip = spChips.length
-      ? `<div class="wg-craft-strip" style="padding:3px 6px;gap:4px;">
-          <span class="wg-craft-label" style="color:#c4b5fd;">✨ Đặc biệt:</span>
+      ? `<div class="wg-craft-strip" style="padding:4px 6px;gap:5px;flex-wrap:wrap;">
+          <span class="wg-craft-label" style="color:#c4b5fd;font-size:10px;">✨ Ấn/TT/AS:</span>
           ${spChips
             .map(
-              (c) => `<span class="wg-craft-chip" style="border-color:${c.clr};" title="[${c.badge}] ${escapeHtml(c.name)} — ${escapeHtml(c.reason)}"><img src="${iconUrl(c.iconPath, c.name)}" alt="${escapeHtml(c.name)}" /></span>`
+              (c) => `<span class="wg-craft-chip" style="position:relative;border-color:${c.clr};" title="[${c.badge}] ${escapeHtml(c.name)} — ${escapeHtml(c.reason)}"><img src="${iconUrl(c.iconPath, c.name)}" alt="${escapeHtml(c.name)}" /><span style="position:absolute;right:-3px;bottom:-3px;font-size:7.5px;line-height:1;padding:1px 2px;border-radius:3px;background:${c.clr};color:#0b1020;font-weight:900;">${escapeHtml(c.badge)}</span></span>`
             )
             .join('')}
         </div>`
@@ -670,6 +715,21 @@
       });
     });
 
+    root.querySelectorAll('[data-wg-toggle-star]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const api = btn.dataset.wgToggleStar;
+        const maxStar = Number(btn.dataset.wgMaxStar) >= 3 ? 3 : 2;
+        try {
+          const nextSnap = await window.TFT_HUB.helpers.apiJson('/api/live/items', {
+            method: 'POST',
+            body: JSON.stringify({ toggleChampStar: api, maxStar }),
+          });
+          if (nextSnap?.ok) window.TFT_HUB.helpers.setLiveState(nextSnap);
+          renderWidget();
+        } catch {}
+      });
+    });
+
     root.querySelectorAll('[data-wg-toggle-comp]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const compApi = btn.dataset.wgToggleComp;
@@ -689,6 +749,14 @@
     root.querySelectorAll('[data-ov-loot-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
         ui.activeLootTab = btn.dataset.ovLootTab;
+        ui.lootRange = 'all';
+        renderWidget();
+      });
+    });
+
+    root.querySelectorAll('[data-ov-loot-range]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        ui.lootRange = btn.dataset.ovLootRange;
         renderWidget();
       });
     });

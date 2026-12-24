@@ -32,7 +32,7 @@ powershell -NoProfile -Command ^
 if exist "%APP_DIR%\lib\TftOverlayHost.exe" (
   "%APP_DIR%\lib\TftOverlayHost.exe" --check >nul 2>nul
   if %errorlevel%==0 (
-    start "" "%APP_DIR%\lib\TftOverlayHost.exe"
+    start "" "%APP_DIR%\lib\TftOverlayHost.exe" --show-hud
     if exist "%APP_DIR%\lib\TftVisionEngine.exe" start "" "%APP_DIR%\lib\TftVisionEngine.exe"
     exit /b 0
   )

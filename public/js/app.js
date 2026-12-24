@@ -1091,7 +1091,7 @@ async function initInGameFeature() {
         });
       }
 
-      apiJson('/api/hud/launch', { method: 'POST', body: '{}' }).catch(() => {});
+      apiJson('/api/hud/launch', { method: 'POST', body: JSON.stringify({ ensureHostOnly: true }) }).catch(() => {});
     }
   }
 
