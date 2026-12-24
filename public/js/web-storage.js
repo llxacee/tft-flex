@@ -3144,11 +3144,26 @@
     return { emblems, artifacts, radiant };
   }
 
+  function pvIsFastLevelComp(pinnedComp) {
+    if (!pinnedComp) return false;
+    const txt = `${pinnedComp?.metaStats?.levelling || ''} ${pinnedComp?.name || ''}`.toLowerCase();
+    if (/reroll|cham|slow\s*roll/.test(txt)) return false;
+    return /fast\s*[89]|cap\s*[89]/.test(txt);
+  }
+
+  function pvGetChampTargetStar(champApi, pinnedComp, needs) {
+    if (!needs || !champApi || !needs.champions.has(champApi)) return 0;
+    if (needs.rerollTargets.has(champApi)) return 3;
+    if (needs.carries.has(champApi)) return pvIsFastLevelComp(pinnedComp) ? 2 : 3;
+    return 2;
+  }
+
   function pvEvaluateLiveState(rawState, comps, gameData, itemStats) {
     const maps = pvBuildLookupMaps(gameData);
     const compList = Array.isArray(comps) ? comps : [];
     const ownedItems = pvNormalizeOwnedItems(rawState?.ownedItems);
     const ownedChamps = pvUniqueArr(rawState?.ownedChamps);
+    const champStars = rawState?.champStars && typeof rawState.champStars === 'object' ? rawState.champStars : {};
     const pinnedComp = rawState?.pinnedCompId ? compList.find((c) => c && c.id === rawState.pinnedCompId) || null : null;
     const cvIn = rawState?.cvEvents || {};
     const benchSlots = Array.isArray(cvIn.itemBench?.slots) ? cvIn.itemBench.slots : [];
@@ -3176,6 +3191,9 @@
             }),
             board: (pinnedComp.board || []).map((u) => {
               const ch = maps.champMap.get(u.championApiName);
+              const needsP = pvInferCompNeeds(pinnedComp, maps);
+              const targetStar = pvGetChampTargetStar(u.championApiName, pinnedComp, needsP);
+              const starLevel = Number(champStars[u.championApiName] || 0);
               return {
                 championApiName: u.championApiName,
                 name: ch?.name || u.championApiName,
@@ -3183,6 +3201,9 @@
                 iconPath: ch?.iconPath || '',
                 isCarry: Boolean(u.isCarry),
                 isThreeStar: Boolean(u.isThreeStar),
+                targetStar,
+                starLevel,
+                stopHighlight: Boolean(targetStar > 0 && starLevel >= targetStar),
                 items: (u.items || []).map((itId) => {
                   const it = maps.allItemsMap.get(itId);
                   return it ? { apiName: it.apiName, name: it.name, iconPath: it.iconPath } : { apiName: itId, name: itId, iconPath: '' };
@@ -3209,7 +3230,7 @@
         activeTraits: { visible: Boolean(cvIn.activeTraits?.visible), updatedAt: cvIn.activeTraits?.updatedAt || null, traits: Array.isArray(cvIn.activeTraits?.traits) ? cvIn.activeTraits.traits : [] },
         equipped: { visible: Boolean(cvIn.equipped?.visible), updatedAt: cvIn.equipped?.updatedAt || null, bars: Number(cvIn.equipped?.bars || 0), units: equippedUnits, items: Array.isArray(cvIn.equipped?.items) ? cvIn.equipped.items : [] },
       },
-      derived: { topComps: ranked.slice(0, 5), rankedCount: ranked.length, carouselPriority, componentCounts, craftableNow, unitProgress: allocation.unitProgress, allUnitsFull: allocation.allUnitsFull, specialSuggestions, suggestedLootTableId: null, pinnedCompSummary: pinnedSummary },
+      derived: { topComps: ranked.slice(0, 5), rankedCount: ranked.length, carouselPriority, componentCounts, craftableNow, unitProgress: allocation.unitProgress, allUnitsFull: allocation.allUnitsFull, specialSuggestions, isFastComp: pvIsFastLevelComp(pinnedComp), suggestedLootTableId: null, pinnedCompSummary: pinnedSummary },
     };
   }
 
@@ -3261,6 +3282,7 @@
         pinnedCompId: raw.pinnedCompId || null,
         ownedItems: pvNormalizeOwnedItems(raw.ownedItems),
         ownedChamps: pvUniqueArr(raw.ownedChamps),
+        champStars: raw.champStars && typeof raw.champStars === 'object' ? raw.champStars : {},
         cvEvents: raw.cvEvents || { shop: { visible: false, slots: [] }, armory: { visible: false, items: [] }, augments: { visible: false, cards: [] } },
         updatedAt: raw.updatedAt || new Date().toISOString(),
       };
@@ -3270,6 +3292,7 @@
       pinnedCompId: null,
       ownedItems: pvNormalizeOwnedItems({}),
       ownedChamps: [],
+      champStars: {},
       cvEvents: { shop: { visible: false, slots: [] }, armory: { visible: false, items: [] }, augments: { visible: false, cards: [] } },
       updatedAt: new Date().toISOString(),
     };
@@ -3284,6 +3307,7 @@
       ...cur,
       ownedItems: pvNormalizeOwnedItems(cur.ownedItems),
       ownedChamps: pvUniqueArr(cur.ownedChamps),
+      champStars: { ...(cur.champStars || {}) },
     };
     if (payload.mode === 'toggle' && payload.category && payload.apiName) {
       const cat = String(payload.category);
@@ -3300,7 +3324,25 @@
     } else if (payload.clearAll) {
       next.ownedItems = pvNormalizeOwnedItems({});
       next.ownedChamps = [];
+      next.champStars = {};
     } else {
+      if (payload.toggleChampStar) {
+        const api = String(payload.toggleChampStar || '').trim();
+        const maxStar = Number(payload.maxStar) >= 3 ? 3 : 2;
+        if (api) {
+          const curLv = Number(next.champStars[api] || 0);
+          const nextLv = maxStar === 2 ? (curLv >= 2 ? 0 : 2) : (curLv < 2 ? 2 : curLv === 2 ? 3 : 0);
+          if (nextLv > 0) next.champStars[api] = nextLv; else delete next.champStars[api];
+        }
+      }
+      if (payload.champStars && typeof payload.champStars === 'object') {
+        const cleaned = {};
+        for (const [k, v] of Object.entries(payload.champStars)) {
+          const n = Number(v);
+          if (k && (n === 2 || n === 3)) cleaned[k] = n;
+        }
+        next.champStars = cleaned;
+      }
       if (payload.ownedItems !== undefined) next.ownedItems = pvNormalizeOwnedItems(payload.ownedItems);
       if (payload.ownedChamps !== undefined) next.ownedChamps = pvUniqueArr(payload.ownedChamps);
       if (payload.addComponent && !next.ownedItems.components.includes(payload.addComponent)) next.ownedItems.components.push(payload.addComponent);
