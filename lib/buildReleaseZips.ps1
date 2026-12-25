@@ -104,19 +104,20 @@ try {
   Copy-Item -LiteralPath $nodeSrc -Destination (Join-Path $stageFullRoot 'runtime\node.exe') -Force
 
   $readme = @(
-    '=== TFT FLEX - SO TAY CHIEN THUAT & MO BANG DTCL ==='
+    '=== TFT RACE - TRO LY CHIEN THUAT & OVERLAY DTCL ==='
     ''
     '1. CACH MO UNG DUNG LAN DAU:'
     '   - Giai nen toan bo thu muc nay ra mot cho tren may tinh Windows (vi du: ngoai Desktop).'
     '   - Bam dup vao "TFT FLEX" (hoac "MO_APP.bat") de mo ung dung ngay, khong can cai dat them gi.'
     '   - Luu y: Lan dau mo app tren Windows, neu hien bang xanh bao ve (Windows Defender), hay bam "More info" -> "Run anyway".'
     ''
-    '2. DUNG TRONG GAME & MINI HUD PHIM F8:'
-    '   - Muon mo Cua So Noi trong game (nhan F8 de an/hien nhanh): mo file "MO_APP_TRONG_GAME.bat" hoac bam nut "Dung trong game" ben trong app.'
-    '   - Muon xem tren dien thoai / iPad chung Wi-Fi: bam nut "Dung trong game" va quet ma QR.'
+    '2. LIVE OVERLAY & MINI HUD PHIM F8:'
+    '   - Muon mo Live Overlay & Cua So Noi trong game (nhan F8 de an/hien nhanh): mo file "MO_APP_TRONG_GAME.bat" hoac bam nut "Trong game (F8)" ben trong app.'
+    '   - Che do man hinh TFT khuyen dung: Khong Vien (Borderless) hoac Cua So (Windowed).'
     ''
     '3. DU LIEU CA NHAN AN TOAN & TU DONG CAP NHAT:'
-    '   - Toan bo giao an, Luat Chong Ngu, lich su tran va cai dat cua ban duoc luu rieng tai %APPDATA%\TFT-FLEX\data.'
+    '   - Toan bo giao an ca nhan, Watchlist va cai dat cua ban duoc luu rieng tai %APPDATA%\TFT-FLEX\data.'
+    '   - Tab Thach Dau su dung du lieu cong khai tu dong cap nhat hang ngay, khong can Riot API Key.'
     '   - Khi co phien ban moi, app se tu thong bao va tai goi cap nhat sieu nhe (duoi 2 MB), giu nguyen 100% du lieu ca nhan.'
   ) -join "`r`n"
   [System.IO.File]::WriteAllText((Join-Path $stageFullRoot 'HUONG_DAN_NHANH.txt'), $readme, (New-Object System.Text.UTF8Encoding($false)))

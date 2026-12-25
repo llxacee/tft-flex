@@ -21,8 +21,7 @@
       items: [
         { key: 'augmentTier', label: 'Hạng lõi nâng cấp khi chọn lõi', desc: 'Gắn badge S/A/B/C dưới từng thẻ 3 Lõi (tự ẩn khi thu gọn)' },
         { key: 'armoryTier', label: 'Hạng trang bị khi chọn kho đồ', desc: 'Gắn badge S/A/B/C góc trên trái từng ô Kho Vũ Khí' },
-        { key: 'lootTable', label: 'Thẻ Quà Nổ Hũ', desc: 'Hiện bảng mốc thưởng & tỉ lệ % của Mùa 19' },
-        { key: 'autoLootPopup', label: 'Tự bung Nổ Hũ theo Tộc Hệ', desc: 'Tự chuyển tab & mở Quà Nổ Hũ khi bật True Damage / Hyperpop / 8-Bit' },
+        { key: 'lootTable', label: 'Thẻ Quà Nổ Hũ', desc: 'Hiện bảng mốc thưởng & tỉ lệ % (mở/tắt thủ công)' },
       ],
     },
     {
@@ -31,7 +30,6 @@
       desc: 'Khoanh sáng tướng trong 5 ô Shop thuộc bài đã ghim.',
       items: [
         { key: 'shopHighlight', label: 'Viền sáng tướng trong cửa hàng', desc: 'Nổi bật tướng chủ lực / khung đội hình trên 5 ô Shop' },
-        { key: 'starCue', label: 'Đánh dấu hiệu ứng nâng sao (2★/3★)', desc: 'Gắn dấu nâng sao khi ô Shop có hiệu ứng nâng cấp của Riot' },
       ],
     },
   ];
@@ -65,9 +63,7 @@
       augmentTier: true,
       armoryTier: true,
       lootTable: false,
-      autoLootPopup: true,
       shopHighlight: true,
-      starCue: true,
       lockHotkey: 'Alt+L',
       exclusiveFullscreenDetected: false,
     };
@@ -292,7 +288,6 @@
           idx,
           champApi: c.apiName,
           cost: Number(c.cost || 1),
-          starCue: idx === 0,
         })),
       };
     } else if (kind === 'bench') {
@@ -346,7 +341,7 @@
       parts.push(`<div><strong style="color:#fde047;">Kho đồ:</strong> ${cv.armory.items.map((a) => `<span class="ov-sim-pill">${escapeHtml(a.name || a.itemApi)} <b>[${escapeHtml(a.tier || '?')}]</b></span>`).join(' ')}</div>`);
     }
     if (cv.shop?.visible && cv.shop.slots?.length) {
-      parts.push(`<div><strong style="color:#67e8f9;">Shop 5 ô:</strong> ${cv.shop.slots.map((s) => `<span class="ov-sim-pill">${escapeHtml(s.name || s.champApi)}${s.starCue ? ' ★' : ''}${s.highlightRole ? ` (${escapeHtml(s.highlightRole)})` : ''}</span>`).join(' ')}</div>`);
+      parts.push(`<div><strong style="color:#67e8f9;">Shop 5 ô:</strong> ${cv.shop.slots.map((s) => `<span class="ov-sim-pill">${escapeHtml(s.name || s.champApi)}${s.highlightRole ? ` (${escapeHtml(s.highlightRole)})` : ''}</span>`).join(' ')}</div>`);
     }
     if (cv.itemBench?.visible && cv.itemBench.slots?.length) {
       parts.push(`<div><strong style="color:#6ee7b7;">Tủ đồ:</strong> ${cv.itemBench.slots.map((b) => `<span class="ov-sim-pill">${escapeHtml(b.name || b.itemApi)}</span>`).join(' ')}</div>`);

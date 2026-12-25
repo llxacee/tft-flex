@@ -1,8 +1,8 @@
 (() => {
   const RADAR_REGIONS = [
-    { id: 'VN2', label: 'VN2 — Việt Nam' },
-    { id: 'KR', label: 'KR — Hàn Quốc' },
-    { id: 'NA1', label: 'NA1 — Bắc Mỹ' },
+    { id: 'VN2', label: 'VN2 — Việt Nam', flag: '🇻🇳' },
+    { id: 'KR', label: 'KR — Hàn Quốc', flag: '🇰🇷' },
+    { id: 'NA1', label: 'NA1 — Bắc Mỹ', flag: '🇺🇸' },
   ];
 
   const WATCHLIST_REGIONS = [
@@ -16,42 +16,35 @@
     { id: 'EUW1', label: 'EUW1 — Tây Âu' },
   ];
 
+  const AUG_RARITY_FILTERS = [
+    { id: 'ALL', label: 'Tất cả' },
+    { id: 'Bạc', label: 'Bạc' },
+    { id: 'Vàng', label: 'Vàng' },
+    { id: 'Kim Cương', label: 'Kim Cương' },
+  ];
+
   const local = {
-    mode: 'radar', // 'radar' | 'watchlist'
+    mode: 'radar', // 'radar' | 'augments' | 'watchlist'
     radarRegion: 'VN2',
-    topCount: 15,
-    windowHours: 48,
-    matchesPerPlayer: 6,
+    radarDays: 2,
     watchlistRegion: 'VN2',
     watchlistCount: 15,
     watchlistRiotId: '',
+    augSearch: '',
+    augRarity: 'ALL',
     expandedPlayers: new Set(),
     loaded: false,
     loadingState: false,
-    keySaving: false,
+    refreshingRadar: false,
     watchlistBusy: false,
-    pollTimer: null,
+    syncingPlayerKey: '',
     state: {
       updatedAt: null,
       patch: '',
+      source: 'MetaTFT Public API',
       radarByRegion: {},
+      augmentTiers: [],
       watchlist: [],
-      cachedMatchCount: 0,
-      hasRiotKey: false,
-      maskedRiotKey: '',
-      isWebFallback: false,
-      keyStatus: {
-        status: 'unknown',
-        message: 'Đang kiểm tra...',
-        lastCheckedAt: null,
-        retryAfterSec: 0,
-      },
-      scanJob: {
-        running: false,
-        region: '',
-        progress: null,
-        lastError: '',
-      },
     },
   };
 
@@ -75,7 +68,7 @@
     });
   }
 
-  function avpBadgeClass(avp) {
+  function avpClass(avp) {
     const n = Number(avp);
     if (!Number.isFinite(n) || n <= 0) return 'td-avp-neutral';
     if (n <= 4.0) return 'td-avp-good';
@@ -83,98 +76,35 @@
     return 'td-avp-warn';
   }
 
-  function placementBadgeClass(rank) {
+  function placementClass(rank) {
     const n = Number(rank) || 8;
     if (n === 1) return 'td-rank-1';
     if (n <= 4) return 'td-rank-top4';
     return 'td-rank-bot4';
   }
 
-  function getKeyBadgeMeta(keyStatus, hasRiotKey) {
-    const st = keyStatus?.status || (hasRiotKey ? 'unknown' : 'missing');
-    if (st === 'valid') {
-      return { cls: 'td-key-valid', icon: '🟢', label: 'Còn hạn' };
-    }
-    if (st === 'expired') {
-      return { cls: 'td-key-expired', icon: '🔴', label: 'Hết hạn (401/403)' };
-    }
-    if (st === 'rate_limited') {
-      return { cls: 'td-key-warn', icon: '🟡', label: 'Rate limit (429)' };
-    }
-    if (st === 'missing') {
-      return { cls: 'td-key-missing', icon: '⚪', label: 'Chưa có key' };
-    }
-    return { cls: 'td-key-unknown', icon: '🔵', label: hasRiotKey ? 'Chưa kiểm tra' : 'Chưa có key' };
-  }
-
-  function stopStatusPolling() {
-    if (local.pollTimer) {
-      clearTimeout(local.pollTimer);
-      local.pollTimer = null;
-    }
-  }
-
-  function scheduleStatusPolling() {
-    stopStatusPolling();
-    if (!local.state.scanJob?.running) return;
-    local.pollTimer = setTimeout(async () => {
-      try {
-        const res = await H().apiJson('/api/challenger/status');
-        local.state.scanJob = res.scanJob || { running: false };
-        if (res.keyStatus) local.state.keyStatus = res.keyStatus;
-        if (typeof res.cachedMatchCount === 'number') {
-          local.state.cachedMatchCount = res.cachedMatchCount;
-        }
-
-        if (local.state.scanJob.running) {
-          render();
-          scheduleStatusPolling();
-        } else {
-          const wasCancelled = Boolean(local.state.scanJob.cancelled || local.state.scanJob.progress?.stage === 'cancelled');
-          const lastErr = local.state.scanJob.lastError;
-          await loadChallengerState(true);
-          if (lastErr) {
-            H().showToast(lastErr, 'danger');
-          } else if (wasCancelled) {
-            H().showToast('Đã dừng quét Radar. Các trận đã tải vẫn được lưu trong cache.', 'info');
-          } else {
-            H().showToast('Đã hoàn tất quét Radar Thách Đấu!', 'good');
-          }
-        }
-      } catch {
-        stopStatusPolling();
-      }
-    }, 1200);
-  }
-
   async function loadChallengerState(forceRender = true) {
     if (local.loadingState) return;
     local.loadingState = true;
     try {
-      const data = await H().apiJson('/api/challenger/state');
+      const data = await H().apiJson('/api/challenger/state', { timeoutMs: 20000 });
       local.state = {
-        ...local.state,
-        ...data,
-        radarByRegion: data.radarByRegion || {},
+        updatedAt: data.updatedAt || null,
+        patch: data.patch || '',
+        source: data.source || 'MetaTFT Public API',
+        radarByRegion: data.radarByRegion && typeof data.radarByRegion === 'object' ? data.radarByRegion : {},
+        augmentTiers: Array.isArray(data.augmentTiers) ? data.augmentTiers : [],
         watchlist: Array.isArray(data.watchlist) ? data.watchlist : [],
-        scanJob: data.scanJob || { running: false, progress: null },
       };
       local.loaded = true;
-
       if (!local.state.radarByRegion[local.radarRegion]) {
-        const available = Object.keys(local.state.radarByRegion).find(
-          (r) => (local.state.radarByRegion[r]?.matchesAnalyzed || 0) > 0
+        const avail = RADAR_REGIONS.map((r) => r.id).find(
+          (id) => (local.state.radarByRegion[id]?.matchesAnalyzed || 0) > 0
         );
-        if (available) local.radarRegion = available;
-      }
-
-      if (local.state.scanJob?.running) {
-        scheduleStatusPolling();
-      } else {
-        stopStatusPolling();
+        if (avail) local.radarRegion = avail;
       }
     } catch (err) {
-      H().showToast(err.message || 'Không tải được dữ liệu Tab Thách Đấu.', 'danger');
+      H().showToast(err?.message || 'Không tải được dữ liệu Thách Đấu.', 'danger');
     } finally {
       local.loadingState = false;
       if (forceRender && window.TFT_HUB.state.activeTab === 'thachdau') {
@@ -183,12 +113,155 @@
     }
   }
 
-  function renderQuickKeyBar() {
+  function isPlayerFollowed(riotId, region) {
+    const low = String(riotId || '').trim().toLowerCase();
+    if (!low) return false;
+    return (local.state.watchlist || []).some(
+      (w) =>
+        String(w.riotId || '').trim().toLowerCase() === low &&
+        (!region || String(w.region || '').toUpperCase() === String(region).toUpperCase())
+    );
+  }
+
+  async function refreshRadar(regionOnly = null) {
+    if (local.refreshingRadar) return;
+    local.refreshingRadar = true;
+    render();
+    try {
+      const payload = regionOnly ? { region: regionOnly, days: local.radarDays } : {};
+      const res = await H().apiJson('/api/challenger/radar/refresh', {
+        method: 'POST',
+        timeoutMs: 30000,
+        body: JSON.stringify(payload),
+      });
+      local.state = {
+        ...local.state,
+        updatedAt: res.updatedAt || new Date().toISOString(),
+        patch: res.patch || local.state.patch,
+        source: res.source || local.state.source,
+        radarByRegion: res.radarByRegion && typeof res.radarByRegion === 'object'
+          ? { ...local.state.radarByRegion, ...res.radarByRegion }
+          : local.state.radarByRegion,
+        augmentTiers: Array.isArray(res.augmentTiers) && res.augmentTiers.length
+          ? res.augmentTiers
+          : local.state.augmentTiers,
+        watchlist: Array.isArray(res.watchlist) ? res.watchlist : local.state.watchlist,
+      };
+      H().showToast(
+        regionOnly
+          ? `Đã cập nhật Radar ${regionOnly} mới nhất từ MetaTFT!`
+          : 'Đã làm mới toàn bộ Radar Thách Đấu!',
+        'good'
+      );
+    } catch (err) {
+      H().showToast(err?.message || 'Không thể làm mới Radar lúc này.', 'danger');
+    } finally {
+      local.refreshingRadar = false;
+      render();
+    }
+  }
+
+  async function addOrSyncPlayer(riotId, region, isAdd = true) {
+    const cleanId = String(riotId || '').trim();
+    if (!cleanId || !cleanId.includes('#')) {
+      H().showToast('Vui lòng nhập Riot ID đúng dạng TênInGame#Tag.', 'danger');
+      return false;
+    }
+    const normReg = String(region || 'VN2').toUpperCase();
+    local.watchlistBusy = true;
+    local.syncingPlayerKey = `${normReg}:${cleanId.toLowerCase()}`;
+    render();
+    try {
+      const endpoint = isAdd ? '/api/challenger/watchlist/add' : '/api/challenger/watchlist/sync';
+      const res = await H().apiJson(endpoint, {
+        method: 'POST',
+        timeoutMs: 30000,
+        body: JSON.stringify({
+          riotId: cleanId,
+          region: normReg,
+          count: local.watchlistCount,
+        }),
+      });
+      if (Array.isArray(res.watchlist)) {
+        local.state.watchlist = res.watchlist;
+      }
+      if (res.player) {
+        const key = res.player.id || res.player.puuid || res.player.riotId;
+        if (key) local.expandedPlayers.add(key);
+      }
+      local.watchlistRiotId = '';
+      H().showToast(
+        isAdd
+          ? `Đã thêm ${res.player?.riotId || cleanId} (${normReg}) vào Watchlist!`
+          : `Đã cập nhật lịch sử trận của ${res.player?.riotId || cleanId}!`,
+        'good'
+      );
+      return true;
+    } catch (err) {
+      H().showToast(err?.message || 'Không thể tải hồ sơ tuyển thủ.', 'danger');
+      return false;
+    } finally {
+      local.watchlistBusy = false;
+      local.syncingPlayerKey = '';
+      render();
+    }
+  }
+
+  async function syncAllPlayers() {
+    if (local.watchlistBusy || !(local.state.watchlist || []).length) return;
+    local.watchlistBusy = true;
+    local.syncingPlayerKey = '__ALL__';
+    render();
+    try {
+      const res = await H().apiJson('/api/challenger/watchlist/sync', {
+        method: 'POST',
+        timeoutMs: 60000,
+        body: JSON.stringify({ syncAll: true, count: local.watchlistCount }),
+      });
+      if (Array.isArray(res.watchlist)) {
+        local.state.watchlist = res.watchlist;
+      }
+      const errCount = Array.isArray(res.errors) ? res.errors.length : 0;
+      H().showToast(
+        errCount > 0
+          ? `Đã cập nhật Watchlist (${errCount} tuyển thủ tạm chưa phản hồi).`
+          : 'Đã cập nhật toàn bộ Watchlist thành công!',
+        errCount > 0 ? 'info' : 'good'
+      );
+    } catch (err) {
+      H().showToast(err?.message || 'Không thể đồng bộ Watchlist.', 'danger');
+    } finally {
+      local.watchlistBusy = false;
+      local.syncingPlayerKey = '';
+      render();
+    }
+  }
+
+  async function removePlayer(targetId, displayName) {
+    if (!targetId) return;
+    local.watchlistBusy = true;
+    render();
+    try {
+      const res = await H().apiJson(`/api/challenger/watchlist/${encodeURIComponent(targetId)}`, {
+        method: 'DELETE',
+      });
+      if (Array.isArray(res.watchlist)) {
+        local.state.watchlist = res.watchlist;
+      }
+      local.expandedPlayers.delete(targetId);
+      H().showToast(`Đã bỏ theo dõi ${displayName || targetId}.`, 'info');
+    } catch (err) {
+      H().showToast(err?.message || 'Không thể xóa tuyển thủ.', 'danger');
+    } finally {
+      local.watchlistBusy = false;
+      render();
+    }
+  }
+
+  function renderHeader() {
     const { escapeHtml } = H();
     const s = local.state;
-    const badge = getKeyBadgeMeta(s.keyStatus, s.hasRiotKey);
-    const isWeb = Boolean(window.TFT_WEB_ADAPTER?.isWebMode || s.isWebFallback);
-    const statusMsg = s.keyStatus?.message || '';
+    const augCount = (s.augmentTiers || []).reduce((sum, g) => sum + (g.augments?.length || 0), 0);
 
     return `
       <div class="card td-key-card">
@@ -196,30 +269,33 @@
           <div class="td-key-info">
             <div class="td-key-title-row">
               <span class="td-title-icon">👑</span>
-              <strong>Tracking Thách Đấu</strong>
-              <span class="td-key-badge ${badge.cls}">${badge.icon} ${escapeHtml(badge.label)}</span>
-              ${s.maskedRiotKey ? `<span class="td-mono-chip">Key: ${escapeHtml(s.maskedRiotKey)}</span>` : ''}
-              <span class="td-mono-chip" title="Số trận đã cache trên máy để không bao giờ tải lại trận cũ">💾 Cache: ${Number(s.cachedMatchCount) || 0} trận</span>
+              <strong>Thách Đấu Live</strong>
+              <span class="td-key-badge td-key-valid">🟢 Không cần Riot Key</span>
+              ${s.patch ? `<span class="td-mono-chip">Bản ${escapeHtml(s.patch)}</span>` : ''}
+              <span class="td-mono-chip">Nguồn: ${escapeHtml(s.source || 'MetaTFT Public API')}</span>
             </div>
             <div class="muted td-key-sub">
-              ${escapeHtml(statusMsg)}
-              ${s.updatedAt ? ` • Cập nhật gần nhất: <strong>${escapeHtml(formatTimeAgo(s.updatedAt))}</strong>` : ''}
+              Tự động tổng hợp hằng ngày qua dữ liệu công khai (cào sẵn 1 ngày/lần) • Cập nhật gần nhất: <strong>${escapeHtml(formatTimeAgo(s.updatedAt))}</strong>
             </div>
           </div>
-          <form id="tdKeyForm" class="td-key-form">
-            <input id="tdRiotKeyInput" type="password" placeholder="Dán nhanh Riot API Key (RGAPI-...)" autocomplete="off" />
-            <button type="submit" class="btn-primary btn-sm" ${local.keySaving ? 'disabled' : ''}>
-              ${local.keySaving ? 'Đang kiểm tra...' : 'Lưu & Kiểm tra'}
+          <div class="flex-row" style="gap:8px;flex-wrap:wrap;">
+            <button id="tdRefreshAllBtn" type="button" class="btn-cyan btn-sm" ${local.refreshingRadar ? 'disabled' : ''}>
+              ${local.refreshingRadar ? '⏳ Đang làm mới...' : '⟳ Làm mới Radar'}
             </button>
-          </form>
+          </div>
         </div>
-        ${
-          isWeb
-            ? `<div class="td-web-banner">
-                🌐 <strong>Chế độ Web:</strong> Mặc định hiển thị dữ liệu snapshot mới nhất từ <code>challenger-track.json</code> ngay cả khi key hết hạn. Khi dán Riot API Key cá nhân ở trên, bạn có thể bấm <strong>Quét Radar Top BXH</strong> trực tiếp ngay trên trình duyệt (tự chia nhỏ lượt gọi + lưu cache trên máy).
-              </div>`
-            : ''
-        }
+      </div>
+
+      <div class="subtab-bar td-mode-bar" role="tablist">
+        <button type="button" class="subtab-btn ${local.mode === 'radar' ? 'active' : ''}" data-td-mode="radar">
+          📡 Radar Khu Vực
+        </button>
+        <button type="button" class="subtab-btn ${local.mode === 'augments' ? 'active' : ''}" data-td-mode="augments">
+          ✨ Xếp Hạng Lõi${augCount ? ` (${augCount})` : ''}
+        </button>
+        <button type="button" class="subtab-btn ${local.mode === 'watchlist' ? 'active' : ''}" data-td-mode="watchlist">
+          👀 Watchlist Cao Thủ (${(s.watchlist || []).length})
+        </button>
       </div>
     `;
   }
@@ -248,89 +324,39 @@
 
   function renderRadarView() {
     const { escapeHtml, iconUrl, costClass, tipAttrs } = H();
-    const s = local.state;
-    const radar = s.radarByRegion?.[local.radarRegion] || null;
-    const scanJob = s.scanJob || {};
-    const prog = scanJob.progress || {};
-    const pct = prog.total > 0 ? Math.min(100, Math.round((Number(prog.done || 0) / prog.total) * 100)) : 8;
+    const radar = local.state.radarByRegion?.[local.radarRegion] || null;
     const compsList = window.TFT_HUB.state.comps || [];
     const compIdSet = new Set(compsList.map((c) => c.id));
-    const watchlistPuuids = new Set((s.watchlist || []).map((w) => w.puuid));
 
-    const controlsHtml = `
+    const regionBarHtml = `
       <div class="card td-controls-card">
-        <div class="td-controls-row">
-          <div class="td-field">
-            <label>Máy chủ</label>
-            <select id="tdRadarRegion">
-              ${RADAR_REGIONS.map(
-                (r) => `<option value="${r.id}" ${local.radarRegion === r.id ? 'selected' : ''}>${escapeHtml(r.label)}</option>`
-              ).join('')}
-            </select>
+        <div class="flex-between" style="flex-wrap:wrap;gap:10px;">
+          <div class="td-region-pills">
+            ${RADAR_REGIONS.map(
+              (r) => `<button type="button" class="td-region-pill ${local.radarRegion === r.id ? 'active' : ''}" data-td-region="${r.id}">${r.flag} ${escapeHtml(r.label)}</button>`
+            ).join('')}
           </div>
-          <div class="td-field">
-            <label>Top BXH</label>
-            <select id="tdRadarTopCount">
-              <option value="15" ${local.topCount === 15 ? 'selected' : ''}>Top 15 Thách Đấu</option>
-              <option value="20" ${local.topCount === 20 ? 'selected' : ''}>Top 20 Thách Đấu</option>
+          <div class="flex-row" style="gap:8px;flex-wrap:wrap;">
+            <select id="tdRadarDays" aria-label="Khung thời gian" style="width:auto;">
+              <option value="1" ${local.radarDays === 1 ? 'selected' : ''}>24 giờ gần đây</option>
+              <option value="2" ${local.radarDays === 2 ? 'selected' : ''}>48 giờ gần đây</option>
+              <option value="7" ${local.radarDays === 7 ? 'selected' : ''}>7 ngày gần đây</option>
             </select>
-          </div>
-          <div class="td-field">
-            <label>Khung giờ</label>
-            <select id="tdRadarHours">
-              <option value="24" ${local.windowHours === 24 ? 'selected' : ''}>24 giờ gần đây</option>
-              <option value="48" ${local.windowHours === 48 ? 'selected' : ''}>48 giờ gần đây</option>
-            </select>
-          </div>
-          <div class="td-field">
-            <label>Số trận / người</label>
-            <select id="tdRadarPerPlayer">
-              <option value="5" ${local.matchesPerPlayer === 5 ? 'selected' : ''}>5 trận</option>
-              <option value="6" ${local.matchesPerPlayer === 6 ? 'selected' : ''}>6 trận</option>
-              <option value="8" ${local.matchesPerPlayer === 8 ? 'selected' : ''}>8 trận</option>
-            </select>
-          </div>
-          <div class="td-field td-field-action">
-            <button id="btnRunRadarScan" type="button" class="btn-primary" ${scanJob.running ? 'disabled' : ''}>
-              ${scanJob.running ? '⏳ Đang quét Radar...' : '📡 Quét Radar Top BXH'}
+            <button id="tdRefreshRegionBtn" type="button" class="btn-primary btn-sm" ${local.refreshingRadar ? 'disabled' : ''}>
+              ${local.refreshingRadar ? '⏳ Đang tải...' : `📡 Cập nhật ${escapeHtml(local.radarRegion)}`}
             </button>
           </div>
         </div>
-        <div class="muted" style="font-size:12px;margin-top:6px;">
-          Bộ điều tiết tốc độ tự động (~1.3s/request) + bỏ qua trận đã có trong cache local để tránh lỗi 429 và tối ưu hạn mức Riot Development Key.
-        </div>
-        ${
-          scanJob.running
-            ? `<div class="td-progress-wrap">
-                <div class="flex-between" style="font-size:12.5px;margin-bottom:5px;gap:8px;flex-wrap:wrap;">
-                  <span>${escapeHtml(prog.message || 'Đang đồng bộ dữ liệu từ Riot...')}</span>
-                  <div class="flex-row" style="gap:6px;">
-                    <span class="td-mono-chip">API: ${Number(prog.apiCalls || 0)} • Cache hit: ${Number(prog.cachedHits || 0)}</span>
-                    ${
-                      window.TFT_WEB_ADAPTER?.isWebMode || s.isWebFallback
-                        ? `<button id="btnStopRadarScan" type="button" class="btn-sm btn-danger" ${scanJob.cancelled ? 'disabled' : ''}>■ Dừng quét</button>`
-                        : ''
-                    }
-                  </div>
-                </div>
-                <div class="td-progress-track">
-                  <div class="td-progress-fill" style="width:${pct}%"></div>
-                </div>
-              </div>`
-            : ''
-        }
       </div>
     `;
 
-    if (!radar || !radar.matchesAnalyzed) {
+    if (!radar || (!radar.matchesAnalyzed && !(radar.topComps || []).length && !(radar.topPlayers || []).length)) {
       return `
-        ${controlsHtml}
+        ${regionBarHtml}
         <div class="card td-empty-state">
           <div style="font-size:28px;margin-bottom:6px;">📡</div>
-          <div style="font-weight:700;font-size:15px;">Chưa có dữ liệu Radar cho máy chủ ${escapeHtml(local.radarRegion)}</div>
-          <div class="muted" style="max-width:540px;margin:6px auto 0;">
-            Nhập Riot API Key ở thanh phía trên (nếu chưa có) rồi bấm <strong>Quét Radar Top BXH</strong> để tổng hợp đội hình, trang bị và lõi mạnh nhất 24–48h gần đây.
-          </div>
+          <div style="font-weight:700;font-size:15px;">Chưa có dữ liệu Radar cho ${escapeHtml(local.radarRegion)}</div>
+          <div class="muted" style="margin-top:6px;">Bấm <strong>Cập nhật ${escapeHtml(local.radarRegion)}</strong> để kéo dữ liệu mới nhất trực tiếp từ MetaTFT (không cần API key).</div>
         </div>
       `;
     }
@@ -338,19 +364,19 @@
     const statsBarHtml = `
       <div class="td-summary-grid">
         <div class="card td-stat-box">
-          <div class="muted">Tuyển thủ quét</div>
-          <div class="td-stat-val">${Number(radar.playersScanned) || 0} <span class="td-stat-sub">(${escapeHtml(radar.region)})</span></div>
+          <div class="muted">Máy chủ</div>
+          <div class="td-stat-val">${escapeHtml(radar.region)} <span class="td-stat-sub">(${escapeHtml(radar.windowHours || 48)}h)</span></div>
         </div>
         <div class="card td-stat-box">
-          <div class="muted">Trận đã phân tích</div>
-          <div class="td-stat-val">${Number(radar.matchesAnalyzed) || 0}</div>
+          <div class="muted">Trận Thách Đấu</div>
+          <div class="td-stat-val">${Number(radar.matchesAnalyzed || 0).toLocaleString('vi-VN')}</div>
         </div>
         <div class="card td-stat-box">
-          <div class="muted">Bàn cờ Top BXH</div>
-          <div class="td-stat-val">${Number(radar.boardsAnalyzed) || 0}</div>
+          <div class="muted">Bàn cờ phân tích</div>
+          <div class="td-stat-val">${Number(radar.boardsAnalyzed || 0).toLocaleString('vi-VN')}</div>
         </div>
         <div class="card td-stat-box">
-          <div class="muted">Thời điểm quét</div>
+          <div class="muted">Cập nhật lúc</div>
           <div class="td-stat-val" style="font-size:15px;">${escapeHtml(formatTimeAgo(radar.scannedAt))}</div>
         </div>
       </div>
@@ -363,192 +389,250 @@
               const hasGuide = c.compId && compIdSet.has(c.compId);
               const traitsHtml = (c.coreTraits || [])
                 .map(
-                  (tr) =>
-                    `<span class="td-trait-pill" ${tipAttrs('trait', tr.apiName)}>
+                  (tr) => `
+                    <span class="td-trait-pill" ${tipAttrs('trait', tr.name)}>
                       ${tr.iconPath ? `<img src="${escapeHtml(iconUrl(tr.iconPath, tr.name))}" alt="" />` : ''}
                       ${tr.avgUnits ? `${tr.avgUnits} ` : ''}${escapeHtml(tr.name)}
-                    </span>`
+                    </span>
+                  `
                 )
                 .join('');
               const unitsHtml = (c.coreUnits || [])
                 .map(
-                  (u) =>
-                    `<div class="td-core-unit ${u.isCarry ? 'is-carry' : ''}" ${tipAttrs('champion', u.apiName)}>
+                  (u) => `
+                    <div class="td-core-unit ${u.isCarry ? 'is-carry' : ''}" ${tipAttrs('champion', u.apiName)}>
                       <div class="td-unit-avatar ${costClass(u.cost)}">
                         <img src="${escapeHtml(iconUrl(u.iconPath, u.name))}" alt="${escapeHtml(u.name)}" />
                       </div>
                       <span class="td-core-unit-name">${escapeHtml(u.name)}</span>
-                    </div>`
+                    </div>
+                  `
                 )
                 .join('');
               const itemsHtml = (c.topItems || [])
                 .map(
                   (it) =>
-                    `<img class="td-comp-item-icon" src="${escapeHtml(iconUrl(it.iconPath, it.name))}" alt="${escapeHtml(it.name)}" ${tipAttrs('item', it.apiName)} />`
+                    `<img class="td-comp-item" src="${escapeHtml(iconUrl(it.iconPath, it.name))}" alt="${escapeHtml(it.name)}" ${tipAttrs('item', it.apiName)} />`
                 )
                 .join('');
-
               return `
-                <div class="card td-comp-card">
-                  <div class="flex-between" style="gap:8px;align-items:flex-start;">
-                    <div>
+                <article class="card td-comp-card">
+                  <div class="td-comp-head">
+                    <div style="min-width:0;">
                       <div class="td-comp-title">${escapeHtml(c.name)}</div>
-                      <div class="td-comp-traits">${traitsHtml}</div>
+                      <div class="td-traits-row">${traitsHtml}</div>
                     </div>
-                    <div class="td-metrics-pills">
-                      <span class="td-avp-pill ${avpBadgeClass(c.avp)}">AVP ${c.avp}</span>
-                      <span class="td-rate-pill">Top 4: ${c.top4Rate}%</span>
-                      <span class="td-rate-pill">Win: ${c.winRate}%</span>
-                      <span class="td-rate-pill">${c.count} trận</span>
-                    </div>
+                    <span class="td-avp-badge ${avpClass(c.avp)}">AVP ${Number(c.avp || 0).toFixed(2)}</span>
+                  </div>
+                  <div class="td-comp-metrics">
+                    <span>Top 4: <strong>${Number(c.top4Rate || 0).toFixed(1)}%</strong></span>
+                    <span>Top 1: <strong>${Number(c.winRate || 0).toFixed(1)}%</strong></span>
+                    <span>Mẫu: <strong>${Number(c.count || 0).toLocaleString('vi-VN')}</strong></span>
                   </div>
                   <div class="td-core-units-row">${unitsHtml}</div>
-                  <div class="flex-between" style="margin-top:8px;">
-                    <div class="flex-row" style="gap:6px;">
-                      <span class="muted" style="font-size:12px;">Đồ hay lắp:</span>
-                      <div class="flex-row" style="gap:4px;">${itemsHtml || '<span class="muted">—</span>'}</div>
-                    </div>
+                  <div class="td-comp-foot">
+                    <div class="td-comp-items">${itemsHtml}</div>
                     ${
                       hasGuide
-                        ? `<button type="button" class="btn-sm btn-cyan td-open-comp-btn" data-comp-id="${escapeHtml(c.compId)}">Mở Giáo Án</button>`
+                        ? `<button type="button" class="btn-sm btn-cyan" data-td-open-comp="${escapeHtml(c.compId)}">Mở giáo án</button>`
                         : ''
                     }
                   </div>
-                </div>
+                </article>
               `;
             })
             .join('')}
         </div>`
-      : '<div class="card muted">Chưa đủ dữ liệu tổng hợp đội hình.</div>';
+      : `<div class="muted">Chưa có đội hình đủ mẫu cho máy chủ này.</div>`;
 
     const itemsHtml = (radar.topItems || []).length
-      ? `<div class="td-rank-list">
+      ? `<div class="td-items-grid">
           ${radar.topItems
-            .slice(0, 12)
+            .slice(0, 18)
             .map(
-              (it, idx) => `
-              <div class="td-rank-item" ${tipAttrs('item', it.apiName)}>
-                <span class="td-rank-idx">#${idx + 1}</span>
-                <img class="td-rank-icon" src="${escapeHtml(iconUrl(it.iconPath, it.name))}" alt="${escapeHtml(it.name)}" />
-                <div class="td-rank-name">${escapeHtml(it.name)}</div>
-                <div class="td-rank-stats">
-                  <span class="td-avp-pill ${avpBadgeClass(it.avp)}">${it.avp}</span>
-                  <span class="muted">${it.top4Rate}% T4 • ${it.count}x</span>
+              (it) => `
+                <div class="td-item-row" ${tipAttrs('item', it.apiName)}>
+                  <img src="${escapeHtml(iconUrl(it.iconPath, it.name))}" alt="${escapeHtml(it.name)}" />
+                  <div class="td-item-meta">
+                    <div class="td-item-name">${escapeHtml(it.name)}</div>
+                    <div class="muted" style="font-size:11px;">Top 4: ${Number(it.top4Rate || 0).toFixed(0)}% • ${Number(it.count || 0).toLocaleString('vi-VN')} lượt</div>
+                  </div>
+                  <span class="td-avp-mini ${avpClass(it.avp)}">${Number(it.avp || 0).toFixed(2)}</span>
                 </div>
-              </div>`
+              `
             )
             .join('')}
         </div>`
-      : '<div class="muted">Chưa có thống kê trang bị.</div>';
-
-    const augsHtml = (radar.topAugments || []).length
-      ? `<div class="td-rank-list">
-          ${radar.topAugments
-            .slice(0, 12)
-            .map(
-              (aug, idx) => `
-              <div class="td-rank-item" ${tipAttrs('augment', aug.apiName)}>
-                <span class="td-rank-idx">#${idx + 1}</span>
-                <img class="td-rank-icon" src="${escapeHtml(iconUrl(aug.iconPath, aug.name))}" alt="${escapeHtml(aug.name)}" />
-                <div class="td-rank-name">
-                  ${escapeHtml(aug.name)}
-                  ${aug.rarityVi ? `<span class="muted" style="font-size:11px;">(${escapeHtml(aug.rarityVi)})</span>` : ''}
-                </div>
-                <div class="td-rank-stats">
-                  <span class="td-avp-pill ${avpBadgeClass(aug.avp)}">${aug.avp}</span>
-                  <span class="muted">${aug.top4Rate}% T4 • ${aug.count}x</span>
-                </div>
-              </div>`
-            )
-            .join('')}
-        </div>`
-      : '<div class="muted" style="font-size:12.5px;">Riot Match API mùa hiện tại chưa trả mảng augments trong dữ liệu trận đấu.</div>';
+      : `<div class="muted">Chưa có dữ liệu trang bị cho máy chủ này.</div>`;
 
     const playersHtml = (radar.topPlayers || []).length
-      ? `<div class="card">
-          <div class="flex-between" style="margin-bottom:10px;">
-            <h3 style="margin:0;">🏆 Top ${radar.topPlayers.length} BXH Cao Nhất vừa quét (${escapeHtml(radar.region)})</h3>
-            <span class="muted" style="font-size:12px;">Bấm "+ Theo dõi" để đưa thẳng vào Watchlist</span>
-          </div>
-          <div class="td-players-table-wrap">
-            <table class="td-players-table">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Riot ID</th>
-                  <th>Bậc Rank</th>
-                  <th>Điểm LP</th>
-                  <th>Thắng / Thua</th>
-                  <th>Trận trong ${radar.windowHours}h</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                ${radar.topPlayers
-                  .map((p) => {
-                    const hasName = p.riotId && p.riotId.includes('#');
-                    const alreadyWatched = watchlistPuuids.has(p.puuid);
-                    const tierLabel = p.tierVi || (p.tier === 'GRANDMASTER' ? 'Đại Cao Thủ' : p.tier === 'MASTER' ? 'Cao Thủ' : p.tier === 'DIAMOND' ? 'Kim Cương' : 'Thách Đấu');
-                    return `
-                      <tr>
-                        <td><strong>#${p.rankIndex}</strong></td>
-                        <td><strong>${escapeHtml(p.riotId)}</strong></td>
-                        <td><span class="td-rate-pill">${escapeHtml(tierLabel)}</span></td>
-                        <td class="td-mono">${Number(p.lp) || 0} LP</td>
-                        <td class="td-mono">${Number(p.wins) || 0}W / ${Number(p.losses) || 0}L</td>
-                        <td class="td-mono">${Number(p.gamesInWindow) || 0}</td>
-                        <td style="text-align:right;">
-                          ${
-                            alreadyWatched
-                              ? '<span class="td-watched-tag">✓ Đang theo dõi</span>'
-                              : hasName
-                                ? `<button type="button" class="btn-sm btn-cyan td-follow-top-btn" data-riot-id="${escapeHtml(p.riotId)}" data-region="${escapeHtml(radar.region)}">+ Theo dõi</button>`
-                                : '<span class="muted">—</span>'
-                          }
-                        </td>
-                      </tr>
-                    `;
-                  })
-                  .join('')}
-              </tbody>
-            </table>
-          </div>
+      ? `<div class="td-table-wrap">
+          <table class="td-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Tuyển thủ</th>
+                <th>Hạng &amp; LP</th>
+                <th>Tổng trận</th>
+                <th>AVP 20 trận</th>
+                <th>Biến động LP</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              ${radar.topPlayers
+                .map((p) => {
+                  const canFollow = p.riotId && p.riotId.includes('#');
+                  const followed = canFollow && isPlayerFollowed(p.riotId, radar.region);
+                  const lpDelta = p.recentLpChange;
+                  const lpHtml =
+                    lpDelta != null
+                      ? `<span class="${lpDelta >= 0 ? 'td-delta-pos' : 'td-delta-neg'}">${lpDelta >= 0 ? '+' : ''}${lpDelta} LP</span>`
+                      : `<span class="muted">—</span>`;
+                  return `
+                    <tr>
+                      <td><strong>#${p.rankIndex}</strong></td>
+                      <td><strong>${escapeHtml(p.riotId)}</strong></td>
+                      <td>${escapeHtml(p.tierVi || 'Thách Đấu')} <span class="td-lp-text">${Number(p.lp || 0).toLocaleString('vi-VN')} LP</span></td>
+                      <td>${Number(p.gamesTotal || (p.wins || 0) + (p.losses || 0)).toLocaleString('vi-VN')}</td>
+                      <td>${p.recentAvp != null ? `<span class="td-avp-mini ${avpClass(p.recentAvp)}">${Number(p.recentAvp).toFixed(2)}</span>` : `<span class="muted">${p.recentTop4Rate != null ? `Top4 ${p.recentTop4Rate}%` : '—'}</span>`}</td>
+                      <td>${lpHtml}</td>
+                      <td style="text-align:right;">
+                        ${
+                          canFollow
+                            ? `<button type="button" class="btn-sm ${followed ? '' : 'btn-cyan'}" data-td-follow-id="${escapeHtml(p.riotId)}" data-td-follow-region="${escapeHtml(radar.region)}" ${followed || local.watchlistBusy ? 'disabled' : ''}>
+                                ${followed ? '✓ Đang theo dõi' : '+ Theo dõi'}
+                              </button>`
+                            : ''
+                        }
+                      </td>
+                    </tr>
+                  `;
+                })
+                .join('')}
+            </tbody>
+          </table>
         </div>`
-      : '';
+      : `<div class="muted">Chưa có bảng xếp hạng cho máy chủ này.</div>`;
 
     return `
-      ${controlsHtml}
+      ${regionBarHtml}
       ${statsBarHtml}
-      <div class="td-section-head">
-        <h3>🔥 Top Đội Hình Leo Rank Mạnh Nhất</h3>
-      </div>
-      ${compsHtml}
-      <div class="grid-2 td-two-col">
-        <div class="card">
-          <h3 style="margin:0 0 10px 0;">⚔️ Top Trang Bị Được Lắp Nhiều</h3>
-          ${itemsHtml}
+      <div class="card stack-sm">
+        <div class="flex-between" style="flex-wrap:wrap;gap:6px;">
+          <h3 style="margin:0;">🔥 Đội hình Thách Đấu mạnh nhất — ${escapeHtml(radar.region)}</h3>
+          <span class="muted" style="font-size:12px;">Sắp xếp theo AVP (mẫu lớn từ MetaTFT Public API)</span>
         </div>
-        <div class="card">
-          <h3 style="margin:0 0 10px 0;">✨ Top Lõi Công Nghệ</h3>
-          ${augsHtml}
-        </div>
+        ${compsHtml}
       </div>
-      ${playersHtml}
+      <div class="card stack-sm">
+        <div class="flex-between" style="flex-wrap:wrap;gap:6px;">
+          <h3 style="margin:0;">⚔️ Trang bị &amp; Ấn hiệu quả nhất — ${escapeHtml(radar.region)}</h3>
+          <span class="muted" style="font-size:12px;">Không gồm mảnh lẻ</span>
+        </div>
+        ${itemsHtml}
+      </div>
+      <div class="card stack-sm">
+        <div class="flex-between" style="flex-wrap:wrap;gap:6px;">
+          <h3 style="margin:0;">🏆 Top ${Math.min(20, (radar.topPlayers || []).length)} Thách Đấu ${escapeHtml(radar.region)}</h3>
+          <span class="muted" style="font-size:12px;">Nguồn BXH: ${escapeHtml(radar.leaderboardSource || 'MetaTFT')} • Bấm "+ Theo dõi" để đưa vào Watchlist</span>
+        </div>
+        ${playersHtml}
+      </div>
     `;
+  }
+
+  function renderAugmentsView() {
+    const { escapeHtml, iconUrl, normalizeVi, tipAttrs } = H();
+    const groups = local.state.augmentTiers || [];
+    if (!groups.length) {
+      return `
+        <div class="card td-empty-state">
+          <div style="font-size:28px;margin-bottom:6px;">✨</div>
+          <div style="font-weight:700;font-size:15px;">Chưa có bảng Xếp Hạng Lõi</div>
+          <div class="muted" style="margin-top:6px;">Bấm <strong>Làm mới Radar</strong> ở góc trên để tải danh sách Tier Lõi từ tuyển thủ Thách Đấu.</div>
+        </div>
+      `;
+    }
+
+    const q = normalizeVi(local.augSearch);
+    const author = groups[0]?.author || 'Challenger MetaTFT';
+    const tierColors = {
+      S: '#fbbf24',
+      A: '#22d3ee',
+      B: '#34d399',
+      C: '#94a3b8',
+      D: '#f87171',
+    };
+
+    const filterBar = `
+      <div class="card td-controls-card">
+        <div class="flex-between" style="flex-wrap:wrap;gap:10px;">
+          <div>
+            <strong style="color:#f8fafc;">✨ Bảng Xếp Hạng Lõi (Chọn lọc bởi ${escapeHtml(author)})</strong>
+            <div class="muted" style="font-size:12px;">Riot đã ẩn tỉ lệ thắng Lõi toàn cầu — bảng này tổng hợp Tier S/A/B/C/D từ tuyển thủ Thách Đấu để tra cứu nhanh.</div>
+          </div>
+          <div class="flex-row" style="gap:8px;flex-wrap:wrap;">
+            <input id="tdAugSearch" type="text" value="${escapeHtml(local.augSearch)}" placeholder="Tìm tên lõi..." style="width:190px;" />
+            <div class="td-region-pills">
+              ${AUG_RARITY_FILTERS.map(
+                (rf) => `<button type="button" class="td-region-pill ${local.augRarity === rf.id ? 'active' : ''}" data-td-aug-rarity="${escapeHtml(rf.id)}">${escapeHtml(rf.label)}</button>`
+              ).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const tiersHtml = groups
+      .map((grp) => {
+        const filtered = (grp.augments || []).filter((a) => {
+          if (local.augRarity !== 'ALL' && String(a.rarityVi || '') !== local.augRarity) return false;
+          if (q && !normalizeVi(a.name).includes(q)) return false;
+          return true;
+        });
+        if (!filtered.length) return '';
+        const clr = tierColors[grp.tier] || '#94a3b8';
+        return `
+          <div class="card td-aug-tier-row">
+            <div class="td-aug-tier-badge" style="color:${clr};border-color:${clr};">${escapeHtml(grp.tier)}</div>
+            <div class="td-aug-tier-list">
+              ${filtered
+                .map(
+                  (a) => `
+                    <div class="td-aug-pill" ${tipAttrs('augment', a.apiName)}>
+                      <img src="${escapeHtml(iconUrl(a.iconPath, a.name))}" alt="${escapeHtml(a.name)}" />
+                      <div class="td-aug-pill-text">
+                        <span class="td-aug-pill-name">${escapeHtml(a.name)}</span>
+                        ${a.rarityVi ? `<span class="muted" style="font-size:10.5px;">${escapeHtml(a.rarityVi)}</span>` : ''}
+                      </div>
+                    </div>
+                  `
+                )
+                .join('')}
+            </div>
+          </div>
+        `;
+      })
+      .filter(Boolean)
+      .join('');
+
+    return `${filterBar}${tiersHtml || `<div class="card td-empty-state"><div class="muted">Không tìm thấy lõi nào khớp bộ lọc.</div></div>`}`;
   }
 
   function renderWatchlistView() {
     const { escapeHtml, iconUrl, tipAttrs } = H();
     const list = local.state.watchlist || [];
+    const compIdSet = new Set((window.TFT_HUB.state.comps || []).map((c) => c.id));
 
     const formHtml = `
       <div class="card td-controls-card">
-        <form id="tdWatchlistAddForm" class="td-controls-row">
-          <div class="td-field" style="flex:1.6;min-width:210px;">
-            <label>Riot ID (GameName#TagLine)</label>
-            <input id="tdWatchRiotId" type="text" value="${escapeHtml(local.watchlistRiotId)}" placeholder="Ví dụ: Faker#VN2 hoặc Hide on bush#KR1" autocomplete="off" />
+        <form id="tdWatchForm" class="td-controls-row">
+          <div class="td-field" style="flex:2;min-width:210px;">
+            <label>Riot ID (TênInGame#Tag)</label>
+            <input id="tdWatchRiotId" type="text" value="${escapeHtml(local.watchlistRiotId)}" placeholder="Ví dụ: YBY1#YBY2 hoặc na1kxhnahp#6677" autocomplete="off" />
           </div>
-          <div class="td-field">
+          <div class="td-field" style="min-width:155px;">
             <label>Máy chủ</label>
             <select id="tdWatchRegion">
               ${WATCHLIST_REGIONS.map(
@@ -556,24 +640,30 @@
               ).join('')}
             </select>
           </div>
-          <div class="td-field">
-            <label>Lịch sử kéo</label>
+          <div class="td-field" style="min-width:110px;">
+            <label>Số trận</label>
             <select id="tdWatchCount">
-              <option value="10" ${local.watchlistCount === 10 ? 'selected' : ''}>10 trận gần nhất</option>
-              <option value="15" ${local.watchlistCount === 15 ? 'selected' : ''}>15 trận gần nhất</option>
+              <option value="10" ${local.watchlistCount === 10 ? 'selected' : ''}>10 trận</option>
+              <option value="15" ${local.watchlistCount === 15 ? 'selected' : ''}>15 trận</option>
+              <option value="20" ${local.watchlistCount === 20 ? 'selected' : ''}>20 trận</option>
             </select>
           </div>
-          <div class="td-field td-field-action" style="display:flex;flex-direction:row;gap:8px;align-items:flex-end;">
+          <div class="td-field td-field-action" style="flex-direction:row;gap:8px;align-items:flex-end;">
             <button type="submit" class="btn-primary" ${local.watchlistBusy ? 'disabled' : ''}>
-              ${local.watchlistBusy ? '⏳ Đang kéo...' : '+ Theo dõi'}
+              ${local.watchlistBusy && local.syncingPlayerKey !== '__ALL__' ? '⏳ Đang tải...' : '+ Theo dõi'}
             </button>
             ${
               list.length
-                ? `<button id="btnSyncAllWatchlist" type="button" class="btn-cyan" ${local.watchlistBusy ? 'disabled' : ''}>↻ Cập nhật tất cả</button>`
+                ? `<button id="tdSyncAllWatchBtn" type="button" class="btn-cyan" ${local.watchlistBusy ? 'disabled' : ''}>
+                    ${local.syncingPlayerKey === '__ALL__' ? '⏳ Đang cập nhật...' : '⟳ Cập nhật tất cả'}
+                  </button>`
                 : ''
             }
           </div>
         </form>
+        <div class="muted" style="font-size:12px;margin-top:6px;">
+          Tra cứu trực tiếp qua dữ liệu công khai MetaTFT (+ fallback Tactics.tools) — <strong>không cần Riot API Key</strong>.
+        </div>
       </div>
     `;
 
@@ -582,116 +672,123 @@
         ${formHtml}
         <div class="card td-empty-state">
           <div style="font-size:28px;margin-bottom:6px;">👀</div>
-          <div style="font-weight:700;font-size:15px;">Watchlist chưa có tuyển thủ nào</div>
-          <div class="muted" style="max-width:520px;margin:6px auto 0;">
-            Nhập Riot ID dạng <code>GameName#TagLine</code> bên trên hoặc bấm <strong>+ Theo dõi</strong> từ bảng Radar Top BXH để xem AVP, Top 4%, bài đánh nhiều nhất và lịch sử 10–15 trận gần nhất.
-          </div>
+          <div style="font-weight:700;font-size:15px;">Danh sách theo dõi đang trống</div>
+          <div class="muted" style="margin-top:6px;">Nhập Riot ID bất kỳ ở trên hoặc bấm <strong>"+ Theo dõi"</strong> ngay trong BXH Top 20 bên tab <strong>Radar Khu Vực</strong>.</div>
         </div>
       `;
     }
 
     const cardsHtml = list
       .map((p) => {
-        const stats = p.stats || {};
-        const isExpanded = local.expandedPlayers.has(p.id);
-        const favCompsHtml = (stats.favoriteComps || [])
-          .map(
-            (fc) => `
-            <span class="td-fav-comp-chip">
-              <strong>${escapeHtml(fc.name)}</strong>
-              <span class="muted">${fc.count} trận • AVP ${fc.avp}</span>
-            </span>`
-          )
-          .join('');
-
-        const matchesHtml = isExpanded
-          ? `<div class="td-match-list">
-              ${(p.recentMatches || [])
-                .map((m) => {
-                  const traitsHtml = (m.traits || [])
-                    .slice(0, 4)
-                    .map(
-                      (tr) =>
-                        `<span class="td-trait-pill" ${tipAttrs('trait', tr.apiName)}>${tr.numUnits} ${escapeHtml(tr.name)}</span>`
-                    )
-                    .join('');
-                  const unitsHtml = (m.units || []).map(renderUnitPill).join('');
-                  const augsHtml = (m.augments || []).length
-                    ? `<div class="td-match-augs">
-                        ${m.augments
-                          .map(
-                            (a) =>
-                              `<span class="td-aug-chip" ${tipAttrs('augment', a.apiName)}>
-                                ${a.iconPath ? `<img src="${escapeHtml(iconUrl(a.iconPath, a.name))}" alt="" />` : ''}
-                                ${escapeHtml(a.name)}
-                              </span>`
-                          )
-                          .join('')}
-                      </div>`
-                    : '';
-                  return `
-                    <div class="td-match-row">
-                      <div class="td-match-head">
-                        <div class="flex-row" style="gap:8px;flex-wrap:wrap;">
-                          <span class="td-rank-pill ${placementBadgeClass(m.placement)}">#${m.placement}</span>
-                          <strong style="font-size:14px;">${escapeHtml(m.compName || 'Đội hình tự do')}</strong>
-                          <span class="muted" style="font-size:12px;">${escapeHtml(m.mode || 'Rank')} • Cấp ${m.level}${m.lastRoundLabel ? ` • Vòng ${escapeHtml(m.lastRoundLabel)}` : ''}</span>
-                        </div>
-                        <span class="muted" style="font-size:12px;">${escapeHtml(formatTimeAgo(m.gameDatetime))}</span>
-                      </div>
-                      <div class="td-match-traits">${traitsHtml}</div>
-                      ${augsHtml}
-                      <div class="td-match-units">${unitsHtml}</div>
-                    </div>
-                  `;
-                })
-                .join('')}
-            </div>`
-          : '';
+        const key = p.id || p.puuid || p.riotId;
+        const expanded = local.expandedPlayers.has(key);
+        const recentMatches = Array.isArray(p.recentMatches) ? p.recentMatches : [];
+        const sigItems = Array.isArray(p.signatureItems) ? p.signatureItems : [];
+        const topComps = Array.isArray(p.topComps)
+          ? p.topComps
+          : Array.isArray(p.stats?.favoriteComps)
+            ? p.stats.favoriteComps
+            : [];
+        const gamesCount = Number(p.games ?? p.stats?.games ?? recentMatches.length);
+        const avpVal = Number(p.avp ?? p.stats?.avp ?? 0);
+        const top4Val = Number(p.top4Rate ?? p.stats?.top4Rate ?? 0);
+        const winVal = Number(p.winRate ?? p.stats?.winRate ?? 0);
+        const playerSyncing = local.syncingPlayerKey === `${String(p.region || '').toUpperCase()}:${String(p.riotId || '').toLowerCase()}`;
 
         return `
-          <div class="card td-watch-card">
-            <div class="td-watch-header">
-              <div>
-                <div class="flex-row" style="gap:8px;flex-wrap:wrap;">
-                  <strong style="font-size:16px;">${escapeHtml(p.riotId)}</strong>
-                  <span class="td-region-badge">${escapeHtml(p.region)}</span>
-                  <span class="riot-badge">${escapeHtml(p.rankText || 'Chưa xếp hạng')}</span>
+          <article class="card td-player-card">
+            <div class="td-player-head">
+              <div style="min-width:0;">
+                <div class="flex-row" style="gap:8px;flex-wrap:wrap;align-items:center;">
+                  <strong style="font-size:16px;color:#f8fafc;">${escapeHtml(p.riotId)}</strong>
+                  <span class="td-mono-chip">${escapeHtml(p.region || 'VN2')}</span>
+                  ${p.rankText ? `<span class="riot-badge" style="font-size:11.5px;">${escapeHtml(p.rankText)}</span>` : ''}
+                  ${p.source ? `<span class="muted" style="font-size:11px;">(${escapeHtml(p.source)})</span>` : ''}
                 </div>
                 <div class="muted" style="font-size:12px;margin-top:4px;">
-                  Đồng bộ gần nhất: ${escapeHtml(formatTimeAgo(p.lastSyncedAt))} • ${Number(stats.games || 0)} trận gần đây
+                  ${gamesCount} trận gần nhất •
+                  AVP <strong class="${avpClass(avpVal)}">${avpVal.toFixed(2)}</strong> •
+                  Top 4: <strong>${top4Val.toFixed(1)}%</strong> •
+                  Top 1: <strong>${winVal.toFixed(1)}%</strong>
+                  ${p.lastSyncedAt ? ` • Đồng bộ ${escapeHtml(formatTimeAgo(p.lastSyncedAt))}` : ''}
                 </div>
               </div>
               <div class="flex-row" style="gap:6px;flex-wrap:wrap;">
-                <button type="button" class="btn-sm btn-cyan td-watch-sync-btn" data-riot-id="${escapeHtml(p.riotId)}" data-region="${escapeHtml(p.region)}" ${local.watchlistBusy ? 'disabled' : ''}>↻ Đồng bộ</button>
-                <button type="button" class="btn-sm td-watch-toggle-btn" data-player-id="${escapeHtml(p.id)}">
-                  ${isExpanded ? '▲ Thu gọn trận' : `▼ Xem ${(p.recentMatches || []).length} trận`}
+                ${p.profileUrl ? `<a class="btn-sm" href="${escapeHtml(p.profileUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;background:var(--bg-elevated);border:1px solid var(--border-subtle);padding:5px 9px;border-radius:7px;color:#bae6fd;font-weight:600;">↗ Hồ sơ</a>` : ''}
+                <button type="button" class="btn-sm btn-cyan" data-td-sync-id="${escapeHtml(p.riotId)}" data-td-sync-region="${escapeHtml(p.region || 'VN2')}" ${local.watchlistBusy ? 'disabled' : ''}>
+                  ${playerSyncing ? '⏳...' : '⟳ Cập nhật'}
                 </button>
-                <button type="button" class="btn-sm btn-danger td-watch-del-btn" data-player-id="${escapeHtml(p.id)}">Xóa</button>
+                <button type="button" class="btn-sm" data-td-toggle-player="${escapeHtml(key)}">
+                  ${expanded ? '▲ Thu gọn trận' : `▼ Xem ${recentMatches.length} trận`}
+                </button>
+                <button type="button" class="btn-sm btn-danger" data-td-remove-id="${escapeHtml(key)}" data-td-remove-name="${escapeHtml(p.riotId)}" ${local.watchlistBusy ? 'disabled' : ''}>
+                  ✕
+                </button>
               </div>
             </div>
 
-            <div class="td-watch-kpis">
-              <div class="td-kpi-box">
-                <span class="muted">AVP</span>
-                <strong class="td-avp-text ${avpBadgeClass(stats.avp)}">${stats.avp ?? '—'}</strong>
-              </div>
-              <div class="td-kpi-box">
-                <span class="muted">Top 4%</span>
-                <strong>${stats.top4Rate ?? 0}%</strong>
-              </div>
-              <div class="td-kpi-box">
-                <span class="muted">Top 1%</span>
-                <strong>${stats.winRate ?? 0}%</strong>
-              </div>
-              <div class="td-kpi-box td-kpi-fav">
-                <span class="muted">Bài đánh nhiều nhất</span>
-                <div class="td-fav-comps-row">${favCompsHtml || '<span class="muted">—</span>'}</div>
-              </div>
-            </div>
+            ${
+              topComps.length || sigItems.length
+                ? `<div class="td-player-summary-strip">
+                    ${
+                      topComps.length
+                        ? `<div class="flex-row" style="gap:5px;flex-wrap:wrap;">
+                            <span class="muted" style="font-size:11.5px;">Hay chơi:</span>
+                            ${topComps.map((tc) => `<span class="td-mono-chip">${escapeHtml(tc.name)} (${tc.count})</span>`).join('')}
+                          </div>`
+                        : ''
+                    }
+                    ${
+                      sigItems.length
+                        ? `<div class="flex-row" style="gap:4px;align-items:center;">
+                            <span class="muted" style="font-size:11.5px;">Đồ tủ:</span>
+                            ${sigItems.map((it) => `<img class="td-comp-item" src="${escapeHtml(iconUrl(it.iconPath, it.name))}" alt="${escapeHtml(it.name)}" ${tipAttrs('item', it.apiName)} />`).join('')}
+                          </div>`
+                        : ''
+                    }
+                  </div>`
+                : ''
+            }
 
-            ${matchesHtml}
-          </div>
+            ${
+              expanded
+                ? `<div class="td-matches-list">
+                    ${
+                      recentMatches.length
+                        ? recentMatches
+                            .map((m) => {
+                              const hasGuide = m.matchedCompId && compIdSet.has(m.matchedCompId);
+                              return `
+                                <div class="td-match-row">
+                                  <div class="td-match-meta">
+                                    <span class="td-rank-badge ${placementClass(m.placement)}">Top ${m.placement}</span>
+                                    <div>
+                                      <div style="font-weight:700;font-size:13px;color:#f8fafc;">${escapeHtml(m.compName || 'Đội hình linh hoạt')}</div>
+                                      <div class="muted" style="font-size:11.5px;">
+                                        Cấp ${m.level || 8}${(m.lastRoundLabel || m.roundLabel) && (m.lastRoundLabel || m.roundLabel) !== '—' ? ` • Vòng ${escapeHtml(m.lastRoundLabel || m.roundLabel)}` : ''}
+                                        ${m.avgLobbyRating ? ` • Lobby ${escapeHtml(m.avgLobbyRating)}` : ''}
+                                        ${m.createdAt || m.gameDatetime ? ` • ${escapeHtml(formatTimeAgo(m.createdAt || new Date(m.gameDatetime).toISOString()))}` : ''}
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div class="td-match-units">
+                                    ${(m.units || []).slice(0, 10).map((u) => renderUnitPill(u)).join('')}
+                                  </div>
+                                  ${
+                                    hasGuide
+                                      ? `<button type="button" class="btn-sm btn-cyan" data-td-open-comp="${escapeHtml(m.matchedCompId)}" style="flex-shrink:0;">Giáo án</button>`
+                                      : ''
+                                  }
+                                </div>
+                              `;
+                            })
+                            .join('')
+                        : `<div class="muted" style="padding:10px;">Chưa có lịch sử trận gần đây.</div>`
+                    }
+                  </div>`
+                : ''
+            }
+          </article>
         `;
       })
       .join('');
@@ -700,289 +797,100 @@
   }
 
   function bindEvents(root) {
-    const keyForm = root.querySelector('#tdKeyForm');
-    if (keyForm) {
-      keyForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const keyInput = root.querySelector('#tdRiotKeyInput');
-        const rawKey = keyInput ? keyInput.value.trim() : '';
-        local.keySaving = true;
-        render();
-        try {
-          const region = local.mode === 'radar' ? local.radarRegion : local.watchlistRegion;
-          const res = await H().apiJson('/api/challenger/key', {
-            method: 'POST',
-            body: JSON.stringify({
-              ...(rawKey ? { riotApiKey: rawKey } : {}),
-              region,
-            }),
-          });
-          local.state.keyStatus = res.keyStatus || local.state.keyStatus;
-          if (typeof res.hasRiotKey === 'boolean') local.state.hasRiotKey = res.hasRiotKey;
-          if (typeof res.maskedRiotKey === 'string') local.state.maskedRiotKey = res.maskedRiotKey;
-          if (res.settings) {
-            window.TFT_HUB.state.settings = res.settings;
-          }
-          if (res.ok) {
-            H().showToast('Riot API Key hợp lệ và đã được lưu!', 'good');
-          } else {
-            H().showToast(res.keyStatus?.message || 'Riot API Key chưa hợp lệ.', 'danger');
-          }
-        } catch (err) {
-          H().showToast(err.message || 'Không thể kiểm tra Riot API Key.', 'danger');
-        } finally {
-          local.keySaving = false;
-          render();
-        }
-      });
-    }
+    document.getElementById('tdRefreshAllBtn')?.addEventListener('click', () => refreshRadar(null));
 
-    root.querySelectorAll('.td-subtab-btn').forEach((btn) => {
+    root.querySelectorAll('[data-td-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        local.mode = btn.dataset.mode === 'watchlist' ? 'watchlist' : 'radar';
+        local.mode = btn.dataset.tdMode;
         render();
       });
     });
 
-    const radarRegionEl = root.querySelector('#tdRadarRegion');
-    if (radarRegionEl) {
-      radarRegionEl.addEventListener('change', () => {
-        local.radarRegion = radarRegionEl.value;
+    root.querySelectorAll('[data-td-region]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        local.radarRegion = btn.dataset.tdRegion;
         render();
       });
-    }
-    const topCountEl = root.querySelector('#tdRadarTopCount');
-    if (topCountEl) {
-      topCountEl.addEventListener('change', () => {
-        local.topCount = Number(topCountEl.value) || 15;
-      });
-    }
-    const hoursEl = root.querySelector('#tdRadarHours');
-    if (hoursEl) {
-      hoursEl.addEventListener('change', () => {
-        local.windowHours = Number(hoursEl.value) || 48;
-      });
-    }
-    const perPlayerEl = root.querySelector('#tdRadarPerPlayer');
-    if (perPlayerEl) {
-      perPlayerEl.addEventListener('change', () => {
-        local.matchesPerPlayer = Number(perPlayerEl.value) || 6;
-      });
-    }
+    });
 
-    const scanBtn = root.querySelector('#btnRunRadarScan');
-    if (scanBtn) {
-      scanBtn.addEventListener('click', async () => {
-        try {
-          const res = await H().apiJson('/api/challenger/radar/scan', {
-            method: 'POST',
-            body: JSON.stringify({
-              region: local.radarRegion,
-              topCount: local.topCount,
-              windowHours: local.windowHours,
-              matchesPerPlayer: local.matchesPerPlayer,
-            }),
-          });
-          if (res.async && res.scanJob) {
-            local.state.scanJob = res.scanJob;
-            render();
-            scheduleStatusPolling();
-          } else {
-            await loadChallengerState(true);
-            H().showToast('Đã quét xong Radar Thách Đấu!', 'good');
-          }
-        } catch (err) {
-          H().showToast(err.message || 'Không thể bắt đầu quét Radar.', 'danger');
-          if (/chưa nhập mã/i.test(String(err?.message || ''))) {
-            root.querySelector('#tdRiotKeyInput')?.focus();
-          }
-        }
-      });
-    }
+    document.getElementById('tdRadarDays')?.addEventListener('change', (e) => {
+      local.radarDays = Number(e.target.value) || 2;
+    });
 
-    const stopBtn = root.querySelector('#btnStopRadarScan');
-    if (stopBtn) {
-      stopBtn.addEventListener('click', async () => {
-        stopBtn.disabled = true;
-        try {
-          const res = await H().apiJson('/api/challenger/radar/cancel', { method: 'POST' });
-          if (res?.scanJob) local.state.scanJob = res.scanJob;
-        } catch {
-          // Ignore safely if backend does not support cancel
-        }
-      });
-    }
+    document.getElementById('tdRefreshRegionBtn')?.addEventListener('click', () => {
+      refreshRadar(local.radarRegion);
+    });
 
-    root.querySelectorAll('.td-open-comp-btn').forEach((btn) => {
+    root.querySelectorAll('[data-td-open-comp]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const compId = btn.dataset.compId;
-        if (!compId) return;
-        window.TFT_HUB.state.focusedCompId = compId;
+        window.TFT_HUB.state.focusedCompId = btn.dataset.tdOpenComp;
         H().switchTab('meta');
       });
     });
 
-    root.querySelectorAll('.td-follow-top-btn').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const riotId = btn.dataset.riotId;
-        const region = btn.dataset.region || local.radarRegion;
-        if (!riotId || local.watchlistBusy) return;
-        local.watchlistBusy = true;
-        local.mode = 'watchlist';
-        local.watchlistRiotId = riotId;
-        local.watchlistRegion = region;
-        render();
-        try {
-          const res = await H().apiJson('/api/challenger/watchlist/add', {
-            method: 'POST',
-            timeoutMs: 90000,
-            body: JSON.stringify({ riotId, region, count: local.watchlistCount }),
-          });
-          local.state.watchlist = res.watchlist || local.state.watchlist;
-          if (res.keyStatus) local.state.keyStatus = res.keyStatus;
-          if (typeof res.cachedMatchCount === 'number') local.state.cachedMatchCount = res.cachedMatchCount;
-          if (res.player?.id) local.expandedPlayers.add(res.player.id);
-          local.watchlistRiotId = '';
-          H().showToast(`Đã thêm ${riotId} vào Watchlist!`, 'good');
-        } catch (err) {
-          H().showToast(err.message || 'Không thể theo dõi tuyển thủ này.', 'danger');
-        } finally {
-          local.watchlistBusy = false;
-          render();
-        }
-      });
-    });
-
-    const watchInputEl = root.querySelector('#tdWatchRiotId');
-    if (watchInputEl) {
-      watchInputEl.addEventListener('input', () => {
-        local.watchlistRiotId = watchInputEl.value;
-      });
-    }
-    const watchRegionEl = root.querySelector('#tdWatchRegion');
-    if (watchRegionEl) {
-      watchRegionEl.addEventListener('change', () => {
-        local.watchlistRegion = watchRegionEl.value;
-      });
-    }
-    const watchCountEl = root.querySelector('#tdWatchCount');
-    if (watchCountEl) {
-      watchCountEl.addEventListener('change', () => {
-        local.watchlistCount = Number(watchCountEl.value) || 15;
-      });
-    }
-
-    const addForm = root.querySelector('#tdWatchlistAddForm');
-    if (addForm) {
-      addForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const riotId = String(local.watchlistRiotId || '').trim();
-        if (!riotId) {
-          H().showToast('Vui lòng nhập Riot ID dạng GameName#TagLine.', 'danger');
-          return;
-        }
-        local.watchlistBusy = true;
-        render();
-        try {
-          const res = await H().apiJson('/api/challenger/watchlist/add', {
-            method: 'POST',
-            timeoutMs: 90000,
-            body: JSON.stringify({
-              riotId,
-              region: local.watchlistRegion,
-              count: local.watchlistCount,
-            }),
-          });
-          local.state.watchlist = res.watchlist || local.state.watchlist;
-          if (res.keyStatus) local.state.keyStatus = res.keyStatus;
-          if (typeof res.cachedMatchCount === 'number') local.state.cachedMatchCount = res.cachedMatchCount;
-          if (res.player?.id) local.expandedPlayers.add(res.player.id);
-          local.watchlistRiotId = '';
-          H().showToast(`Đã thêm ${res.player?.riotId || riotId} vào Watchlist!`, 'good');
-        } catch (err) {
-          H().showToast(err.message || 'Không thể thêm tuyển thủ vào Watchlist.', 'danger');
-        } finally {
-          local.watchlistBusy = false;
-          render();
-        }
-      });
-    }
-
-    const syncAllBtn = root.querySelector('#btnSyncAllWatchlist');
-    if (syncAllBtn) {
-      syncAllBtn.addEventListener('click', async () => {
-        if (local.watchlistBusy) return;
-        local.watchlistBusy = true;
-        render();
-        try {
-          const res = await H().apiJson('/api/challenger/watchlist/sync', {
-            method: 'POST',
-            timeoutMs: 180000,
-            body: JSON.stringify({ syncAll: true, count: local.watchlistCount }),
-          });
-          local.state.watchlist = res.watchlist || local.state.watchlist;
-          if (res.keyStatus) local.state.keyStatus = res.keyStatus;
-          H().showToast('Đã đồng bộ lại toàn bộ Watchlist!', 'good');
-        } catch (err) {
-          H().showToast(err.message || 'Không thể đồng bộ toàn bộ Watchlist.', 'danger');
-        } finally {
-          local.watchlistBusy = false;
-          render();
-        }
-      });
-    }
-
-    root.querySelectorAll('.td-watch-sync-btn').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const riotId = btn.dataset.riotId;
-        const region = btn.dataset.region || 'VN2';
-        if (!riotId || local.watchlistBusy) return;
-        local.watchlistBusy = true;
-        render();
-        try {
-          const res = await H().apiJson('/api/challenger/watchlist/sync', {
-            method: 'POST',
-            timeoutMs: 90000,
-            body: JSON.stringify({ riotId, region, count: local.watchlistCount }),
-          });
-          local.state.watchlist = res.watchlist || local.state.watchlist;
-          if (res.keyStatus) local.state.keyStatus = res.keyStatus;
-          if (typeof res.cachedMatchCount === 'number') local.state.cachedMatchCount = res.cachedMatchCount;
-          H().showToast(`Đã cập nhật ${riotId}!`, 'good');
-        } catch (err) {
-          H().showToast(err.message || 'Không thể đồng bộ tuyển thủ.', 'danger');
-        } finally {
-          local.watchlistBusy = false;
-          render();
-        }
-      });
-    });
-
-    root.querySelectorAll('.td-watch-toggle-btn').forEach((btn) => {
+    root.querySelectorAll('[data-td-follow-id]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const id = btn.dataset.playerId;
-        if (!id) return;
-        if (local.expandedPlayers.has(id)) local.expandedPlayers.delete(id);
-        else local.expandedPlayers.add(id);
+        addOrSyncPlayer(btn.dataset.tdFollowId, btn.dataset.tdFollowRegion, true);
+      });
+    });
+
+    // Augments view events
+    const augSearch = document.getElementById('tdAugSearch');
+    if (augSearch) {
+      augSearch.addEventListener('input', (e) => {
+        const val = e.target.value;
+        const pos = e.target.selectionStart;
+        local.augSearch = val;
+        render();
+        const nextInput = document.getElementById('tdAugSearch');
+        if (nextInput) {
+          nextInput.focus();
+          try { nextInput.setSelectionRange(pos, pos); } catch {}
+        }
+      });
+    }
+    root.querySelectorAll('[data-td-aug-rarity]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        local.augRarity = btn.dataset.tdAugRarity;
         render();
       });
     });
 
-    root.querySelectorAll('.td-watch-del-btn').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const id = btn.dataset.playerId;
-        if (!id) return;
-        try {
-          const res = await H().apiJson(`/api/challenger/watchlist/${encodeURIComponent(id)}`, {
-            method: 'DELETE',
-          });
-          local.state.watchlist = res.watchlist || local.state.watchlist.filter((w) => w.id !== id);
-          local.expandedPlayers.delete(id);
-          H().showToast('Đã xóa tuyển thủ khỏi Watchlist.', 'good');
-          render();
-        } catch (err) {
-          H().showToast(err.message || 'Không thể xóa tuyển thủ.', 'danger');
-        }
+    // Watchlist view events
+    const watchInput = document.getElementById('tdWatchRiotId');
+    if (watchInput) {
+      watchInput.addEventListener('input', (e) => {
+        local.watchlistRiotId = e.target.value;
+      });
+    }
+    document.getElementById('tdWatchRegion')?.addEventListener('change', (e) => {
+      local.watchlistRegion = e.target.value;
+    });
+    document.getElementById('tdWatchCount')?.addEventListener('change', (e) => {
+      local.watchlistCount = Number(e.target.value) || 15;
+    });
+    document.getElementById('tdWatchForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      addOrSyncPlayer(local.watchlistRiotId, local.watchlistRegion, true);
+    });
+    document.getElementById('tdSyncAllWatchBtn')?.addEventListener('click', () => syncAllPlayers());
+
+    root.querySelectorAll('[data-td-sync-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        addOrSyncPlayer(btn.dataset.tdSyncId, btn.dataset.tdSyncRegion, false);
+      });
+    });
+    root.querySelectorAll('[data-td-toggle-player]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.tdTogglePlayer;
+        if (local.expandedPlayers.has(key)) local.expandedPlayers.delete(key);
+        else local.expandedPlayers.add(key);
+        render();
+      });
+    });
+    root.querySelectorAll('[data-td-remove-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        removePlayer(btn.dataset.tdRemoveId, btn.dataset.tdRemoveName);
       });
     });
   }
@@ -992,25 +900,19 @@
     if (!root) return;
 
     if (!local.loaded && !local.loadingState) {
+      root.innerHTML = `<div class="card" style="padding:36px;text-align:center;"><span class="muted">⏳ Đang tải dữ liệu Thách Đấu công khai...</span></div>`;
       loadChallengerState(true);
+      return;
     }
 
-    const watchCount = (local.state.watchlist || []).length;
-    root.innerHTML = `
-      <div class="stack-md td-shell">
-        ${renderQuickKeyBar()}
-        <div class="td-subtabs">
-          <button type="button" class="td-subtab-btn ${local.mode === 'radar' ? 'active' : ''}" data-mode="radar">
-            📡 Radar Top BXH (VN2 / KR / NA1)
-          </button>
-          <button type="button" class="td-subtab-btn ${local.mode === 'watchlist' ? 'active' : ''}" data-mode="watchlist">
-            👀 Watchlist Tuyển Thủ (${watchCount})
-          </button>
-        </div>
-        ${local.mode === 'radar' ? renderRadarView() : renderWatchlistView()}
-      </div>
-    `;
+    const bodyHtml =
+      local.mode === 'augments'
+        ? renderAugmentsView()
+        : local.mode === 'watchlist'
+          ? renderWatchlistView()
+          : renderRadarView();
 
+    root.innerHTML = `<div class="stack-md">${renderHeader()}${bodyHtml}</div>`;
     bindEvents(root);
   }
 

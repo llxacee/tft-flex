@@ -11,13 +11,11 @@ namespace TftOverlay {
     public sealed class OverlaySettingsModel {
         public bool PinnedBoard = true;
         public bool AutoBenchItems = true;
-        public bool AutoLootPopup = true;
         public bool MatchItems = true;
         public bool AugmentTier = true;
         public bool ArmoryTier = true;
         public bool CarouselGuide = true;
         public bool ShopHighlight = true;
-        public bool StarCue = true;
         public bool LootTable = false;
         public string LockHotkey = "Alt+L";
         public bool LockedClickThrough = false;
@@ -40,7 +38,6 @@ namespace TftOverlay {
         public bool IsCarry;
         public bool IsRerollTarget;
         public string HighlightRole = "";
-        public bool StarCue;
     }
 
     public sealed class ArmoryItemModel {
@@ -191,13 +188,11 @@ namespace TftOverlay {
             if (os != null) {
                 snap.Settings.PinnedBoard = GetBool(os, "pinnedBoard", true);
                 snap.Settings.AutoBenchItems = GetBool(os, "autoBenchItems", true);
-                snap.Settings.AutoLootPopup = GetBool(os, "autoLootPopup", true);
                 snap.Settings.MatchItems = GetBool(os, "matchItems", true);
                 snap.Settings.AugmentTier = GetBool(os, "augmentTier", true);
                 snap.Settings.ArmoryTier = GetBool(os, "armoryTier", true);
                 snap.Settings.CarouselGuide = GetBool(os, "carouselGuide", true);
                 snap.Settings.ShopHighlight = GetBool(os, "shopHighlight", true);
-                snap.Settings.StarCue = GetBool(os, "starCue", true);
                 snap.Settings.LootTable = GetBool(os, "lootTable", false);
                 snap.Settings.LockHotkey = GetString(os, "lockHotkey", "Alt+L");
                 snap.Settings.LockedClickThrough = GetBool(os, "lockedClickThrough", false);
@@ -236,8 +231,7 @@ namespace TftOverlay {
                                 InPinnedComp = GetBool(sd, "inPinnedComp", false),
                                 IsCarry = GetBool(sd, "isCarry", false),
                                 IsRerollTarget = GetBool(sd, "isRerollTarget", false),
-                                HighlightRole = GetString(sd, "highlightRole", ""),
-                                StarCue = GetBool(sd, "starCue", false)
+                                HighlightRole = GetString(sd, "highlightRole", "")
                             });
                         }
                     }

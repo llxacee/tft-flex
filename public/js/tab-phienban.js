@@ -59,7 +59,7 @@
   async function render() {
     const root = document.getElementById('tab-phienban');
     if (!root) return;
-    const { escapeHtml, iconUrl, costClass, tipAttrs, apiJson, showToast, copyText, switchTab, pinRule } =
+    const { escapeHtml, iconUrl, costClass, tipAttrs, apiJson, showToast, copyText, switchTab } =
       window.TFT_HUB.helpers;
 
     let report = window.TFT_HUB.state.patchReport;
@@ -263,7 +263,7 @@
               </div>
             </div>
             <button id="pbRunAiBtn" class="btn-primary" ${local.aiLoading ? 'disabled' : ''}>
-              ${local.aiLoading ? '⏳ AI đang đọc bản vá...' : ai ? '🔄 Phân tích lại bằng AI' : '🧠 AI Đọc Bản Cập Nhật'}
+              ${local.aiLoading ? '⏳ AI đang đọc bản vá...' : ai ? '🔄 Phân tích lại bằng AI' : '🧠 Phân tích thêm bằng AI'}
             </button>
           </div>
 
@@ -312,13 +312,13 @@
               ${
                 (ai.climbTips || []).length
                   ? `<div class="card stack-sm" style="background:var(--bg-elevated);padding:12px;">
-                      <strong style="color:#fde047;">💡 3 Mẹo leo rank bản này (có thể ghim lên đầu màn hình)</strong>
+                      <strong style="color:#fde047;">💡 3 Mẹo leo rank bản này</strong>
                       ${ai.climbTips
                         .map(
                           (tip, i) => `
-                        <div class="flex-between" style="background:var(--bg-root);padding:7px 10px;border-radius:8px;">
+                        <div class="flex-between" style="background:var(--bg-root);padding:7px 10px;border-radius:8px;gap:8px;">
                           <span style="font-size:13px;"><strong>#${i + 1}:</strong> ${escapeHtml(tip)}</span>
-                          <button class="btn-sm btn-primary" data-pb-pin="${i}">📌 Ghim</button>
+                          <button type="button" class="btn-sm btn-cyan" data-pb-copy-tip="${i}">📋 Copy</button>
                         </div>
                       `
                         )
@@ -328,7 +328,7 @@
               }
             </div>
           `
-              : `<div class="muted" style="font-size:12.5px;">Bấm <strong>"🧠 AI Đọc Bản Cập Nhật"</strong> để AI đọc toàn bộ ghi chú bản vá tiếng Việt và tóm tắt cho bạn danh sách tướng hưởng lợi, tướng yếu đi và 3 mẹo leo rank nhanh nhất.</div>`
+              : `<div class="muted" style="font-size:12.5px;">Phân tích AI tự động được tổng hợp mỗi khi ra bản vá mới. Bạn cũng có thể dán ghi chú B-patch phía trên và bấm <strong>"🧠 Phân tích thêm bằng AI"</strong> (cần mã Gemini trong Cài đặt nếu dùng trên bản Desktop).</div>`
           }
         </div>
       </div>
@@ -398,10 +398,10 @@
       })
     );
 
-    root.querySelectorAll('[data-pb-pin]').forEach((btn) =>
+    root.querySelectorAll('[data-pb-copy-tip]').forEach((btn) =>
       btn.addEventListener('click', () => {
-        const tip = ai?.climbTips?.[Number(btn.dataset.pbPin)];
-        if (tip) pinRule(tip);
+        const tip = ai?.climbTips?.[Number(btn.dataset.pbCopyTip)];
+        if (tip) copyText(tip, 'Đã copy mẹo leo rank!', btn);
       })
     );
   }

@@ -62,7 +62,6 @@ namespace TftVisionEngine {
         };
         public RoiF ShopTileCrop = new RoiF(0.42f, 0.05f, 0.56f, 0.72f);
         public RoiF ShopCostBorderCrop = new RoiF(0.04f, 0.88f, 0.92f, 0.08f);
-        public RoiF ShopStarCueCrop = new RoiF(0.72f, 0.02f, 0.25f, 0.32f);
 
         public RoiF ArmoryContainer = new RoiF(0.185f, 0.785f, 0.630f, 0.210f);
         public RoiF ArmoryAnchor = new RoiF(0.420f, 0.795f, 0.160f, 0.045f);
@@ -118,7 +117,6 @@ namespace TftVisionEngine {
                     ReadRect(shop, "container", ref r.ShopContainer);
                     ReadRect(shop, "tileCrop", ref r.ShopTileCrop);
                     ReadRect(shop, "costBorderCrop", ref r.ShopCostBorderCrop);
-                    ReadRect(shop, "starCueCrop", ref r.ShopStarCueCrop);
                     object[] slots = GetArr(shop, "slots");
                     if (slots != null && slots.Length == 5) {
                         for (int i = 0; i < 5; i++) ReadRectDict(slots[i] as Dictionary<string, object>, ref r.ShopSlots[i]);
@@ -549,7 +547,7 @@ namespace TftVisionEngine {
                         foreach (var s in shopSlots) {
                             int idx = Convert.ToInt32(s["idx"]);
                             Rectangle r = rois.ShopSlots[idx].ToRect(cw, ch);
-                            string lbl = s["champApi"] + " (" + s["cost"] + "v " + s["score"] + ")" + (Convert.ToBoolean(s["starCue"]) ? " ★" : "");
+                            string lbl = s["champApi"] + " (" + s["cost"] + "v " + s["score"] + ")";
                             g.FillRectangle(new SolidBrush(Color.FromArgb(210, 5, 12, 22)), r.X, r.Y - 22, 185, 20);
                             g.DrawString(lbl, f, Brushes.Cyan, r.X + 3, r.Y - 21);
                         }
@@ -884,7 +882,7 @@ namespace TftVisionEngine {
             var slots = shop["slots"] as List<Dictionary<string, object>>;
             if (slots == null || slots.Count == 0) return "";
             StringBuilder sb = new StringBuilder();
-            foreach (var s in slots) sb.Append(s["idx"]).Append(':').Append(s["champApi"]).Append(':').Append(s["starCue"]).Append('|');
+            foreach (var s in slots) sb.Append(s["idx"]).Append(':').Append(s["champApi"]).Append('|');
             return sb.ToString();
         }
         private static string BuildArmoryIdentitySig(Dictionary<string, object> arm) {
@@ -1431,13 +1429,10 @@ namespace TftVisionEngine {
                 // Ngưỡng chặt 0.775f (thật: 0.784..0.846; nhiễu: 0.733..0.769); nếu viền giá 1 ô bị ánh sáng che thì vẫn nhận >= 0.790f (Scene Gatekeeper bên dưới đã chặn kéo unit bán!)
                 float minReq = detectedCost > 0 ? 0.775f : 0.790f;
                 if (best != null && best.Score >= minReq) {
-                    Rectangle starRect = rois.ShopStarCueCrop.ToSubRect(slotRect);
-                    bool starCue = DetectStarUpgradeCue(containerBmp, starRect);
                     slotsOut.Add(new Dictionary<string, object> {
                         { "idx", i },
                         { "champApi", best.ApiName },
                         { "cost", best.Meta > 0 ? (int)best.Meta : Math.Max(1, detectedCost) },
-                        { "starCue", starCue },
                         { "score", Math.Round(best.Score, 3) }
                     });
                 }
@@ -1853,27 +1848,6 @@ namespace TftVisionEngine {
                 }
             }
             return cnt > 0 ? (dark / (float)cnt) : 0f;
-        }
-
-        private static bool DetectStarUpgradeCue(Bitmap bmp, Rectangle rect) {
-            Rectangle safe = Rectangle.Intersect(new Rectangle(0, 0, bmp.Width, bmp.Height), rect);
-            if (safe.Width < 4 || safe.Height < 4) return false;
-            int brightGoldOrCyan = 0;
-            int total = 0;
-            int stepX = Math.Max(1, safe.Width / 12);
-            int stepY = Math.Max(1, safe.Height / 12);
-            for (int y = safe.Top; y < safe.Bottom; y += stepY) {
-                for (int x = safe.Left; x < safe.Right; x += stepX) {
-                    Color c = bmp.GetPixel(x, y);
-                    float h, s, v;
-                    RgbToHsv(c.R, c.G, c.B, out h, out s, out v);
-                    bool isGoldSparkle = (h >= 38f && h <= 60f && s >= 0.65f && v >= 0.86f);
-                    bool isCyanSparkle = (h >= 172f && h <= 202f && s >= 0.65f && v >= 0.86f);
-                    if (isGoldSparkle || isCyanSparkle) brightGoldOrCyan++;
-                    total++;
-                }
-            }
-            return total > 0 && (brightGoldOrCyan / (float)total) >= 0.42f;
         }
 
         private static void SampleAvgRgb(Bitmap bmp, Rectangle rect, out float avgR, out float avgG, out float avgB) {

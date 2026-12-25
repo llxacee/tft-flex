@@ -440,10 +440,9 @@ namespace TftOverlay {
         private string ComputeRenderHash() {
             if (_calibrating) return "CALIB_" + _currentBounds.Width + "x" + _currentBounds.Height + "_" + _rois.ToCalibrationJson();
             OverlaySettingsModel st = _snapshot.Settings;
-            return string.Format("{0}|{1}x{2}|{3}|{4}|{5}|{6}|{7}|{8}|{9}|{10}",
+            return string.Format("{0}|{1}x{2}|{3}|{4}|{5}|{6}|{7}|{8}|{9}",
                 _snapshot.Version, _currentBounds.Width, _currentBounds.Height,
                 _snapshot.ShopVisible && st.ShopHighlight,
-                st.StarCue,
                 _snapshot.ArmoryVisible && st.ArmoryTier,
                 _snapshot.AugmentsVisible && st.AugmentTier,
                 _snapshot.ShopSlots.Count, _snapshot.ArmoryItems.Count, _snapshot.AugmentCards.Count,
@@ -469,7 +468,7 @@ namespace TftOverlay {
                 } else {
                     OverlaySettingsModel st = _snapshot.Settings;
                     if (_snapshot.ShopVisible && st.ShopHighlight) {
-                        DrawShopHighlights(g, cw, ch, st.StarCue);
+                        DrawShopHighlights(g, cw, ch);
                     }
                     if (_snapshot.ArmoryVisible && st.ArmoryTier) {
                         DrawArmoryBadges(g, cw, ch);
@@ -483,11 +482,11 @@ namespace TftOverlay {
             }
         }
 
-        private void DrawShopHighlights(Graphics g, int cw, int ch, bool showStarCue) {
+        private void DrawShopHighlights(Graphics g, int cw, int ch) {
             for (int i = 0; i < _snapshot.ShopSlots.Count; i++) {
                 ShopSlotModel slot = _snapshot.ShopSlots[i];
                 if (slot.Idx < 0 || slot.Idx >= _rois.ShopSlots.Length) continue;
-                // Chỉ khoanh sáng & gắn nhãn ★ NÂNG cho tướng nằm trong đội hình / Team Planner đã ghim
+                // Chỉ khoanh sáng tướng nằm trong đội hình / Team Planner đã ghim
                 if (!slot.InPinnedComp) continue;
 
                 Rectangle r = _rois.ShopSlots[slot.Idx].ToPixelRect(cw, ch);
@@ -512,10 +511,6 @@ namespace TftOverlay {
 
                 if (slot.InPinnedComp) {
                     DrawPill(g, r.X + 6, Math.Max(2, r.Y - 18), tag, Color.FromArgb(230, 8, 17, 32), borderColor, Color.White, 9.5f);
-                }
-
-                if (showStarCue && slot.StarCue) {
-                    DrawPill(g, r.Right - 64, Math.Max(2, r.Y - 18), "★ NÂNG", Color.FromArgb(245, 245, 158, 11), Color.FromArgb(255, 253, 224, 71), Color.FromArgb(255, 5, 12, 22), 9.5f);
                 }
             }
         }

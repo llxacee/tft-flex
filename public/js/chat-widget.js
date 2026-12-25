@@ -63,7 +63,6 @@
     const unitStats = appState.unitStats;
     const itemStats = appState.itemStats;
     const patchReport = appState.patchReport;
-    const mistakes = appState.mistakes;
 
     const lines = [];
     const setName = gd.setName || 'Đấu Trường Chân Lý (mùa hiện tại)';
@@ -183,12 +182,6 @@
       }
     }
 
-    const pinnedRules = Array.isArray(mistakes?.pinnedRules) ? mistakes.pinnedRules.filter(Boolean).slice(0, 5) : [];
-    if (pinnedRules.length) {
-      lines.push('\n=== LUẬT CHỐNG NGU NGƯỜI CHƠI ĐANG GHIM ===');
-      for (const r of pinnedRules) lines.push(`- ${r}`);
-    }
-
     return lines.join('\n');
   }
 
@@ -196,6 +189,17 @@
     const appState = window.TFT_HUB?.state || {};
     const gd = appState.gameData || {};
     const s = appState.settings || {};
+
+    const root = document.getElementById('aiChatRoot');
+    const isEnabled = Boolean(s.aiChatEnabled);
+    if (root) {
+      root.classList.toggle('hidden', !isEnabled);
+      if (!isEnabled && state.isOpen) {
+        state.isOpen = false;
+        document.getElementById('aiChatPanel')?.classList.add('hidden');
+        document.getElementById('aiChatFab')?.classList.remove('is-open');
+      }
+    }
 
     const isWebMode = Boolean(window.TFT_WEB_ADAPTER?.isWebMode);
     const badge = document.getElementById('aiChatMetaBadge');

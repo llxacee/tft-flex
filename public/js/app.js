@@ -8,26 +8,18 @@ window.TFT_HUB = {
     patchReport: null,
     liveState: null,
     comps: [],
-    tiers: { champions: {}, items: {}, augments: {}, emblems: {}, artifacts: {} },
-    matches: [],
-    mistakes: { errorTags: [], pinnedRules: [] },
     settings: {
       samplesDismissed: false,
+      aiChatEnabled: false,
       hasGeminiKey: false,
       geminiKeyCount: 0,
       activeGeminiKeyIndex: 0,
       maskedGeminiKey: '',
       maskedGeminiKeys: [],
-      hasRiotKey: false,
-      maskedRiotKey: '',
-      riotId: '',
-      riotRegion: 'VN2',
-      riotProfile: null,
     },
     focusedCompId: null,
   },
   tabs: {},
-  cooldownInterval: null,
 };
 
 function normalizeVi(str) {
@@ -559,128 +551,24 @@ function renderHeaderPatch() {
   }
 }
 
-function renderTuHuyetBar() {
-  const errBar = document.getElementById('topErrorsBar');
-  const rulesBar = document.getElementById('pinnedRulesBar');
-  if (!errBar && !rulesBar) return;
-
-  const { matches, mistakes } = window.TFT_HUB.state;
-  const tagMap = new Map((mistakes.errorTags || []).map((t) => [t.id, t]));
-  const counts = new Map();
-
-  for (const m of matches.slice(0, 30)) {
-    if (Number(m.rank) >= 6) {
-      for (const id of m.errorTagIds || []) {
-        counts.set(id, (counts.get(id) || 0) + 1);
-      }
-    }
-  }
-
-  const top3 = Array.from(counts.entries())
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 3);
-
-  if (errBar) {
-    if (top3.length === 0) {
-      errBar.innerHTML = `<span class="tuhuyet-title">🔥 Top 3 lỗi hay gặp:</span><span class="muted">Chưa ghi nhận lỗi Bot 4 nào</span>`;
-    } else {
-      const pills = top3
-        .map(([id, cnt]) => {
-          const tag = tagMap.get(id);
-          const label = tag ? tag.label : id;
-          return `<span class="error-pill">${escapeHtml(label)} <span class="error-pill-count">${cnt}x</span></span>`;
-        })
-        .join('');
-      errBar.innerHTML = `<span class="tuhuyet-title">🔥 Top 3 lỗi hay gặp:</span>${pills}`;
-    }
-  }
-
-  if (rulesBar) {
-    const rules = mistakes.pinnedRules || [];
-    if (rules.length === 0) {
-      rulesBar.innerHTML = `<span class="muted">Chưa có ghi chú nào</span>`;
-    } else {
-      rulesBar.innerHTML = rules
-        .map(
-          (rule, idx) =>
-            `<span class="rule-chip">${escapeHtml(rule)}<button type="button" data-unpin-idx="${idx}" title="Gỡ ghi chú">×</button></span>`
-        )
-        .join('');
-    }
-  }
-}
-
-async function pinRule(text) {
-  const clean = String(text || '').trim();
-  if (!clean) return;
-  const mistakes = window.TFT_HUB.state.mistakes;
-  if (mistakes.pinnedRules.includes(clean)) {
-    showToast('Câu nhắc này đã được ghim sẵn.', 'info');
-    return;
-  }
-  const next = { ...mistakes, pinnedRules: [clean, ...mistakes.pinnedRules] };
-  try {
-    const saved = await apiJson('/api/mistakes', { method: 'PUT', body: JSON.stringify(next) });
-    window.TFT_HUB.state.mistakes = saved;
-    renderTuHuyetBar();
-    showToast('Đã ghim lên thanh cảnh báo đầu màn hình!', 'good');
-  } catch (err) {
-    showToast(err.message || 'Không thể ghim câu nhắc.', 'danger');
-  }
-}
-
-async function unpinRule(idx) {
-  const mistakes = window.TFT_HUB.state.mistakes;
-  const nextRules = mistakes.pinnedRules.filter((_, i) => i !== idx);
-  try {
-    const saved = await apiJson('/api/mistakes', {
-      method: 'PUT',
-      body: JSON.stringify({ ...mistakes, pinnedRules: nextRules }),
-    });
-    window.TFT_HUB.state.mistakes = saved;
-    renderTuHuyetBar();
-  } catch (err) {
-    showToast(err.message || 'Không thể gỡ câu nhắc.', 'danger');
-  }
-}
-
-const NAV_TAB_GROUPS = {
-  trongtran: ['chotbai', 'loi', 'roll', 'giaitoche'],
-  giaoan: ['meta', 'tier', 'thachdau', 'phienban'],
-  tracuu: ['tuong', 'thongke'],
-  mobang: ['chongngu'],
+const TAB_HUBS = {
+  'meta-hub': ['meta', 'phienban'],
+  'tracuu-hub': ['tuong', 'thongke'],
+  'congcu-hub': ['giaitoche', 'loi'],
 };
 
-const NAV_TAB_TO_GROUP = {};
-Object.entries(NAV_TAB_GROUPS).forEach(([group, tabs]) => {
-  tabs.forEach((tab) => {
-    NAV_TAB_TO_GROUP[tab] = group;
+const LEAF_TO_HUB = {};
+Object.entries(TAB_HUBS).forEach(([hub, leaves]) => {
+  leaves.forEach((leaf) => {
+    LEAF_TO_HUB[leaf] = hub;
   });
 });
 
-const navLastTabByGroup = {
-  trongtran: 'chotbai',
-  giaoan: 'meta',
-  tracuu: 'tuong',
-  mobang: 'chongngu',
+const activeSubTabByHub = {
+  'meta-hub': 'meta',
+  'tracuu-hub': 'tuong',
+  'congcu-hub': 'giaitoche',
 };
-
-function syncNavGroupUi(tabName) {
-  const group = NAV_TAB_TO_GROUP[tabName] || 'trongtran';
-  navLastTabByGroup[group] = tabName;
-
-  document.querySelectorAll('#mainNavGroups .nav-group-btn').forEach((btn) => {
-    const isActive = btn.dataset.group === group;
-    btn.classList.toggle('active', isActive);
-    btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
-  });
-
-  document.querySelectorAll('#mainNavTabs .nav-tab').forEach((btn) => {
-    const btnGroup = btn.dataset.group || NAV_TAB_TO_GROUP[btn.dataset.tab] || 'trongtran';
-    btn.classList.toggle('nav-tab-hidden', btnGroup !== group);
-    btn.classList.toggle('active', btn.dataset.tab === tabName);
-  });
-}
 
 const dirtyTabs = new Set();
 const renderedTabs = new Set();
@@ -689,33 +577,69 @@ function markAllTabsDirty() {
   Object.keys(window.TFT_HUB.tabs || {}).forEach((k) => dirtyTabs.add(k));
 }
 
-function switchTab(tabName) {
-  window.TFT_HUB.state.activeTab = tabName;
-  syncNavGroupUi(tabName);
-  document.querySelectorAll('.tab-panel').forEach((panel) => {
-    panel.classList.toggle('hidden', panel.id !== `tab-${tabName}`);
+function syncFlatNavUi(hubId, activeLeaf) {
+  document.querySelectorAll('#mainNavTabs .nav-tab').forEach((btn) => {
+    const isActive = btn.dataset.tab === hubId;
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
   });
-  if (window.TFT_HUB.tabs[tabName]?.render && (!renderedTabs.has(tabName) || dirtyTabs.has(tabName))) {
-    dirtyTabs.delete(tabName);
-    renderedTabs.add(tabName);
-    window.TFT_HUB.tabs[tabName].render();
+
+  document.querySelectorAll('.tab-panel').forEach((panel) => {
+    panel.classList.toggle('hidden', panel.id !== `tab-${hubId}`);
+  });
+
+  if (TAB_HUBS[hubId]) {
+    const leaf = activeLeaf && TAB_HUBS[hubId].includes(activeLeaf) ? activeLeaf : activeSubTabByHub[hubId] || TAB_HUBS[hubId][0];
+    activeSubTabByHub[hubId] = leaf;
+    document.querySelectorAll(`.subtab-btn[data-parent="${hubId}"]`).forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.subtab === leaf);
+    });
+    TAB_HUBS[hubId].forEach((subName) => {
+      const subPanel = document.getElementById(`tab-${subName}`);
+      if (subPanel) subPanel.classList.toggle('hidden', subName !== leaf);
+    });
+  }
+}
+
+function switchTab(tabName) {
+  let hubId = tabName;
+  let leafName = tabName;
+  if (TAB_HUBS[tabName]) {
+    hubId = tabName;
+    leafName = activeSubTabByHub[tabName] || TAB_HUBS[tabName][0];
+  } else if (LEAF_TO_HUB[tabName]) {
+    hubId = LEAF_TO_HUB[tabName];
+    leafName = tabName;
+  } else if (tabName !== 'chotbai' && tabName !== 'thachdau') {
+    hubId = 'chotbai';
+    leafName = 'chotbai';
+  }
+
+  window.TFT_HUB.state.activeTab = leafName;
+  window.TFT_HUB.state.activeHub = hubId;
+  syncFlatNavUi(hubId, leafName);
+
+  if (window.TFT_HUB.tabs[leafName]?.render && (!renderedTabs.has(leafName) || dirtyTabs.has(leafName))) {
+    dirtyTabs.delete(leafName);
+    renderedTabs.add(leafName);
+    window.TFT_HUB.tabs[leafName].render();
   }
 }
 
 function renderAllTabs() {
   renderHeaderPatch();
-  renderTuHuyetBar();
   markAllTabsDirty();
-  const active = window.TFT_HUB.state.activeTab;
-  if (window.TFT_HUB.tabs[active]?.render) {
-    dirtyTabs.delete(active);
-    renderedTabs.add(active);
-    window.TFT_HUB.tabs[active].render();
+  const active = window.TFT_HUB.state.activeTab || 'chotbai';
+  const hubId = LEAF_TO_HUB[active] || (TAB_HUBS[active] ? active : active);
+  const leaf = TAB_HUBS[hubId] ? (activeSubTabByHub[hubId] || TAB_HUBS[hubId][0]) : active;
+  window.TFT_HUB.state.activeTab = leaf;
+  window.TFT_HUB.state.activeHub = hubId;
+  syncFlatNavUi(hubId, leaf);
+  if (window.TFT_HUB.tabs[leaf]?.render) {
+    dirtyTabs.delete(leaf);
+    renderedTabs.add(leaf);
+    window.TFT_HUB.tabs[leaf].render();
   }
-}
-
-function triggerCooldownModal() {
-  showToast('Bạn vừa có 2 trận Top 7–8 liên tiếp — nghỉ vài phút lấy lại bình tĩnh trước khi tìm trận mới nhé!', 'danger');
 }
 
 function updateSettingsUi() {
@@ -752,25 +676,13 @@ function updateSettingsUi() {
     if (clearBtn) clearBtn.classList.add('hidden');
   }
 
-  if (window.TFT_HUB.chat?.syncUi) {
-    window.TFT_HUB.chat.syncUi();
+  const aiToggle = document.getElementById('aiChatEnabledToggle');
+  if (aiToggle) {
+    aiToggle.checked = Boolean(s.aiChatEnabled);
   }
 
-  const riotStatusEl = document.getElementById('riotKeyStatus');
-  if (riotStatusEl) {
-    const idInput = document.getElementById('riotIdInput');
-    const regSelect = document.getElementById('riotRegionSelect');
-    if (idInput) idInput.value = s.riotId || '';
-    if (regSelect) regSelect.value = s.riotRegion || 'VN2';
-
-    if (s.hasRiotKey && s.riotId) {
-      const rankPart = s.riotProfile?.rankText ? ` • ${escapeHtml(s.riotProfile.rankText)}` : '';
-      riotStatusEl.innerHTML = `<span style="color:#6ee7b7;font-weight:700;">✓ Đã gắn ${escapeHtml(s.riotId)} (${escapeHtml(s.riotRegion || 'VN2')})${rankPart} • Mã: ${escapeHtml(s.maskedRiotKey)}</span>`;
-    } else if (s.riotId || s.hasRiotKey) {
-      riotStatusEl.innerHTML = `<span style="color:#fde047;font-weight:700;">⚠ Đã lưu một phần (${s.riotId ? escapeHtml(s.riotId) : 'chưa có Riot ID'} • ${s.hasRiotKey ? 'đã có mã' : 'chưa có mã Riot'}). Hãy điền đủ cả 2 để đồng bộ.</span>`;
-    } else {
-      riotStatusEl.innerHTML = `<span style="color:#fca5a5;">Chưa gắn tài khoản Riot. Điền Riot ID và mã kết nối bên dưới để tự kéo lịch sử trận.</span>`;
-    }
+  if (window.TFT_HUB.chat?.syncUi) {
+    window.TFT_HUB.chat.syncUi();
   }
 
   const autoCard = document.getElementById('autoLaunchCard');
@@ -812,16 +724,12 @@ function openSettingsModal() {
   updateSettingsUi();
   document.getElementById('geminiTestResult').textContent = '';
   document.getElementById('geminiKeyInput').value = '';
-  const riotResultEl = document.getElementById('riotTestResult');
-  if (riotResultEl) riotResultEl.textContent = '';
-  const riotKeyEl = document.getElementById('riotKeyInput');
-  if (riotKeyEl) riotKeyEl.value = '';
   if (window.TFT_WEB_ADAPTER?.isWebMode) {
     const desc = document.getElementById('backupCardDesc');
     const actions = document.getElementById('webBackupActions');
     if (desc) {
       desc.textContent =
-        'Mọi giáo án, bảng Tier, lịch sử trận và khóa riêng của bạn được lưu tách biệt hoàn toàn trên trình duyệt của chính bạn — bạn bè mở cùng đường link sẽ không bị lẫn dữ liệu với nhau. Hãy tải file sao lưu nếu muốn chuyển sang máy hoặc trình duyệt khác.';
+        'Mọi giáo án cá nhân, danh sách Watchlist và cài đặt riêng của bạn được lưu tách biệt hoàn toàn trên trình duyệt này. Hãy tải file sao lưu nếu muốn chuyển sang máy hoặc trình duyệt khác.';
     }
     if (actions) actions.classList.remove('hidden');
   }
@@ -1115,10 +1023,8 @@ async function initInGameFeature() {
   const webShareInput = document.getElementById('webShareUrlInput');
   const copyWebShareBtn = document.getElementById('btnCopyWebShareUrl');
   const openDesktopFromSettings = document.getElementById('btnOpenDesktopGuideFromSettings');
-  const qrBox = document.getElementById('inGameQrBox');
-  const lanInput = document.getElementById('inGameLanUrl');
-  const copyLanBtn = document.getElementById('btnCopyLanUrl');
   const launchHudBtn = document.getElementById('btnLaunchHud');
+  const openOverlayFromInGameBtn = document.getElementById('btnOpenOverlayFromInGame');
 
   if (isWeb) {
     const webDlBtn = document.getElementById('btnWebDownloadDesktop');
@@ -1127,10 +1033,10 @@ async function initInGameFeature() {
     if (webNoticeBar && !isHudMode) webNoticeBar.classList.remove('hidden');
     if (openBtn) {
       openBtn.textContent = '💻 Bản Desktop';
-      openBtn.title = 'Xem gợi ý tải bản Desktop Windows (Mini HUD phím F8, tự mở kèm game, mã QR LAN)';
+      openBtn.title = 'Xem gợi ý tải bản Desktop Windows (Live Overlay, Mini HUD phím F8, tự mở kèm game)';
     }
     if (modalTitle) {
-      modalTitle.textContent = '💻 Bản Desktop Windows — Đầy đủ tính năng chơi game';
+      modalTitle.textContent = '💻 Bản Desktop Windows — Live Overlay & F8';
     }
     if (winDesc) winDesc.classList.add('hidden');
     if (winGrid) winGrid.classList.add('hidden');
@@ -1153,23 +1059,18 @@ async function initInGameFeature() {
     });
   }
 
+  if (openOverlayFromInGameBtn && modal) {
+    openOverlayFromInGameBtn.addEventListener('click', () => {
+      modal.classList.add('hidden');
+      window.TFT_HUB.overlay?.openSettings?.();
+    });
+  }
+
   if (openBtn && modal) {
-    openBtn.addEventListener('click', async () => {
+    openBtn.addEventListener('click', () => {
       modal.classList.remove('hidden');
-      if (isWeb) {
-        if (webShareInput) webShareInput.value = window.location.origin;
-        return;
-      }
-      try {
-        const info = await apiJson('/api/ingame-info');
-        if (qrBox) {
-          qrBox.innerHTML = info.qrSvg || '<div class="muted">Không tạo được mã QR.</div>';
-        }
-        if (lanInput) {
-          lanInput.value = info.lanUrl || window.location.origin;
-        }
-      } catch (err) {
-        if (qrBox) qrBox.innerHTML = `<div class="muted">${escapeHtml(err.message)}</div>`;
+      if (isWeb && webShareInput) {
+        webShareInput.value = window.location.origin;
       }
     });
   }
@@ -1181,27 +1082,18 @@ async function initInGameFeature() {
       if (e.target.id === 'inGameModal') modal.classList.add('hidden');
     });
   }
-  if (copyLanBtn && lanInput) {
-    copyLanBtn.addEventListener('click', () => {
-      if (!lanInput.value || !lanInput.value.startsWith('http')) {
-        showToast('Chưa có địa chỉ Wi-Fi để copy.', 'danger');
-        return;
-      }
-      copyText(lanInput.value, 'Đã copy địa chỉ mở trên điện thoại!', copyLanBtn);
-    });
-  }
   if (launchHudBtn) {
     launchHudBtn.addEventListener('click', async () => {
       launchHudBtn.disabled = true;
-      launchHudBtn.textContent = '⏳ Đang mở Cửa Sổ Nổi...';
+      launchHudBtn.textContent = '⏳ Đang mở Overlay & Mini HUD...';
       try {
         const res = await apiJson('/api/hud/launch', { method: 'POST', body: '{}' });
-        showToast(res.message || 'Đã mở Cửa Sổ Nổi Mini HUD! Nhấn F8 để ẩn/hiện.', 'good');
+        showToast(res.message || 'Đã mở Live Overlay & Mini HUD! Nhấn F8 để ẩn/hiện.', 'good');
       } catch (err) {
         showToast(err.message || 'Không thể mở cửa sổ nổi.', 'danger');
       } finally {
         launchHudBtn.disabled = false;
-        launchHudBtn.textContent = '🚀 Mở Cửa Sổ Nổi Mini HUD ngay';
+        launchHudBtn.textContent = '🚀 Mở Live Overlay & Mini HUD';
       }
     });
   }
@@ -1228,24 +1120,21 @@ async function bootstrap() {
   );
   initHoverTooltip();
   initInGameFeature();
-  // Bind navigation & top bar
-  const navGroupsEl = document.getElementById('mainNavGroups');
-  if (navGroupsEl) {
-    navGroupsEl.addEventListener('click', (e) => {
-      const btn = e.target.closest('.nav-group-btn');
-      if (!btn) return;
-      const group = btn.dataset.group;
-      const targetTab = navLastTabByGroup[group] || NAV_TAB_GROUPS[group]?.[0];
-      if (targetTab) switchTab(targetTab);
-    });
-  }
-
+  // Bind flat 5-tab navigation & sub-tabs
   document.getElementById('mainNavTabs').addEventListener('click', (e) => {
     const btn = e.target.closest('.nav-tab');
     if (btn) switchTab(btn.dataset.tab);
   });
 
-  syncNavGroupUi(window.TFT_HUB.state.activeTab);
+  document.querySelectorAll('.subtab-bar').forEach((bar) => {
+    bar.addEventListener('click', (e) => {
+      const btn = e.target.closest('.subtab-btn');
+      if (!btn) return;
+      switchTab(btn.dataset.subtab);
+    });
+  });
+
+  syncFlatNavUi('chotbai', 'chotbai');
 
   document.getElementById('btnSyncGame').addEventListener('click', () => syncGameDataWithUi(false));
 
@@ -1274,27 +1163,6 @@ async function bootstrap() {
     });
   }
 
-  const quickPinForm = document.getElementById('quickPinForm');
-  if (quickPinForm) {
-    quickPinForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const input = document.getElementById('quickPinInput');
-      if (!input) return;
-      await pinRule(input.value);
-      input.value = '';
-    });
-  }
-
-  const pinnedRulesBar = document.getElementById('pinnedRulesBar');
-  if (pinnedRulesBar) {
-    pinnedRulesBar.addEventListener('click', async (e) => {
-      const btn = e.target.closest('[data-unpin-idx]');
-      if (btn) {
-        await unpinRule(Number(btn.dataset.unpinIdx));
-      }
-    });
-  }
-
   // Settings Modal
   document.getElementById('btnOpenSettings').addEventListener('click', openSettingsModal);
 
@@ -1302,68 +1170,27 @@ async function bootstrap() {
     document.getElementById('settingsModal').classList.add('hidden');
   });
 
-  document.getElementById('btnSaveRiot').addEventListener('click', async () => {
-    const riotId = document.getElementById('riotIdInput').value.trim();
-    const riotRegion = document.getElementById('riotRegionSelect').value;
-    const draftKey = document.getElementById('riotKeyInput').value.trim();
-    if (!riotId) {
-      showToast('Vui lòng nhập Riot ID đúng dạng Tên#Tag.', 'danger');
-      return;
-    }
-    const payload = { riotId, riotRegion };
-    if (draftKey) payload.riotApiKey = draftKey;
-    try {
-      const updated = await apiJson('/api/settings', {
-        method: 'PUT',
-        body: JSON.stringify(payload),
-      });
-      window.TFT_HUB.state.settings = updated;
-      document.getElementById('riotKeyInput').value = '';
-      updateSettingsUi();
-      if (window.TFT_HUB.state.activeTab === 'chongngu' && window.TFT_HUB.tabs.chongngu?.render) {
-        window.TFT_HUB.tabs.chongngu.render();
+  const aiChatEnabledToggle = document.getElementById('aiChatEnabledToggle');
+  if (aiChatEnabledToggle) {
+    aiChatEnabledToggle.addEventListener('change', async () => {
+      const enabled = Boolean(aiChatEnabledToggle.checked);
+      try {
+        const updated = await apiJson('/api/settings', {
+          method: 'PUT',
+          body: JSON.stringify({ aiChatEnabled: enabled }),
+        });
+        window.TFT_HUB.state.settings = updated;
+        updateSettingsUi();
+        showToast(
+          enabled ? 'Đã bật nút Trợ lý Chat AI nổi!' : 'Đã ẩn nút Trợ lý Chat AI nổi.',
+          'good'
+        );
+      } catch (err) {
+        aiChatEnabledToggle.checked = !enabled;
+        showToast(err.message || 'Không lưu được tùy chọn Chat AI.', 'danger');
       }
-      if (window.TFT_HUB.state.activeTab === 'thachdau' && window.TFT_HUB.tabs.thachdau?.render) {
-        window.TFT_HUB.tabs.thachdau.render();
-      }
-      showToast('Đã lưu thông tin tài khoản Riot!', 'good');
-    } catch (err) {
-      showToast(err.message, 'danger');
-    }
-  });
-
-  document.getElementById('btnTestRiot').addEventListener('click', async () => {
-    const resEl = document.getElementById('riotTestResult');
-    const riotId = document.getElementById('riotIdInput').value.trim();
-    const riotRegion = document.getElementById('riotRegionSelect').value;
-    const draftKey = document.getElementById('riotKeyInput').value.trim();
-    resEl.textContent = 'Đang kiểm tra tài khoản Riot...';
-    resEl.style.color = '#94a3b8';
-    try {
-      const result = await apiJson('/api/riot/test', {
-        method: 'POST',
-        body: JSON.stringify({
-          riotId,
-          riotRegion,
-          ...(draftKey ? { riotApiKey: draftKey } : {}),
-          save: true,
-        }),
-      });
-      const updatedSettings = await apiJson('/api/settings');
-      window.TFT_HUB.state.settings = updatedSettings;
-      document.getElementById('riotKeyInput').value = '';
-      updateSettingsUi();
-      if (window.TFT_HUB.state.activeTab === 'chongngu' && window.TFT_HUB.tabs.chongngu?.render) {
-        window.TFT_HUB.tabs.chongngu.render();
-      }
-      const rankTxt = result.profile?.rankText ? ` (${result.profile.rankText})` : '';
-      resEl.textContent = `✓ Kết nối thành công: ${result.profile?.riotId || riotId}${rankTxt}`;
-      resEl.style.color = '#6ee7b7';
-    } catch (err) {
-      resEl.textContent = err.message;
-      resEl.style.color = '#fda4af';
-    }
-  });
+    });
+  }
 
   const autoSaveBtn = document.getElementById('btnSaveAutoLaunch');
   if (autoSaveBtn) {
@@ -1513,18 +1340,12 @@ async function bootstrap() {
       try {
         const text = await file.text();
         window.TFT_WEB_ADAPTER.importBackup(text);
-        const [comps, tiers, matches, mistakes, settings, patchReport] = await Promise.all([
+        const [comps, settings, patchReport] = await Promise.all([
           apiJson('/api/comps'),
-          apiJson('/api/tiers'),
-          apiJson('/api/matches'),
-          apiJson('/api/mistakes'),
           apiJson('/api/settings'),
           apiJson('/api/patch-analysis').catch(() => null),
         ]);
         window.TFT_HUB.state.comps = comps;
-        window.TFT_HUB.state.tiers = tiers;
-        window.TFT_HUB.state.matches = matches;
-        window.TFT_HUB.state.mistakes = mistakes;
         window.TFT_HUB.state.settings = settings;
         if (patchReport) window.TFT_HUB.state.patchReport = patchReport;
         updateSettingsUi();
@@ -1536,26 +1357,15 @@ async function bootstrap() {
     });
   }
 
-  document.getElementById('btnDismissCooldown').addEventListener('click', () => {
-    document.getElementById('cooldownModal').classList.add('hidden');
-    if (window.TFT_HUB.cooldownInterval) {
-      clearInterval(window.TFT_HUB.cooldownInterval);
-      window.TFT_HUB.cooldownInterval = null;
-    }
-  });
-
   document.getElementById('appModal').addEventListener('click', (e) => {
     if (e.target.id === 'appModal') closeModal();
   });
 
   // Load initial data
   try {
-    const [gd, comps, tiers, matches, mistakes, settings, itemStats, unitStats, patchReport, liveSnap] = await Promise.all([
+    const [gd, comps, settings, itemStats, unitStats, patchReport, liveSnap] = await Promise.all([
       apiJson('/api/game-data'),
       apiJson('/api/comps'),
-      apiJson('/api/tiers'),
-      apiJson('/api/matches'),
-      apiJson('/api/mistakes'),
       apiJson('/api/settings'),
       apiJson('/api/item-stats').catch(() => null),
       apiJson('/api/unit-stats').catch(() => null),
@@ -1564,9 +1374,6 @@ async function bootstrap() {
     ]);
     window.TFT_HUB.state.gameData = gd;
     window.TFT_HUB.state.comps = comps;
-    window.TFT_HUB.state.tiers = tiers;
-    window.TFT_HUB.state.matches = matches;
-    window.TFT_HUB.state.mistakes = mistakes;
     window.TFT_HUB.state.settings = settings;
     window.TFT_HUB.state.itemStats = itemStats;
     window.TFT_HUB.state.unitStats = unitStats;
@@ -1667,10 +1474,7 @@ window.TFT_HUB.helpers = {
   openModal,
   closeModal,
   getGameMaps,
-  renderTuHuyetBar,
-  pinRule,
   switchTab,
-  triggerCooldownModal,
   openSettingsModal,
   encodeTeamPlannerCode,
   decodeTeamPlannerCode,
